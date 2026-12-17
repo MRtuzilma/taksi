@@ -1,0 +1,13 @@
+services:
+  sayt:
+    build: .
+    restart: always
+    environment: { PROXY: "1" }
+    volumes: ["baza:/app/malumot", "xarita:/app/xarita"]
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    command: caddy reverse-proxy --from ${DOMEN:?DOMEN kerak} --to sayt:8080
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy:/data"]
+volumes: { baza: {}, xarita: {}, caddy: {} }
