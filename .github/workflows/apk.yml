@@ -1,0 +1,80 @@
+# URGANCHGA — Android APK'ni avtomatik yig'ish.
+# Har safar shu tarmoqqa (urganchga-apk) kod yuklanganda ishga tushadi.
+# Tayyor APK: GitHub → Releases (yoki Actions → oxirgi ish → Artifacts).
+name: APK yig'ish
+
+on:
+  push:
+    branches: [urganchga-apk]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Kutubxonalarni o'rnatish
+        run: npm ci
+
+      - name: Testlar
+        run: npm test
+
+      - name: Veb qismini yig'ish
+        run: npm run build
+
+      - name: Android loyihasini yaratish
+        run: npx cap add android
+
+      - name: Joylashuv (GPS) ruxsatlari va ikonka
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />#' $M
+          grep -q ACCESS_FINE_LOCATION $M
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          cp -r android-res/* android/app/src/main/res/
+
+      - name: Sinxronlash
+        run: npx cap sync android
+
+      - name: APK yig'ish
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: APK nomini qo'yish
+        run: |
+          V=$(node -p "require('./package.json').version")
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/URGANCHGA-v$V-sinov-${{ github.run_number }}.apk"
+          echo "VER=$V" >> $GITHUB_ENV
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: URGANCHGA-apk
+          path: out/*.apk
+
+      - name: Release (yuklab olish sahifasi)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: urganchga-v${{ env.VER }}-${{ github.run_number }}
+          name: URGANCHGA v${{ env.VER }} (sinov, ${{ github.run_number }})
+          prerelease: true
+          body: |
+            URGANCHGA sinov versiyasi. Telefon raqami va SMS tasdiqlash o'chirilgan, qolgan funksiyalar ishlaydi.
+            Pastdagi .apk faylni telefonga yuklab oling va o'rnating.
+          files: out/*.apk

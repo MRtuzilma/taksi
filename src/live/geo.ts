@@ -1,0 +1,90 @@
+// Masofa, marshrut va harakat hisoblari.
+import { ROUTER_URL } from './config';
+import type { LatLng } from './types';
+
+/** Ikki nuqta orasidagi to'g'ri masofa (metr) — faqat "kim yaqinroq" ni tanlash uchun. */
+export function meters(a: LatLng, b: LatLng): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+export interface RouteResult {
+  points: LatLng[];
+  meters: number;
+  seconds: number;
+  byRoad: boolean; // false bo'lsa — yo'l serveri javob bermadi, to'g'ri chiziq
+}
+
+const cache = new Map<string, RouteResult>();
+
+/** Yo'l bo'yicha marshrut. Narx ham shu masofadan hisoblanadi (to'g'ri chiziqdan emas). */
+export async function route(from: LatLng, to: LatLng): Promise<RouteResult> {
+  const key = [from.lat, from.lng, to.lat, to.lng].map((n) => n.toFixed(4)).join(',');
+  const hit = cache.get(key);
+  if (hit) return hit;
+  try {
+    const url = `${ROUTER_URL}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 8000);
+    const res = await fetch(url, { signal: ctl.signal });
+    clearTimeout(timer);
+    const j = await res.json();
+    const r = j.routes?.[0];
+    if (!r) throw new Error('marshrut yo‘q');
+    const out: RouteResult = {
+      points: (r.geometry.coordinates as [number, number][]).map(([lng, lat]) => ({ lat, lng })),
+      meters: r.distance,
+      seconds: r.duration,
+      byRoad: true,
+    };
+    if (cache.size > 200) cache.clear();
+    cache.set(key, out);
+    return out;
+  } catch {
+    const d = meters(from, to);
+    // Yo'l serveri bo'lmasa: taxminan yo'l to'g'ri chiziqdan 1.3 marta uzun, 40 km/soat.
+    return { points: [from, to], meters: d * 1.3, seconds: (d * 1.3) / 11, byRoad: false };
+  }
+}
+
+/** Marshrut bo'ylab "step" metr oldinga siljitadi (sinov rejimidagi harakat uchun). */
+export function advanceAlong(points: LatLng[], pos: LatLng, step: number): LatLng {
+  if (points.length < 2) return pos;
+  // Joriy nuqtaga eng yaqin bo'lak (segment)ni topamiz
+  let seg = 0;
+  let best = Infinity;
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i], b = points[i + 1];
+    const dx = b.lng - a.lng, dy = b.lat - a.lat;
+    const len2 = dx * dx + dy * dy || 1e-12;
+    const t = Math.max(0, Math.min(1, ((pos.lng - a.lng) * dx + (pos.lat - a.lat) * dy) / len2));
+    const d = meters(pos, { lat: a.lat + dy * t, lng: a.lng + dx * t });
+    if (d < best) { best = d; seg = i; }
+  }
+  let cur = { ...pos };
+  let left = step;
+  for (let i = seg + 1; i < points.length && left > 0; i++) {
+    const d = meters(cur, points[i]);
+    if (d <= left) { left -= d; cur = { ...points[i] }; }
+    else {
+      const f = left / d;
+      cur = { lat: cur.lat + (points[i].lat - cur.lat) * f, lng: cur.lng + (points[i].lng - cur.lng) * f };
+      left = 0;
+    }
+  }
+  return cur;
+}
+
+export function fmtKm(m: number): string {
+  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`;
+}
+export function fmtMin(s: number): string {
+  return `${Math.max(1, Math.round(s / 60))} daq`;
+}
+export function som(n: number): string {
+  return Math.round(n).toLocaleString('ru-RU').replace(/\u00a0|,/g, ' ') + ' so‘m';
+}

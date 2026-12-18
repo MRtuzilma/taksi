@@ -1,0 +1,8 @@
+{
+  "appId": "uz.urganchga.app",
+  "appName": "URGANCHGA",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}

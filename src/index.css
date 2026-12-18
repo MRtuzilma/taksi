@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  margin: 0;
+  font-family: Manrope, system-ui, sans-serif;
+  color: #0b1f4d;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+
+/* ---------- Xarita belgilari ---------- */
+.leaflet-container { font-family: Manrope, system-ui, sans-serif; background: #eaf0f7; }
+.ug-veh { filter: drop-shadow(0 2px 3px rgba(11, 31, 77, 0.35)); }
+.ug-me .core { position: absolute; left: 10px; top: 10px; width: 16px; height: 16px; border-radius: 50%; background: #1e6bff; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); box-sizing: border-box; }
+.ug-me .halo { position: absolute; inset: 0; border-radius: 50%; background: rgba(30, 107, 255, 0.18); animation: ug-pulse 2s ease-out infinite; }
+
+/* Kutayotgan yo'lovchi: nuqta + atrofida aylanib turadigan chiziq */
+.ug-pass { position: relative; }
+.ug-pass .dot { position: absolute; left: 15px; top: 15px; width: 24px; height: 24px; border-radius: 50%; color: #fff; font: 800 12px/24px Manrope, sans-serif; text-align: center; border: 2px solid #fff; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.ug-pass .ring { position: absolute; inset: 4px; border-radius: 50%; border: 3px dashed; animation: ug-spin 2.4s linear infinite; }
+.ug-pass .ring2 { position: absolute; inset: 0; border-radius: 50%; animation: ug-pulse 1.8s ease-out infinite; }
+.ug-green .dot { background: #16a34a; } .ug-green .ring { border-color: #16a34a; } .ug-green .ring2 { background: rgba(22, 163, 74, 0.25); }
+.ug-yellow .dot { background: #eab308; color: #0b1f4d; } .ug-yellow .ring { border-color: #eab308; } .ug-yellow .ring2 { background: rgba(234, 179, 8, 0.3); }
+.ug-blue .dot { background: #1e6bff; } .ug-blue .ring { border-color: #1e6bff; } .ug-blue .ring2 { background: rgba(30, 107, 255, 0.25); }
+
+.ug-stop span { position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 7px; background: #0b1f4d; color: #f5b700; font: 800 13px/24px Manrope, sans-serif; text-align: center; border: 2px solid #fff; box-sizing: border-box; }
+.ug-stop b { position: absolute; left: 32px; top: 5px; white-space: nowrap; font: 800 12px Manrope, sans-serif; color: #0b1f4d; background: rgba(255,255,255,.9); padding: 2px 6px; border-radius: 6px; }
+
+@keyframes ug-spin { to { transform: rotate(360deg); } }
+@keyframes ug-pulse { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ug-pass .ring, .ug-pass .ring2, .ug-me .halo { animation: none; } }
