@@ -4,5 +4,6 @@ import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const out = join(tmpdir(), 'urganchga-test.mjs');
-await build({ entryPoints: ['scripts/test-logic.ts'], bundle: true, platform: 'node', format: 'esm', outfile: out, logLevel: 'error' });
+const stubUrl = { name: 'stub-url', setup(b) { b.onResolve({ filter: /\?url$/ }, (a) => ({ path: a.path, namespace: 'stub' })); b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: 'export default ""' })); } };
+await build({ entryPoints: ['scripts/test-logic.ts'], bundle: true, platform: 'node', format: 'esm', outfile: out, logLevel: 'error', plugins: [stubUrl] });
 await import(pathToFileURL(out).href);

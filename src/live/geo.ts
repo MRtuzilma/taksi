@@ -1,5 +1,6 @@
 // Masofa, marshrut va harakat hisoblari.
 import { ROUTER_URL } from './config';
+import { offlineRoute } from './offlineRouter';
 import type { LatLng } from './types';
 
 /** Ikki nuqta orasidagi to'g'ri masofa (metr) — faqat "kim yaqinroq" ni tanlash uchun. */
@@ -26,6 +27,17 @@ export async function route(from: LatLng, to: LatLng): Promise<RouteResult> {
   const key = [from.lat, from.lng, to.lat, to.lng].map((n) => n.toFixed(4)).join(',');
   const hit = cache.get(key);
   if (hit) return hit;
+  // 1) Internetsiz: ilova ichidagi yo'l tarmog'i
+  try {
+    const off = await offlineRoute(from, to);
+    if (off) {
+      const out: RouteResult = { ...off, byRoad: true };
+      if (cache.size > 200) cache.clear();
+      cache.set(key, out);
+      return out;
+    }
+  } catch { /* keyingi usul */ }
+  // 2) Internet orqali (Xorazmdan tashqari)
   try {
     const url = `${ROUTER_URL}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
     const ctl = new AbortController();

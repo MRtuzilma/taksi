@@ -1,4 +1,4 @@
-# URGANCHGA — sinov versiyasi (v0.5)
+# URGANCHGA — sinov versiyasi (v0.6)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
 
@@ -27,7 +27,7 @@
 
 ## Muhim (sinov versiyasi)
 - Telefonlar bir-biri bilan **bepul ochiq sinov serveri** (broker.hivemq.com) orqali bog‘lanadi. U parolsiz — shuning uchun faqat sinab ko‘rish uchun ishlating, haqiqiy yo‘lovchilar bilan emas. Keyingi bosqichda o‘zimizning himoyalangan serverimizga o‘tamiz.
-- Xarita internetsiz ishlaydi. Yo‘l bo‘yicha marshrut chizig‘i hozircha internet orqali (OSRM); internet bo‘lmasa to‘g‘ri chiziq ko‘rinadi.
+- Xarita va yo‘l bo‘yicha marshrut internetsiz ishlaydi (Xorazm yo‘l tarmog‘i ilova ichida).
 - Admin paneli parolsiz.
 
 ## APK’ni o‘rnatish
