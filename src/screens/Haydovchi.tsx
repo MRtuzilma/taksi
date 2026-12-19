@@ -62,7 +62,7 @@ export default function Haydovchi() {
   // Joylashuvni serverga yuborish (online bo'lsa har 3 soniyada)
   useEffect(() => {
     if (!me || !pos) return;
-    const send = () => live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, plate: me.plate ?? '', capacity, free, dir: isDamas ? dir : undefined, homeStop: me.homeStop, lat: pos.lat, lng: pos.lng, online, ts: Date.now() });
+    const send = () => live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, plate: me.plate ?? '', capacity, free, dir: isDamas ? dir : undefined, homeStop: me.homeStop, districtId: isDamas ? me.districtId : undefined, mahalla: me.mahalla, lat: pos.lat, lng: pos.lng, online, ts: Date.now() });
     send();
     const t = setInterval(send, 3000);
     return () => clearInterval(t);
@@ -151,7 +151,7 @@ export default function Haydovchi() {
   const visible = orders.filter((o) => {
     if (o.vehicle !== me?.vehicle) return false;
     if (o.assign?.driverId === me?.id) return o.state !== 'done' && o.state !== 'cancelled';
-    if (isDamas) return (o.state === 'waiting' || o.state === 'taken' || o.state === 'arrived') && (!o.dir || o.dir === dir);
+    if (isDamas) return (o.state === 'waiting' || o.state === 'taken' || o.state === 'arrived') && (!o.dir || o.dir === dir) && (!o.districtId || !me.districtId || o.districtId === me.districtId);
     return o.state === 'waiting' && o.offer?.to === me?.id; // yengil avto faqat o'ziga kelgan taklifni ko'radi
   });
 
@@ -185,7 +185,7 @@ export default function Haydovchi() {
     <div className="relative mx-auto h-[100dvh] w-full max-w-[520px] overflow-hidden bg-[#EAF0F7]">
       <LiveMap marks={marks} route={rt?.points ?? null} routeColor="#16a34a" fitKey={target ? `${target.order.id}:${target.kind}` : null} bottomPad={300}
         onMapClick={(p) => {
-          if (placingStop) { live.setProfile({ ...me, homeStop: { ...p, label: `${whereLabel(p)} bekati` } }); setPlacingStop(false); flash('Asosiy bekat saqlandi'); return; }
+          if (placingStop) { live.setProfile({ ...me, homeStop: { ...p, label: `${me.mahalla ?? whereLabel(p)} bekati` } }); if (me.mahallaId && !live.mfyCoords[me.mahallaId]) live.publishMfyCoord(me.mahallaId, p); setPlacingStop(false); flash('Asosiy bekat saqlandi'); return; }
           if (placing) { setSimPos(p); setSim(true); setPlacing(false); }
         }}
         centerOn={pos ? { ...pos, key: centerKey || 'first', zoom: centerKey ? 15 : 13 } : null} />
@@ -220,7 +220,7 @@ export default function Haydovchi() {
 
         {isDamas && !me.homeStop && !placingStop && (
           <div className="mb-2 flex flex-col gap-2 rounded-2xl border-2 border-gold bg-gold-soft p-3">
-            <span className="text-sm font-extrabold text-gold-ink">Mahalladagi asosiy bekatingizni belgilang</span>
+            <span className="text-sm font-extrabold text-gold-ink">{me.mahalla ? `${me.mahalla}dagi` : 'Mahalladagi'} asosiy bekatingizni belgilang</span>
             <span className="text-xs text-gold-ink">Yo‘lovchilar Damasni shu bekatda kutadi. Kartada bekat joyini bosasiz.</span>
             <button onClick={() => setPlacingStop(true)} className="h-11 rounded-xl bg-navy text-sm font-extrabold text-white">Bekatni kartada belgilash</button>
           </div>

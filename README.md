@@ -1,4 +1,4 @@
-# URGANCHGA — sinov versiyasi (v0.4)
+# URGANCHGA — sinov versiyasi (v0.5)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
 
@@ -7,7 +7,8 @@
 | Funksiya | Holati |
 |---|---|
 | Oflayn xarita: Xorazm viloyati ilova ichida (sizning O‘zbekiston xaritangizdan), GPS joylashuv | ✅ |
-| Yo‘lovchi kirganda mahallasi lokatsiyadan aniqlanadi | ✅ |
+| Mahallalar: Viloyat → Tuman → Mahalla (Xorazm: 12 tuman, 650 MFY/QFY), lokatsiyadan avtomatik taklif | ✅ |
+| Damas o‘z tumanidagi yo‘lovchilarni ko‘radi va oladi | ✅ |
 | Damas yo‘nalishi joylashuvga qarab avtomatik (Urganchda — mahallaga, mahallada — Urganchga) | ✅ |
 | Damaschi mahalladagi asosiy bekatini kartada belgilaydi | ✅ |
 | Yo‘lovchi minish va tushish joyini xaritada belgilaydi | ✅ |

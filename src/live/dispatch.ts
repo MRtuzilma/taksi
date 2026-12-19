@@ -12,6 +12,8 @@ export function isLive(d: DriverPresence, now: number): boolean {
 export function canServe(d: DriverPresence, o: Order): boolean {
   if (d.vehicle !== o.vehicle) return false;
   if (o.vehicle === 'damas' && d.dir && o.dir && d.dir !== o.dir) return false;
+  // Damas o'z tumani yo'lovchilarini oladi (Xonqa Damasi — Xonqa tumani yo'lovchisini)
+  if (o.vehicle === 'damas' && d.districtId && o.districtId && d.districtId !== o.districtId) return false;
   return d.free >= o.seats;
 }
 

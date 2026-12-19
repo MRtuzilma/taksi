@@ -18,8 +18,10 @@ export interface Profile {
   vehicle?: VehicleType;
   plate?: string;
   capacity?: number;
-  /** Yo'lovchi: o'z qishlog'i / mahallasi */
+  /** O'z mahallasi (yo'lovchi) yoki xizmat ko'rsatadigan mahallasi (Damas) */
   mahalla?: string;
+  mahallaId?: number;
+  districtId?: number;
   /** Damas haydovchisi: mahalladagi asosiy bekati */
   homeStop?: Place;
 }
@@ -34,6 +36,8 @@ export interface DriverPresence extends LatLng {
   free: number;
   dir?: Direction;
   homeStop?: Place;
+  districtId?: number;
+  mahalla?: string;
   online: boolean;
   ts: number;
 }
@@ -46,6 +50,8 @@ export interface Order {
   vehicle: VehicleType;
   seats: number;
   dir?: Direction;
+  districtId?: number;
+  mahalla?: string;
   pickup: Place;
   drop: Place;
   km: number;

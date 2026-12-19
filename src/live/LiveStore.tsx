@@ -13,7 +13,7 @@ import mqtt, { type MqttClient } from 'mqtt';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_CONFIG, MQTT_URL, TOPIC_ROOT } from './config';
 import { mergeOrder } from './dispatch';
-import type { Assign, Config, DriverPresence, Offer, Order, OrderView, Profile } from './types';
+import type { Assign, Config, DriverPresence, LatLng, Offer, Order, OrderView, Profile } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
@@ -21,10 +21,11 @@ interface Raw {
   offers: Record<string, Offer>;
   assigns: Record<string, Assign>;
   declines: Record<string, string[]>;
+  mfy: Record<number, LatLng>;
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, mfy: {}, cfg: DEFAULT_CONFIG };
 
 const PROFILE_KEY = 'urganchga-profile';
 export function loadProfile(): Profile | null {
@@ -97,6 +98,9 @@ function useLiveValue() {
     drivers: Object.values(raw.drivers),
     orders,
     cfg: raw.cfg,
+    /** Foydalanuvchilar tasdiqlagan mahalla joylari */
+    mfyCoords: raw.mfy,
+    publishMfyCoord: (id: number, p: LatLng) => publish(`mfy/${id}`, { lat: Math.round(p.lat * 1e5) / 1e5, lng: Math.round(p.lng * 1e5) / 1e5 }),
     publishDriver: (d: DriverPresence) => publish(`drv/${d.id}`, d),
     publishOrder: (o: Order) => publish(`ord/${o.id}`, o),
     publishOffer: (o: Offer) => publish(`ofr/${o.orderId}`, o),
@@ -130,6 +134,11 @@ function applyMessage(r: Raw, parts: string[], val: unknown): Raw {
       const cur = r.declines[id] ?? [];
       const next = val == null ? cur.filter((x) => x !== sub) : cur.includes(sub) ? cur : [...cur, sub];
       return { ...r, declines: { ...r.declines, [id]: next } };
+    }
+    case 'mfy': {
+      const n = { ...r.mfy };
+      if (val == null) delete n[Number(id)]; else n[Number(id)] = val as LatLng;
+      return { ...r, mfy: n };
     }
     case 'cfg': return { ...r, cfg: val ? { ...DEFAULT_CONFIG, ...(val as Config) } : DEFAULT_CONFIG };
     default: return r;

@@ -8,7 +8,8 @@ import { damasPrice, isLive, nextOfferTarget, yengilPrice } from '../live/dispat
 import { fmtKm, fmtMin, meters, route, som, type RouteResult } from '../live/geo';
 import { alertBeep, useGps } from '../live/location';
 import { newId, useLive } from '../live/LiveStore';
-import { autoDirection, placesByDistance, whereLabel } from '../live/places';
+import { autoDirection } from '../live/places';
+import { MahallaPicker } from '../components/MahallaPicker';
 import type { Direction, LatLng, Place, VehicleType } from '../live/types';
 
 const MY_ORDER = 'ug-my-order';
@@ -37,7 +38,6 @@ export default function Yolovchi() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => { if (!profile || profile.role !== 'passenger') nav('/', { replace: true }); }, [profile, nav]);
-  const [pickList, setPickList] = useState(false);
   // Birinchi GPS: Urganchda bo'lsa yo'nalish "Urganchdan → Mahallaga", aks holda "Mahalladan → Urganchga"
   const dirSet = useRef(false);
   useEffect(() => {
@@ -71,6 +71,7 @@ export default function Yolovchi() {
     live.publishOrder({
       id, pid: profile.id, pname: profile.name, vehicle, seats,
       dir: vehicle === 'damas' ? dir : undefined,
+      districtId: profile.districtId, mahalla: profile.mahalla,
       pickup: effPickup, drop: effDrop,
       km: Math.round((preview?.meters ?? meters(effPickup, effDrop)) / 100) / 10,
       price, status: 'open', ts: Date.now(),
@@ -169,10 +170,10 @@ export default function Yolovchi() {
       {/* Yuqori panel */}
       <div className="pointer-events-none absolute left-3 right-3 top-3 z-[500] flex items-center gap-2">
         <button onClick={() => { live.setProfile(null); nav('/', { replace: true }); }} className="pointer-events-auto flex h-11 items-center rounded-[14px] bg-navy px-3 text-sm font-extrabold text-white shadow-md">URGANCH<span className="text-gold">GA</span></button>
-        <span className="pointer-events-auto flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-white px-3 text-[13px] font-bold shadow-md">
+        <button onClick={() => profile && !active && live.setProfile({ ...profile, mahalla: undefined, mahallaId: undefined })} className="pointer-events-auto flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-white px-3 text-left text-[13px] font-bold shadow-md">
           <span className={`h-2.5 w-2.5 flex-none rounded-full ${status === 'ulandi' ? 'bg-green-600' : 'bg-red-600'}`} />
-          <span className="truncate">{profile?.mahalla ?? profile?.name} · {liveCount} ta {(active?.vehicle ?? vehicle) === 'damas' ? 'Damas' : 'taksi'} online</span>
-        </span>
+          <span className="truncate">{profile?.mahalla ? `${profile.mahalla}` : profile?.name} · {liveCount} ta {(active?.vehicle ?? vehicle) === 'damas' ? 'Damas' : 'taksi'}</span>
+        </button>
         <button aria-label="Mening joylashuvim" onClick={() => setCenterKey(Date.now())} className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-[14px] bg-white text-brand shadow-md"><Icon name="locate" /></button>
       </div>
       {mode && !active && (
@@ -187,36 +188,12 @@ export default function Yolovchi() {
       <div className="absolute bottom-0 left-0 right-0 z-[600] max-h-[60%] overflow-y-auto rounded-t-[26px] bg-white px-4 pb-4 pt-2 shadow-[0_-6px_24px_rgba(11,31,77,0.15)]">
         <div className="mx-auto mb-2 h-[5px] w-11 rounded bg-line" />
         {needMahalla && !active ? (
-          <div className="flex flex-col gap-3">
-            <span className="text-lg font-extrabold">Mahallangizni tasdiqlang</span>
-            {!pickList && gps.pos && (
-              <>
-                <p className="text-sm text-ink-2">Lokatsiya bo‘yicha siz turgan joy:</p>
-                <div className="flex items-center gap-3 rounded-2xl bg-brand-soft px-4 py-3">
-                  <Icon name="pin" className="text-brand" />
-                  <span className="text-lg font-extrabold">{whereLabel(gps.pos)}</span>
-                </div>
-                <button onClick={() => profile && live.setProfile({ ...profile, mahalla: whereLabel(gps.pos!) })} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">Ha, mening mahallam shu</button>
-                <button onClick={() => setPickList(true)} className="h-12 rounded-xl2 border-[1.5px] border-line text-sm font-extrabold">Boshqa mahallani tanlash</button>
-              </>
-            )}
-            {!pickList && !gps.pos && (
-              <>
-                <p className="text-sm text-ink-2">{gps.error ?? 'Lokatsiya aniqlanmoqda… Telefonda GPS yoqilganini tekshiring.'}</p>
-                <button onClick={() => setPickList(true)} className="h-12 rounded-xl2 border-[1.5px] border-line text-sm font-extrabold">Ro‘yxatdan tanlash</button>
-              </>
-            )}
-            {pickList && (
-              <div className="flex max-h-[38vh] flex-col gap-1.5 overflow-y-auto">
-                <button onClick={() => profile && live.setProfile({ ...profile, mahalla: 'Urganch shahri' })} className="rounded-xl bg-bg px-3 py-3 text-left text-[15px] font-bold">Urganch shahri</button>
-                {placesByDistance(gps.pos).map((p) => (
-                  <button key={p.name} onClick={() => profile && live.setProfile({ ...profile, mahalla: p.name })} className="rounded-xl bg-bg px-3 py-3 text-left text-[15px] font-bold">
-                    {p.name}{gps.pos ? <span className="ml-2 text-xs font-semibold text-ink-3">{fmtKm(meters(gps.pos, p))}</span> : null}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <MahallaPicker gps={gps.pos} extra={live.mfyCoords} onPick={(d, m) => {
+            if (!profile) return;
+            live.setProfile({ ...profile, mahalla: m.n, mahallaId: m.id, districtId: d.id });
+            // Mahallaning joyi hali noma'lum bo'lsa — shu yo'lovchining GPS'idan olamiz (tuman markazidan 15 km ichida bo'lsa)
+            if (gps.pos && m.lat == null && !live.mfyCoords[m.id] && d.lat != null && meters(gps.pos, { lat: d.lat, lng: d.lng! }) < 15000) live.publishMfyCoord(m.id, gps.pos);
+          }} />
         ) : !active ? (
           <div className="flex flex-col gap-2.5">
             <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#F1F5FC] p-1">

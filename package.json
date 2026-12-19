@@ -1,7 +1,7 @@
 {
   "name": "urganchga",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "URGANCHGA — taksi va Damas yo'lovchi tashish ilovasi (sinov versiyasi)",
   "type": "module",
   "scripts": {
