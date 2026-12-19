@@ -196,7 +196,7 @@ export default function Haydovchi() {
         {toast && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">{toast}</div>}
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 z-[600] max-h-[48%] overflow-y-auto rounded-t-[26px] bg-white px-4 pb-5 pt-2 shadow-[0_-6px_24px_rgba(11,31,77,0.15)]">
+      <div className="absolute bottom-0 left-0 right-0 z-[600] max-h-[42%] overflow-y-auto rounded-t-[26px] bg-white px-4 pb-5 pt-2 shadow-[0_-6px_24px_rgba(11,31,77,0.15)]">
         <div className="mx-auto mb-2 h-[5px] w-11 rounded bg-line" />
 
         {selected && selected.state === 'waiting' && selected.assign?.driverId !== me.id && (

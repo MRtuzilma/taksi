@@ -141,6 +141,10 @@ export function LiveMap({ marks, route, routeColor = '#1E6BFF', onMapClick, cent
   return (
     <>
       <div ref={box} className="absolute inset-0 z-0" />
+      <div className="absolute right-3 top-[38%] z-[450] flex flex-col overflow-hidden rounded-2xl bg-white shadow-md">
+        <button aria-label="Kattalashtirish" onClick={() => map.current?.zoomIn()} className="flex h-12 w-12 items-center justify-center border-b border-line text-2xl font-bold text-ink">+</button>
+        <button aria-label="Kichiklashtirish" onClick={() => map.current?.zoomOut()} className="flex h-12 w-12 items-center justify-center text-2xl font-bold text-ink">−</button>
+      </div>
       {tileFail && (
         <div className="pointer-events-none absolute left-3 right-3 top-[120px] z-[450] rounded-xl bg-white/95 px-3 py-2 text-center text-xs font-bold text-red-700 shadow">
           Xarita rasmlari yuklanmadi. Internetni tekshiring yoki ilovani havola / APK orqali oching.
