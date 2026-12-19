@@ -1,4 +1,4 @@
-# URGANCHGA — sinov versiyasi (v0.3)
+# URGANCHGA — sinov versiyasi (v0.4)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
 
@@ -6,7 +6,10 @@
 
 | Funksiya | Holati |
 |---|---|
-| Haqiqiy xarita (internet orqali), GPS joylashuv | ✅ |
+| Oflayn xarita: Xorazm viloyati ilova ichida (sizning O‘zbekiston xaritangizdan), GPS joylashuv | ✅ |
+| Yo‘lovchi kirganda mahallasi lokatsiyadan aniqlanadi | ✅ |
+| Damas yo‘nalishi joylashuvga qarab avtomatik (Urganchda — mahallaga, mahallada — Urganchga) | ✅ |
+| Damaschi mahalladagi asosiy bekatini kartada belgilaydi | ✅ |
 | Yo‘lovchi minish va tushish joyini xaritada belgilaydi | ✅ |
 | Damas: Urganchga ketayotganda tushish joyi avtomatik — shahardagi Damas bekati | ✅ |
 | Damas: Urganchdan qaytishda minish joyi avtomatik — o‘sha bekat | ✅ |
@@ -23,7 +26,7 @@
 
 ## Muhim (sinov versiyasi)
 - Telefonlar bir-biri bilan **bepul ochiq sinov serveri** (broker.hivemq.com) orqali bog‘lanadi. U parolsiz — shuning uchun faqat sinab ko‘rish uchun ishlating, haqiqiy yo‘lovchilar bilan emas. Keyingi bosqichda o‘zimizning himoyalangan serverimizga o‘tamiz.
-- Xarita va marshrut uchun internet kerak (CARTO xaritasi, OSRM marshrut serveri). Oflayn xarita keyingi bosqichda.
+- Xarita internetsiz ishlaydi. Yo‘l bo‘yicha marshrut chizig‘i hozircha internet orqali (OSRM); internet bo‘lmasa to‘g‘ri chiziq ko‘rinadi.
 - Admin paneli parolsiz.
 
 ## APK’ni o‘rnatish

@@ -8,6 +8,7 @@ import { damasPrice, isLive, nextOfferTarget, yengilPrice } from '../live/dispat
 import { fmtKm, fmtMin, meters, route, som, type RouteResult } from '../live/geo';
 import { alertBeep, useGps } from '../live/location';
 import { newId, useLive } from '../live/LiveStore';
+import { autoDirection, placesByDistance, whereLabel } from '../live/places';
 import type { Direction, LatLng, Place, VehicleType } from '../live/types';
 
 const MY_ORDER = 'ug-my-order';
@@ -36,6 +37,13 @@ export default function Yolovchi() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => { if (!profile || profile.role !== 'passenger') nav('/', { replace: true }); }, [profile, nav]);
+  const [pickList, setPickList] = useState(false);
+  // Birinchi GPS: Urganchda bo'lsa yo'nalish "Urganchdan → Mahallaga", aks holda "Mahalladan → Urganchga"
+  const dirSet = useRef(false);
+  useEffect(() => {
+    if (gps.pos && !dirSet.current) { dirSet.current = true; setDir(autoDirection(gps.pos)); }
+  }, [gps.pos]);
+  const needMahalla = !!profile && !profile.mahalla;
 
   const my = orders.find((o) => o.id === myId) ?? null;
   const active = my && my.state !== 'cancelled' ? my : null;
@@ -123,7 +131,9 @@ export default function Yolovchi() {
   const marks = useMemo<Mark[]>(() => {
     const m: Mark[] = [];
     if (gps.pos) m.push({ id: 'me', ...gps.pos, kind: 'me' });
-    m.push({ id: 'stop', lat: stop.lat, lng: stop.lng, kind: 'stop', label: 'Damas bekati' });
+    m.push({ id: 'stop', lat: stop.lat, lng: stop.lng, kind: 'stop', label: 'Shahar bekati' });
+    // Damaschilarning mahalladagi bekatlari
+    if ((active?.vehicle ?? vehicle) === 'damas') for (const d of drivers) if (d.homeStop && isLive(d, now)) m.push({ id: 'hs' + d.id, lat: d.homeStop.lat, lng: d.homeStop.lng, kind: 'stop', label: d.homeStop.label });
     const showType = active?.vehicle ?? vehicle;
     for (const d of drivers) {
       if (!isLive(d, now) || d.vehicle !== showType) continue;
@@ -161,7 +171,7 @@ export default function Yolovchi() {
         <button onClick={() => { live.setProfile(null); nav('/', { replace: true }); }} className="pointer-events-auto flex h-11 items-center rounded-[14px] bg-navy px-3 text-sm font-extrabold text-white shadow-md">URGANCH<span className="text-gold">GA</span></button>
         <span className="pointer-events-auto flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-white px-3 text-[13px] font-bold shadow-md">
           <span className={`h-2.5 w-2.5 flex-none rounded-full ${status === 'ulandi' ? 'bg-green-600' : 'bg-red-600'}`} />
-          <span className="truncate">{profile?.name} · {liveCount} ta {(active?.vehicle ?? vehicle) === 'damas' ? 'Damas' : 'taksi'} online</span>
+          <span className="truncate">{profile?.mahalla ?? profile?.name} · {liveCount} ta {(active?.vehicle ?? vehicle) === 'damas' ? 'Damas' : 'taksi'} online</span>
         </span>
         <button aria-label="Mening joylashuvim" onClick={() => setCenterKey(Date.now())} className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-[14px] bg-white text-brand shadow-md"><Icon name="locate" /></button>
       </div>
@@ -176,7 +186,38 @@ export default function Yolovchi() {
       {/* Pastki varaq */}
       <div className="absolute bottom-0 left-0 right-0 z-[600] max-h-[60%] overflow-y-auto rounded-t-[26px] bg-white px-4 pb-4 pt-2 shadow-[0_-6px_24px_rgba(11,31,77,0.15)]">
         <div className="mx-auto mb-2 h-[5px] w-11 rounded bg-line" />
-        {!active ? (
+        {needMahalla && !active ? (
+          <div className="flex flex-col gap-3">
+            <span className="text-lg font-extrabold">Mahallangizni tasdiqlang</span>
+            {!pickList && gps.pos && (
+              <>
+                <p className="text-sm text-ink-2">Lokatsiya bo‘yicha siz turgan joy:</p>
+                <div className="flex items-center gap-3 rounded-2xl bg-brand-soft px-4 py-3">
+                  <Icon name="pin" className="text-brand" />
+                  <span className="text-lg font-extrabold">{whereLabel(gps.pos)}</span>
+                </div>
+                <button onClick={() => profile && live.setProfile({ ...profile, mahalla: whereLabel(gps.pos!) })} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">Ha, mening mahallam shu</button>
+                <button onClick={() => setPickList(true)} className="h-12 rounded-xl2 border-[1.5px] border-line text-sm font-extrabold">Boshqa mahallani tanlash</button>
+              </>
+            )}
+            {!pickList && !gps.pos && (
+              <>
+                <p className="text-sm text-ink-2">{gps.error ?? 'Lokatsiya aniqlanmoqda… Telefonda GPS yoqilganini tekshiring.'}</p>
+                <button onClick={() => setPickList(true)} className="h-12 rounded-xl2 border-[1.5px] border-line text-sm font-extrabold">Ro‘yxatdan tanlash</button>
+              </>
+            )}
+            {pickList && (
+              <div className="flex max-h-[38vh] flex-col gap-1.5 overflow-y-auto">
+                <button onClick={() => profile && live.setProfile({ ...profile, mahalla: 'Urganch shahri' })} className="rounded-xl bg-bg px-3 py-3 text-left text-[15px] font-bold">Urganch shahri</button>
+                {placesByDistance(gps.pos).map((p) => (
+                  <button key={p.name} onClick={() => profile && live.setProfile({ ...profile, mahalla: p.name })} className="rounded-xl bg-bg px-3 py-3 text-left text-[15px] font-bold">
+                    {p.name}{gps.pos ? <span className="ml-2 text-xs font-semibold text-ink-3">{fmtKm(meters(gps.pos, p))}</span> : null}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : !active ? (
           <div className="flex flex-col gap-2.5">
             <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#F1F5FC] p-1">
               {(['damas', 'yengil'] as const).map((v) => (

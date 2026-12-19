@@ -9,6 +9,7 @@ import { commission, isLive, nextTarget, seatsInUse } from '../live/dispatch';
 import { advanceAlong, fmtKm, fmtMin, meters, route, som, type RouteResult } from '../live/geo';
 import { alertBeep, useGps } from '../live/location';
 import { useLive } from '../live/LiveStore';
+import { autoDirection, whereLabel } from '../live/places';
 import type { Direction, LatLng, OrderView } from '../live/types';
 
 const DIR_KEY = 'ug-driver-dir';
@@ -26,6 +27,8 @@ export default function Haydovchi() {
   const [sim, setSim] = useState(false);
   const [simPos, setSimPos] = useState<LatLng | null>(null);
   const [placing, setPlacing] = useState(false);
+  const [placingStop, setPlacingStop] = useState(false);
+  const [autoDir, setAutoDir] = useState(get('ug-driver-autodir') !== '0');
   const [sel, setSel] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [rt, setRt] = useState<RouteResult | null>(null);
@@ -44,6 +47,14 @@ export default function Haydovchi() {
   const free = Math.max(0, capacity - used);
   const target = nextTarget(jobs);
 
+  // Yo'nalish avtomatik: Urganchda bo'lsa — mahallaga, mahallada bo'lsa — Urganchga
+  useEffect(() => {
+    if (!isDamas || !autoDir || !pos) return;
+    const d = autoDirection(pos);
+    if (d !== dir) { setDir(d); set(DIR_KEY, d); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pos?.lat, pos?.lng, autoDir]);
+
   const ordersRef = useRef(orders);
   ordersRef.current = orders;
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(null), 3500); };
@@ -51,7 +62,7 @@ export default function Haydovchi() {
   // Joylashuvni serverga yuborish (online bo'lsa har 3 soniyada)
   useEffect(() => {
     if (!me || !pos) return;
-    const send = () => live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, plate: me.plate ?? '', capacity, free, dir: isDamas ? dir : undefined, lat: pos.lat, lng: pos.lng, online, ts: Date.now() });
+    const send = () => live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, plate: me.plate ?? '', capacity, free, dir: isDamas ? dir : undefined, homeStop: me.homeStop, lat: pos.lat, lng: pos.lng, online, ts: Date.now() });
     send();
     const t = setInterval(send, 3000);
     return () => clearInterval(t);
@@ -147,7 +158,8 @@ export default function Haydovchi() {
   const marks = useMemo<Mark[]>(() => {
     const m: Mark[] = [];
     if (pos) m.push({ id: 'me', ...pos, kind: me?.vehicle ?? 'damas' });
-    if (isDamas) m.push({ id: 'stop', lat: cfg.cityStop.lat, lng: cfg.cityStop.lng, kind: 'stop', label: 'Damas bekati' });
+    if (isDamas) m.push({ id: 'stop', lat: cfg.cityStop.lat, lng: cfg.cityStop.lng, kind: 'stop', label: 'Shahar bekati' });
+    if (isDamas && me.homeStop) m.push({ id: 'home', lat: me.homeStop.lat, lng: me.homeStop.lng, kind: 'stop', label: me.homeStop.label });
     for (const o of visible) {
       const mine = o.assign?.driverId === me.id;
       if (mine) {
@@ -172,7 +184,10 @@ export default function Haydovchi() {
   return (
     <div className="relative mx-auto h-[100dvh] w-full max-w-[520px] overflow-hidden bg-[#EAF0F7]">
       <LiveMap marks={marks} route={rt?.points ?? null} routeColor="#16a34a" fitKey={target ? `${target.order.id}:${target.kind}` : null} bottomPad={300}
-        onMapClick={(p) => { if (placing) { setSimPos(p); setSim(true); setPlacing(false); } }}
+        onMapClick={(p) => {
+          if (placingStop) { live.setProfile({ ...me, homeStop: { ...p, label: `${whereLabel(p)} bekati` } }); setPlacingStop(false); flash('Asosiy bekat saqlandi'); return; }
+          if (placing) { setSimPos(p); setSim(true); setPlacing(false); }
+        }}
         centerOn={pos ? { ...pos, key: centerKey || 'first', zoom: centerKey ? 15 : 13 } : null} />
 
       <div className="absolute left-3 right-3 top-3 z-[500] flex flex-col gap-2">
@@ -186,18 +201,30 @@ export default function Haydovchi() {
         {isDamas && (
           <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white p-1 shadow-md">
             {([['toCity', 'Mahalladan → Urganchga'], ['toMahalla', 'Urganchdan → Mahallaga']] as const).map(([d, l]) => (
-              <button key={d} onClick={() => { setDir(d); set(DIR_KEY, d); }} className={`h-9 rounded-xl text-xs font-extrabold ${dir === d ? 'bg-brand text-white' : 'text-ink-2'}`}>{l}</button>
+              <button key={d} onClick={() => { setDir(d); set(DIR_KEY, d); setAutoDir(false); set('ug-driver-autodir', '0'); }} className={`h-9 rounded-xl text-xs font-extrabold ${dir === d ? 'bg-brand text-white' : 'text-ink-2'}`}>{l}</button>
             ))}
+            <button onClick={() => { const v = !autoDir; setAutoDir(v); set('ug-driver-autodir', v ? '1' : '0'); }} className="col-span-2 h-7 rounded-lg text-[11px] font-bold text-ink-2">
+              {autoDir ? '✓ Yo‘nalish joylashuvga qarab avtomatik' : 'Qo‘lda tanlangan · avtomatikni yoqish'}
+            </button>
           </div>
         )}
         {status !== 'ulandi' && <div className="rounded-xl bg-red-600 px-3 py-1.5 text-center text-xs font-bold text-white">Serverga ulanish yo‘q — internetni tekshiring</div>}
         {gps.error && !sim && <div className="rounded-xl bg-gold-soft px-3 py-1.5 text-xs font-semibold text-gold-ink">{gps.error}</div>}
+        {placingStop && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white">Kartada mahalladagi asosiy bekatingizni bosing</div>}
         {placing && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white">Xaritada mashina turgan joyni bosing</div>}
         {toast && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">{toast}</div>}
       </div>
 
       <div className="absolute bottom-0 left-0 right-0 z-[600] max-h-[42%] overflow-y-auto rounded-t-[26px] bg-white px-4 pb-5 pt-2 shadow-[0_-6px_24px_rgba(11,31,77,0.15)]">
         <div className="mx-auto mb-2 h-[5px] w-11 rounded bg-line" />
+
+        {isDamas && !me.homeStop && !placingStop && (
+          <div className="mb-2 flex flex-col gap-2 rounded-2xl border-2 border-gold bg-gold-soft p-3">
+            <span className="text-sm font-extrabold text-gold-ink">Mahalladagi asosiy bekatingizni belgilang</span>
+            <span className="text-xs text-gold-ink">Yo‘lovchilar Damasni shu bekatda kutadi. Kartada bekat joyini bosasiz.</span>
+            <button onClick={() => setPlacingStop(true)} className="h-11 rounded-xl bg-navy text-sm font-extrabold text-white">Bekatni kartada belgilash</button>
+          </div>
+        )}
 
         {selected && selected.state === 'waiting' && selected.assign?.driverId !== me.id && (
           <Card tone={selected.offer?.to === me.id ? 'gold' : 'green'}>
@@ -261,6 +288,7 @@ export default function Haydovchi() {
             <div className="mt-2 flex flex-wrap gap-2">
               <button onClick={() => setSim(!sim)} className={`rounded-lg px-3 py-2 font-extrabold ${sim ? 'bg-navy text-white' : 'bg-white'}`}>{sim ? 'Sinov harakati: YOQILGAN' : 'Sinov harakatini yoqish'}</button>
               <button onClick={() => setPlacing(true)} className="rounded-lg bg-white px-3 py-2 font-extrabold">Joyimni xaritada belgilash</button>
+              {isDamas && <button onClick={() => setPlacingStop(true)} className="rounded-lg bg-white px-3 py-2 font-extrabold">Mahalla bekatini o‘zgartirish</button>}
             </div>
           </div>
           </>

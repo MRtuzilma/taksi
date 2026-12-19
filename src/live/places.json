@@ -1,0 +1,716 @@
+[
+{
+"name": "1 Зангил",
+"kind": "village",
+"lat": 41.66516,
+"lng": 60.48938
+},
+{
+"name": "2 Зангил",
+"kind": "village",
+"lat": 41.66878,
+"lng": 60.50994
+},
+{
+"name": "Amirabad",
+"kind": "village",
+"lat": 41.67342,
+"lng": 60.88404
+},
+{
+"name": "Amirobod awılı",
+"kind": "village",
+"lat": 41.5913,
+"lng": 60.92728
+},
+{
+"name": "Angit",
+"kind": "village",
+"lat": 41.68871,
+"lng": 60.9816
+},
+{
+"name": "Aqoltın",
+"kind": "village",
+"lat": 41.63224,
+"lng": 60.84726
+},
+{
+"name": "Ashxobod",
+"kind": "village",
+"lat": 41.35541,
+"lng": 60.83867
+},
+{
+"name": "Ayak-Qo'ng'irot",
+"kind": "village",
+"lat": 41.57461,
+"lng": 60.45397
+},
+{
+"name": "Aybek",
+"kind": "village",
+"lat": 41.64584,
+"lng": 60.88831
+},
+{
+"name": "Beruniy",
+"kind": "city",
+"lat": 41.69449,
+"lng": 60.74966
+},
+{
+"name": "Bevatan",
+"kind": "village",
+"lat": 41.38447,
+"lng": 60.58939
+},
+{
+"name": "Bog'iyor",
+"kind": "village",
+"lat": 41.43429,
+"lng": 60.90022
+},
+{
+"name": "Bog'ot",
+"kind": "town",
+"lat": 41.35724,
+"lng": 60.81851
+},
+{
+"name": "Bog'otyop",
+"kind": "village",
+"lat": 41.37244,
+"lng": 60.8356
+},
+{
+"name": "Bozorxo‘ja",
+"kind": "town",
+"lat": 41.46461,
+"lng": 60.57562
+},
+{
+"name": "Bulish",
+"kind": "town",
+"lat": 41.66981,
+"lng": 60.78579
+},
+{
+"name": "Buyrachi",
+"kind": "village",
+"lat": 41.66156,
+"lng": 60.415
+},
+{
+"name": "Chandir",
+"kind": "town",
+"lat": 41.50772,
+"lng": 60.66921
+},
+{
+"name": "Chigirchı awıl",
+"kind": "village",
+"lat": 41.64866,
+"lng": 60.80035
+},
+{
+"name": "Chiqirchi",
+"kind": "village",
+"lat": 41.31287,
+"lng": 60.50874
+},
+{
+"name": "Cholish",
+"kind": "village",
+"lat": 41.62422,
+"lng": 60.68813
+},
+{
+"name": "Dehqonbozor",
+"kind": "village",
+"lat": 41.3368,
+"lng": 60.91498
+},
+{
+"name": "Dovut",
+"kind": "village",
+"lat": 41.51704,
+"lng": 60.43324
+},
+{
+"name": "Durvadik",
+"kind": "village",
+"lat": 41.43055,
+"lng": 60.82719
+},
+{
+"name": "Dóstlik awılı",
+"kind": "village",
+"lat": 41.54662,
+"lng": 60.93471
+},
+{
+"name": "Engels",
+"kind": "village",
+"lat": 41.59491,
+"lng": 61.01051
+},
+{
+"name": "G'oybu",
+"kind": "town",
+"lat": 41.51892,
+"lng": 60.61178
+},
+{
+"name": "Guldursun",
+"kind": "village",
+"lat": 41.61936,
+"lng": 60.97738
+},
+{
+"name": "Gulzor",
+"kind": "village",
+"lat": 41.32467,
+"lng": 61.00419
+},
+{
+"name": "Hayvat",
+"kind": "village",
+"lat": 41.63799,
+"lng": 60.62137
+},
+{
+"name": "Ijomlar",
+"kind": "village",
+"lat": 41.67999,
+"lng": 60.55362
+},
+{
+"name": "Inqilab",
+"kind": "village",
+"lat": 41.57126,
+"lng": 60.67486
+},
+{
+"name": "Inqilob",
+"kind": "village",
+"lat": 41.57622,
+"lng": 60.93647
+},
+{
+"name": "Istiqlol",
+"kind": "village",
+"lat": 41.50245,
+"lng": 60.7308
+},
+{
+"name": "Kalinin kolxoz",
+"kind": "village",
+"lat": 41.62366,
+"lng": 60.91516
+},
+{
+"name": "Karaman-qal'a",
+"kind": "village",
+"lat": 41.51216,
+"lng": 60.47553
+},
+{
+"name": "Karmish",
+"kind": "village",
+"lat": 41.40816,
+"lng": 60.58738
+},
+{
+"name": "Katta-Guldunsun",
+"kind": "village",
+"lat": 41.68387,
+"lng": 60.95462
+},
+{
+"name": "Kelteminar",
+"kind": "village",
+"lat": 41.61769,
+"lng": 61.03575
+},
+{
+"name": "Kirovabad",
+"kind": "village",
+"lat": 41.6572,
+"lng": 60.89112
+},
+{
+"name": "Ko'palik",
+"kind": "village",
+"lat": 41.58178,
+"lng": 60.73454
+},
+{
+"name": "Kommunist",
+"kind": "village",
+"lat": 41.58996,
+"lng": 60.86872
+},
+{
+"name": "Kunayurt",
+"kind": "village",
+"lat": 41.52313,
+"lng": 60.4715
+},
+{
+"name": "Leninizm sovxoz",
+"kind": "village",
+"lat": 41.6572,
+"lng": 61.04905
+},
+{
+"name": "Madaniy er",
+"kind": "village",
+"lat": 41.47886,
+"lng": 60.78975
+},
+{
+"name": "Madaniyat",
+"kind": "village",
+"lat": 41.70842,
+"lng": 60.80589
+},
+{
+"name": "Mangitlar",
+"kind": "town",
+"lat": 41.68475,
+"lng": 60.52231
+},
+{
+"name": "Maydamillat",
+"kind": "village",
+"lat": 41.33841,
+"lng": 60.76658
+},
+{
+"name": "Namuna",
+"kind": "village",
+"lat": 41.63982,
+"lng": 60.96537
+},
+{
+"name": "Navxos",
+"kind": "village",
+"lat": 41.46149,
+"lng": 60.68598
+},
+{
+"name": "Nawayı",
+"kind": "village",
+"lat": 41.69786,
+"lng": 60.96245
+},
+{
+"name": "Nayman",
+"kind": "village",
+"lat": 41.41253,
+"lng": 60.7998
+},
+{
+"name": "Nurlı yol",
+"kind": "town",
+"lat": 41.57064,
+"lng": 61.02442
+},
+{
+"name": "Obod",
+"kind": "village",
+"lat": 41.32526,
+"lng": 60.79122
+},
+{
+"name": "Oktyabr",
+"kind": "village",
+"lat": 41.6252,
+"lng": 60.80812
+},
+{
+"name": "Olchin",
+"kind": "village",
+"lat": 41.36141,
+"lng": 60.86919
+},
+{
+"name": "Oq oltin",
+"kind": "village",
+"lat": 41.55707,
+"lng": 60.68775
+},
+{
+"name": "Oqyoq",
+"kind": "village",
+"lat": 41.55327,
+"lng": 60.47102
+},
+{
+"name": "Ordjinikidze kolxoz",
+"kind": "hamlet",
+"lat": 41.6182,
+"lng": 60.85439
+},
+{
+"name": "Ostana",
+"kind": "village",
+"lat": 41.34652,
+"lng": 60.56548
+},
+{
+"name": "Ostona",
+"kind": "village",
+"lat": 41.64373,
+"lng": 60.40606
+},
+{
+"name": "Oyakdo'rman",
+"kind": "village",
+"lat": 41.64105,
+"lng": 60.49367
+},
+{
+"name": "Oʻrnakyop",
+"kind": "village",
+"lat": 41.64834,
+"lng": 60.59039
+},
+{
+"name": "Oʻrtadoʻrmon",
+"kind": "village",
+"lat": 41.61821,
+"lng": 60.58264
+},
+{
+"name": "Oʻzbekiston",
+"kind": "village",
+"lat": 41.65771,
+"lng": 60.57432
+},
+{
+"name": "Parchanxos",
+"kind": "village",
+"lat": 41.43619,
+"lng": 60.43699
+},
+{
+"name": "Paxtachi",
+"kind": "village",
+"lat": 41.60343,
+"lng": 60.85064
+},
+{
+"name": "Pichoqchi",
+"kind": "village",
+"lat": 41.32323,
+"lng": 61.02595
+},
+{
+"name": "Pirnaxos",
+"kind": "village",
+"lat": 41.36425,
+"lng": 60.43254
+},
+{
+"name": "Qalamqurlasi awil",
+"kind": "hamlet",
+"lat": 41.71322,
+"lng": 60.72807
+},
+{
+"name": "Qalandardo'rman",
+"kind": "village",
+"lat": 41.71118,
+"lng": 60.4946
+},
+{
+"name": "Qarababa",
+"kind": "village",
+"lat": 41.63684,
+"lng": 60.78606
+},
+{
+"name": "Qilchinaq",
+"kind": "village",
+"lat": 41.61867,
+"lng": 60.81748
+},
+{
+"name": "Qoradamoq",
+"kind": "village",
+"lat": 41.44694,
+"lng": 60.4034
+},
+{
+"name": "Qoramozi",
+"kind": "village",
+"lat": 41.52648,
+"lng": 60.74591
+},
+{
+"name": "Qoraqosh",
+"kind": "village",
+"lat": 41.42636,
+"lng": 60.72998
+},
+{
+"name": "Qorasuv",
+"kind": "village",
+"lat": 41.65323,
+"lng": 60.66525
+},
+{
+"name": "Qorayong'oq",
+"kind": "village",
+"lat": 41.34315,
+"lng": 60.86756
+},
+{
+"name": "Qorovul",
+"kind": "town",
+"lat": 41.56009,
+"lng": 60.58444
+},
+{
+"name": "Qırqtam",
+"kind": "village",
+"lat": 41.67016,
+"lng": 60.7659
+},
+{
+"name": "Qızılkaravan",
+"kind": "village",
+"lat": 41.65515,
+"lng": 60.76725
+},
+{
+"name": "Rovot",
+"kind": "village",
+"lat": 41.53133,
+"lng": 60.45198
+},
+{
+"name": "Rybkombinat",
+"kind": "village",
+"lat": 41.35909,
+"lng": 60.48261
+},
+{
+"name": "Salqin",
+"kind": "village",
+"lat": 41.70654,
+"lng": 60.72144
+},
+{
+"name": "Saribiy",
+"kind": "village",
+"lat": 41.57834,
+"lng": 60.89138
+},
+{
+"name": "Sartovul",
+"kind": "village",
+"lat": 41.58199,
+"lng": 60.67726
+},
+{
+"name": "Sarıtaw",
+"kind": "village",
+"lat": 41.68476,
+"lng": 60.71923
+},
+{
+"name": "Savgan",
+"kind": "village",
+"lat": 41.41407,
+"lng": 60.63277
+},
+{
+"name": "Shinshima",
+"kind": "village",
+"lat": 41.63879,
+"lng": 60.8081
+},
+{
+"name": "Shirinqo‘ng‘irot",
+"kind": "village",
+"lat": 41.70408,
+"lng": 60.4479
+},
+{
+"name": "Shixbog'i",
+"kind": "village",
+"lat": 41.41219,
+"lng": 60.54909
+},
+{
+"name": "Shixlar",
+"kind": "village",
+"lat": 41.70816,
+"lng": 60.54099
+},
+{
+"name": "Sho‘raxon",
+"kind": "village",
+"lat": 41.47765,
+"lng": 61.0425
+},
+{
+"name": "Tavaqchi awıl",
+"kind": "village",
+"lat": 41.71923,
+"lng": 60.74475
+},
+{
+"name": "Toma",
+"kind": "village",
+"lat": 41.43567,
+"lng": 60.85445
+},
+{
+"name": "Tozabozor",
+"kind": "village",
+"lat": 41.31379,
+"lng": 60.66959
+},
+{
+"name": "Tozado'rman",
+"kind": "village",
+"lat": 41.64491,
+"lng": 60.45491
+},
+{
+"name": "Toʻrtkoʻl",
+"kind": "city",
+"lat": 41.55441,
+"lng": 61.00025
+},
+{
+"name": "Urganch",
+"kind": "city",
+"lat": 41.55179,
+"lng": 60.63128
+},
+{
+"name": "Ustalar",
+"kind": "village",
+"lat": 41.52543,
+"lng": 60.50257
+},
+{
+"name": "Uyshin",
+"kind": "village",
+"lat": 41.60282,
+"lng": 60.63317
+},
+{
+"name": "Xarəzs",
+"kind": "village",
+"lat": 41.3936,
+"lng": 60.97326
+},
+{
+"name": "Xonqa",
+"kind": "town",
+"lat": 41.47462,
+"lng": 60.77685
+},
+{
+"name": "Yangiariq",
+"kind": "town",
+"lat": 41.36678,
+"lng": 60.60598
+},
+{
+"name": "Yangibozor",
+"kind": "town",
+"lat": 41.71096,
+"lng": 60.5311
+},
+{
+"name": "Yangiyer",
+"kind": "village",
+"lat": 41.30373,
+"lng": 60.63544
+},
+{
+"name": "Yosh kuch",
+"kind": "village",
+"lat": 41.45981,
+"lng": 60.81571
+},
+{
+"name": "Yoshkuch",
+"kind": "village",
+"lat": 41.47541,
+"lng": 60.41137
+},
+{
+"name": "Yuqori Boshqir",
+"kind": "village",
+"lat": 41.70481,
+"lng": 60.55146
+},
+{
+"name": "Yuqoriovul",
+"kind": "village",
+"lat": 41.60907,
+"lng": 60.65858
+},
+{
+"name": "Амирабад",
+"kind": "town",
+"lat": 41.58456,
+"lng": 60.93076
+},
+{
+"name": "Баяшилар",
+"kind": "village",
+"lat": 41.7118,
+"lng": 60.41228
+},
+{
+"name": "Кукрали",
+"kind": "village",
+"lat": 41.70099,
+"lng": 60.59083
+},
+{
+"name": "Сарабий",
+"kind": "hamlet",
+"lat": 41.57935,
+"lng": 60.91497
+},
+{
+"name": "Саритуронги",
+"kind": "village",
+"lat": 41.62847,
+"lng": 60.53692
+},
+{
+"name": "Уйгур",
+"kind": "village",
+"lat": 41.64545,
+"lng": 60.54414
+},
+{
+"name": "Уйрат",
+"kind": "village",
+"lat": 41.6673,
+"lng": 60.4434
+},
+{
+"name": "Усто Хўжамат",
+"kind": "town",
+"lat": 41.39217,
+"lng": 60.438
+},
+{
+"name": "Янгикадам",
+"kind": "town",
+"lat": 41.35108,
+"lng": 60.78341
+}
+]

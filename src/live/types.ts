@@ -18,6 +18,10 @@ export interface Profile {
   vehicle?: VehicleType;
   plate?: string;
   capacity?: number;
+  /** Yo'lovchi: o'z qishlog'i / mahallasi */
+  mahalla?: string;
+  /** Damas haydovchisi: mahalladagi asosiy bekati */
+  homeStop?: Place;
 }
 
 /** Haydovchining "men shu yerdaman" xabari (har bir necha soniyada yangilanadi). */
@@ -29,6 +33,7 @@ export interface DriverPresence extends LatLng {
   capacity: number;
   free: number;
   dir?: Direction;
+  homeStop?: Place;
   online: boolean;
   ts: number;
 }
