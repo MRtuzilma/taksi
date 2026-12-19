@@ -1,8 +1,8 @@
 // HAQIQIY XARITA (Leaflet). Avtomobillar, yo'lovchilar, bekat va marshrut shu yerda chiziladi.
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useEffect, useRef } from 'react';
-import { MAP_CENTER, MAP_ZOOM, TILE_ATTRIBUTION, TILE_URL } from '../live/config';
+import { useEffect, useRef, useState } from 'react';
+import { MAP_CENTER, MAP_ZOOM, TILE_SOURCES } from '../live/config';
 import type { LatLng } from '../live/types';
 
 export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop';
@@ -59,13 +59,33 @@ export function LiveMap({ marks, route, routeColor = '#1E6BFF', onMapClick, cent
   const map = useRef<L.Map | null>(null);
   const layer = useRef<Map<string, { m: L.Marker; kind: MarkKind; label: string }>>(new Map());
   const line = useRef<L.Polyline | null>(null);
+  const [tileFail, setTileFail] = useState(false);
   const clickRef = useRef(onMapClick);
   clickRef.current = onMapClick;
 
   useEffect(() => {
     if (!box.current || map.current) return;
     const m = L.map(box.current, { zoomControl: false, attributionControl: true }).setView([MAP_CENTER.lat, MAP_CENTER.lng], MAP_ZOOM);
-    L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, subdomains: 'abcd', maxZoom: 19, detectRetina: true }).addTo(m);
+    // Xarita qatlami: ochilmasa keyingi manbaga o'tadi
+    let src = 0;
+    let tiles: L.TileLayer | null = null;
+    const useSource = (i: number) => {
+      tiles?.remove();
+      const t = TILE_SOURCES[i];
+      let ok = 0;
+      let bad = 0;
+      tiles = L.tileLayer(t.url, { attribution: t.attribution, subdomains: t.subdomains, maxZoom: 19 });
+      tiles.on('tileload', () => { ok++; setTileFail(false); });
+      tiles.on('tileerror', () => {
+        bad++;
+        if (ok === 0 && bad >= 4) {
+          if (src < TILE_SOURCES.length - 1) useSource(++src);
+          else setTileFail(true);
+        }
+      });
+      tiles.addTo(m);
+    };
+    useSource(0);
     m.on('click', (e: L.LeafletMouseEvent) => clickRef.current?.({ lat: e.latlng.lat, lng: e.latlng.lng }));
     map.current = m;
     const ro = new ResizeObserver(() => m.invalidateSize());
@@ -118,5 +138,14 @@ export function LiveMap({ marks, route, routeColor = '#1E6BFF', onMapClick, cent
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
 
-  return <div ref={box} className="absolute inset-0 z-0" />;
+  return (
+    <>
+      <div ref={box} className="absolute inset-0 z-0" />
+      {tileFail && (
+        <div className="pointer-events-none absolute left-3 right-3 top-[120px] z-[450] rounded-xl bg-white/95 px-3 py-2 text-center text-xs font-bold text-red-700 shadow">
+          Xarita rasmlari yuklanmadi. Internetni tekshiring yoki ilovani havola / APK orqali oching.
+        </div>
+      )}
+    </>
+  );
 }

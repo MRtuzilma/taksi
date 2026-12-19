@@ -17,9 +17,15 @@ export const TOPIC_ROOT = 'urganchga-uz/sinov-v1';
 export const MAP_CENTER = { lat: 41.515, lng: 60.705 };
 export const MAP_ZOOM = 11;
 
-/** Xarita qatlami. CARTO Voyager — kalitsiz ishlaydi (sinov uchun). Oflayn xarita keyingi bosqichda. */
-export const TILE_URL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-export const TILE_ATTRIBUTION = '© OpenStreetMap, © CARTO';
+/**
+ * Xarita qatlamlari (kalitsiz). Biri ochilmasa, ilova avtomatik keyingisiga o'tadi.
+ * Oflayn xarita keyingi bosqichda.
+ */
+export const TILE_SOURCES = [
+  { name: 'CARTO', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', subdomains: 'abcd', attribution: '© OpenStreetMap, © CARTO' },
+  { name: 'Esri', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', subdomains: 'abc', attribution: '© Esri, © OpenStreetMap' },
+  { name: 'OSM', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', subdomains: 'abc', attribution: '© OpenStreetMap' },
+];
 
 /** Yo'l bo'yicha marshrut (OSRM ochiq sinov serveri). Ishlamasa, to'g'ri chiziq ko'rsatiladi. */
 export const ROUTER_URL = 'https://router.project-osrm.org/route/v1/driving';
