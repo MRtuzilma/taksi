@@ -1,0 +1,397 @@
+[
+ {
+  "id": "l1",
+  "no": 1,
+  "name": "Xonqa – Urganch",
+  "stops": [
+   {
+    "label": "Xonqa bekati",
+    "lat": 41.47462,
+    "lng": 60.77685
+   },
+   {
+    "label": "Istiqlol bekati",
+    "lat": 41.49841,
+    "lng": 60.73961
+   }
+  ],
+  "city": {
+   "lat": 41.5506,
+   "lng": 60.6317,
+   "label": "Urganch markaziy bekati"
+  },
+  "mfy": [
+   9237,
+   9264,
+   900014,
+   900052
+  ],
+  "way": [
+   {
+    "lat": 41.47462,
+    "lng": 60.77685
+   }
+  ]
+ },
+ {
+  "id": "l2",
+  "no": 2,
+  "name": "Bog‘ot – Urganch",
+  "stops": [
+   {
+    "label": "Bog‘ot bekati",
+    "lat": 41.35724,
+    "lng": 60.81851
+   },
+   {
+    "label": "Durvadik bekati",
+    "lat": 41.42813,
+    "lng": 60.81778
+   },
+   {
+    "label": "Xonqa bekati",
+    "lat": 41.47816,
+    "lng": 60.76826
+   },
+   {
+    "label": "Istiqlol bekati",
+    "lat": 41.50072,
+    "lng": 60.73636
+   }
+  ],
+  "city": {
+   "lat": 41.5506,
+   "lng": 60.6317,
+   "label": "Urganch markaziy bekati"
+  },
+  "mfy": [
+   8781,
+   9237,
+   9264,
+   900014,
+   900036,
+   900040,
+   900046,
+   900052,
+   900064
+  ],
+  "way": [
+   {
+    "lat": 41.35724,
+    "lng": 60.81851
+   }
+  ]
+ },
+ {
+  "id": "l3",
+  "no": 3,
+  "name": "Hazorasp – Urganch",
+  "stops": [
+   {
+    "label": "Hazorasp bekati",
+    "lat": 41.31122,
+    "lng": 61.08919
+   },
+   {
+    "label": "Dehqonbozor bekati",
+    "lat": 41.33332,
+    "lng": 60.92451
+   },
+   {
+    "label": "Qorayong'oq bekati",
+    "lat": 41.34173,
+    "lng": 60.87367
+   },
+   {
+    "label": "Bog'ot bekati",
+    "lat": 41.35272,
+    "lng": 60.82735
+   }
+  ],
+  "city": {
+   "lat": 41.5506,
+   "lng": 60.6317,
+   "label": "Urganch markaziy bekati"
+  },
+  "mfy": [
+   8781,
+   8786,
+   9185,
+   9203,
+   9211,
+   9237,
+   9264,
+   900014,
+   900029,
+   900036,
+   900040,
+   900046,
+   900048,
+   900052,
+   900064
+  ],
+  "way": [
+   {
+    "lat": 41.31122,
+    "lng": 61.08919
+   }
+  ]
+ },
+ {
+  "id": "l4",
+  "no": 4,
+  "name": "Xiva – Urganch",
+  "stops": [
+   {
+    "label": "Xiva bekati",
+    "lat": 41.37751,
+    "lng": 60.36346
+   },
+   {
+    "label": "Parchanxos bekati",
+    "lat": 41.4314,
+    "lng": 60.43541
+   }
+  ],
+  "city": {
+   "lat": 41.5506,
+   "lng": 60.6317,
+   "label": "Urganch markaziy bekati"
+  },
+  "mfy": [
+   9133,
+   9140,
+   9146,
+   900097
+  ],
+  "way": [
+   {
+    "lat": 41.37751,
+    "lng": 60.36346
+   }
+  ]
+ },
+ {
+  "id": "l5",
+  "no": 5,
+  "name": "Qo‘shko‘pir – Urganch",
+  "stops": [
+   {
+    "label": "Qo‘shko‘pir bekati",
+    "lat": 41.53371,
+    "lng": 60.3519
+   },
+   {
+    "label": "Ustalar bekati",
+    "lat": 41.52745,
+    "lng": 60.49243
+   }
+  ],
+  "city": {
+   "lat": 41.5506,
+   "lng": 60.6317,
+   "label": "Urganch markaziy bekati"
+  },
+  "mfy": [
+   8949,
+   9036,
+   9050,
+   900057,
+   900072
+  ],
+  "way": [
+   {
+    "lat": 41.53371,
+    "lng": 60.3519
+   }
+  ]
+ },
+ {
+  "id": "l6",
+  "no": 6,
+  "name": "Shovot – Urganch",
+  "stops": [
+   {
+    "label": "Shovot bekati",
+    "lat": 41.66071,
+    "lng": 60.29237
+   },
+   {
+    "label": "Ostona bekati",
+    "lat": 41.64007,
+    "lng": 60.39869
+   },
+   {
+    "label": "Tozado'rman bekati",
+    "lat": 41.64566,
+    "lng": 60.44522
+   }
+  ],
+  "city": {
+   "lat": 41.5506,
+   "lng": 60.6317,
+   "label": "Urganch markaziy bekati"
+  },
+  "mfy": [
+   9276,
+   9309,
+   9322,
+   9323,
+   9411,
+   900075
+  ],
+  "way": [
+   {
+    "lat": 41.66071,
+    "lng": 60.29237
+   }
+  ]
+ },
+ {
+  "id": "l7",
+  "no": 7,
+  "name": "Gurlan – Urganch",
+  "stops": [
+   {
+    "label": "Gurlan bekati",
+    "lat": 41.84472,
+    "lng": 60.38988
+   },
+   {
+    "label": "Ijomlar bekati",
+    "lat": 41.68089,
+    "lng": 60.54361
+   },
+   {
+    "label": "Oʻrtadoʻrmon bekati",
+    "lat": 41.62314,
+    "lng": 60.5809
+   }
+  ],
+  "city": {
+   "lat": 41.5506,
+   "lng": 60.6317,
+   "label": "Urganch markaziy bekati"
+  },
+  "mfy": [
+   8870,
+   9395,
+   9396,
+   9400,
+   9402,
+   9403,
+   9407,
+   9409,
+   9421,
+   9425,
+   9426,
+   900047,
+   900049,
+   900050,
+   900065,
+   900066,
+   900068,
+   900081,
+   900106,
+   900113
+  ],
+  "way": [
+   {
+    "lat": 41.84472,
+    "lng": 60.38988
+   }
+  ]
+ },
+ {
+  "id": "l8",
+  "no": 8,
+  "name": "Yangibozor – Urganch",
+  "stops": [
+   {
+    "label": "Yangibozor bekati",
+    "lat": 41.729,
+    "lng": 60.548
+   },
+   {
+    "label": "Yuqori Boshqir bekati",
+    "lat": 41.71181,
+    "lng": 60.55624
+   },
+   {
+    "label": "Ijomlar bekati",
+    "lat": 41.68089,
+    "lng": 60.54361
+   },
+   {
+    "label": "Oʻrtadoʻrmon bekati",
+    "lat": 41.62314,
+    "lng": 60.5809
+   }
+  ],
+  "city": {
+   "lat": 41.5506,
+   "lng": 60.6317,
+   "label": "Urganch markaziy bekati"
+  },
+  "mfy": [
+   9398,
+   9402,
+   9409,
+   9416,
+   9418,
+   9425,
+   9426,
+   900050,
+   900065,
+   900066,
+   900068
+  ],
+  "way": [
+   {
+    "lat": 41.729,
+    "lng": 60.548
+   }
+  ]
+ },
+ {
+  "id": "l9",
+  "no": 9,
+  "name": "Yangiariq – Urganch",
+  "stops": [
+   {
+    "label": "Yangiariq bekati",
+    "lat": 41.36678,
+    "lng": 60.60598
+   },
+   {
+    "label": "Bevatan bekati",
+    "lat": 41.38852,
+    "lng": 60.59063
+   },
+   {
+    "label": "Bozorxo‘ja bekati",
+    "lat": 41.45698,
+    "lng": 60.57331
+   }
+  ],
+  "city": {
+   "lat": 41.5506,
+   "lng": 60.6317,
+   "label": "Urganch markaziy bekati"
+  },
+  "mfy": [
+   9364,
+   9376,
+   9387,
+   9388,
+   900038,
+   900041
+  ],
+  "way": [
+   {
+    "lat": 41.36678,
+    "lng": 60.60598
+   }
+  ]
+ }
+]

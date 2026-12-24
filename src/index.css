@@ -1,11 +1,17 @@
+@import '@fontsource-variable/manrope';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 html,
+body,
+#root {
+  height: 100%;
+}
 body {
   margin: 0;
-  font-family: Manrope, system-ui, sans-serif;
+  overscroll-behavior: none;
+  font-family: 'Manrope Variable', Manrope, system-ui, sans-serif;
   color: #0b1f4d;
   -webkit-tap-highlight-color: transparent;
 }
@@ -18,23 +24,37 @@ button:disabled {
 }
 
 /* ---------- Xarita belgilari ---------- */
-.leaflet-container { font-family: Manrope, system-ui, sans-serif; background: #eaf0f7; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #1e6bff; outline-offset: 2px; }
 .ug-veh { filter: drop-shadow(0 2px 3px rgba(11, 31, 77, 0.35)); }
 .ug-me .core { position: absolute; left: 10px; top: 10px; width: 16px; height: 16px; border-radius: 50%; background: #1e6bff; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); box-sizing: border-box; }
 .ug-me .halo { position: absolute; inset: 0; border-radius: 50%; background: rgba(30, 107, 255, 0.18); animation: ug-pulse 2s ease-out infinite; }
 
-/* Kutayotgan yo'lovchi: nuqta + atrofida aylanib turadigan chiziq */
-.ug-pass { position: relative; }
-.ug-pass .dot { position: absolute; left: 15px; top: 15px; width: 24px; height: 24px; border-radius: 50%; color: #fff; font: 800 12px/24px Manrope, sans-serif; text-align: center; border: 2px solid #fff; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
-.ug-pass .ring { position: absolute; inset: 4px; border-radius: 50%; border: 3px dashed; animation: ug-spin 2.4s linear infinite; }
-.ug-pass .ring2 { position: absolute; inset: 0; border-radius: 50%; animation: ug-pulse 1.8s ease-out infinite; }
-.ug-green .dot { background: #16a34a; } .ug-green .ring { border-color: #16a34a; } .ug-green .ring2 { background: rgba(22, 163, 74, 0.25); }
-.ug-yellow .dot { background: #eab308; color: #0b1f4d; } .ug-yellow .ring { border-color: #eab308; } .ug-yellow .ring2 { background: rgba(234, 179, 8, 0.3); }
-.ug-blue .dot { background: #1e6bff; } .ug-blue .ring { border-color: #1e6bff; } .ug-blue .ring2 { background: rgba(30, 107, 255, 0.25); }
+/* Mashina: yurgan tomoniga burilib turadi */
+.ug-veh .turn { width: 100%; height: 100%; transition: transform 0.6s ease; }
+.ug-veh b { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 3px; border: 1.5px solid; border-radius: 10px; font: 800 13px/17px 'Manrope Variable', Manrope, sans-serif; text-align: center; }
 
-.ug-stop span { position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 7px; background: #0b1f4d; color: #f5b700; font: 800 13px/24px Manrope, sans-serif; text-align: center; border: 2px solid #fff; box-sizing: border-box; }
-.ug-stop b { position: absolute; left: 32px; top: 5px; white-space: nowrap; font: 800 12px Manrope, sans-serif; color: #0b1f4d; background: rgba(255,255,255,.9); padding: 2px 6px; border-radius: 6px; }
+/* Kutayotgan yo'lovchi: odam belgisi va nechta kishi ekani */
+.ug-pass { filter: drop-shadow(0 2px 3px rgba(11, 31, 77, 0.35)); }
+.ug-pass svg { position: relative; display: block; }
+.ug-pass b { position: absolute; right: -7px; top: -6px; min-width: 23px; height: 23px; box-sizing: border-box; border-radius: 12px; background: #0b1f4d; color: #fff; border: 2px solid #fff; font: 800 12px/19px 'Manrope Variable', Manrope, sans-serif; text-align: center; }
+.ug-pass .ring2 { position: absolute; left: 3px; bottom: -14px; width: 36px; height: 28px; border-radius: 50%; animation: ug-pulse 1.8s ease-out infinite; }
+.ug-green .ring2 { background: rgba(22, 163, 74, 0.35); } .ug-yellow .ring2 { background: rgba(245, 183, 0, 0.4); } .ug-blue .ring2 { background: rgba(30, 107, 255, 0.35); }
 
-@keyframes ug-spin { to { transform: rotate(360deg); } }
+/* Bekatlar */
+.ug-stop span { position: absolute; inset: 0; border-radius: 50%; background: #fff; border: 5px solid #0b1f4d; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.ug-stop b { position: absolute; left: 24px; top: -1px; white-space: nowrap; font: 800 12px 'Manrope Variable', Manrope, sans-serif; color: #0b1f4d; background: rgba(255,255,255,.92); padding: 2px 6px; border-radius: 6px; }
+.ug-city span { border-radius: 9px; background: #0b1f4d; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; }
+.ug-road span { border-color: #1e6bff; } .ug-road b { left: 50%; top: 24px; transform: translateX(-50%); background: #1e6bff; color: #fff; border-radius: 9px; padding: 3px 8px; }
+.ug-city b { left: 34px; top: 5px; }
+.ug-stop::before { content: ''; position: absolute; inset: -12px; }
+.ug-stop b { display: none; align-items: center; gap: 8px; }
+.ug-stop.open b { display: flex; font-size: 14px; background: #fff; color: #0b1f4d; padding: 7px 10px; border-radius: 10px; box-shadow: 0 2px 10px rgba(11, 31, 77, .3); left: 50%; top: calc(100% + 6px); bottom: auto; transform: translateX(-50%); }
+.ug-stop u { display: none; } .ug-stop.pick u { display: inline-block; margin: -2px -4px -2px 0; padding: 6px 10px; border-radius: 8px; background: #1e6bff; color: #fff; text-decoration: none; }
+.ug-walker span { background: #1e6bff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; }
+.ug-main span { background: #f5b700; border: 2px solid #0b1f4d; display: flex; align-items: center; justify-content: center; }
+
 @keyframes ug-pulse { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ug-pass .ring, .ug-pass .ring2, .ug-me .halo { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ug-pass .ring2, .ug-me .halo { animation: none; } .ug-veh .turn { transition: none; } }
+
+/* Yo'nalish chizish: xaritani bosib nuqta qo'yiladi */
+.map-tap .maplibregl-canvas-container.maplibregl-interactive { cursor: crosshair; }

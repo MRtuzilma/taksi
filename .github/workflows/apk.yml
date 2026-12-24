@@ -1,4 +1,4 @@
-# URGANCHGA — Android APK'ni avtomatik yig'ish.
+# SHAHARGA — Android APK'ni avtomatik yig'ish.
 # Har safar shu tarmoqqa (urganchga-apk) kod yuklanganda ishga tushadi.
 # Tayyor APK: GitHub → Releases (yoki Actions → oxirgi ish → Artifacts).
 name: APK yig'ish
@@ -30,6 +30,18 @@ jobs:
       - name: Kutubxonalarni o'rnatish
         run: npm ci
 
+      # Piyodalar uchun kichik yo'llar OpenStreetMap'dan olinadi. Internet xatosi bo'lsa, APK ularsiz ham yig'iladi.
+      - name: Piyodalar yo'llari (OpenStreetMap)
+        continue-on-error: true
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+          curl -fL --retry 3 -o /tmp/uz.osm.pbf https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf
+          osmium extract -b 60.0,40.9,62.1,42.1 /tmp/uz.osm.pbf -o /tmp/xo.osm.pbf
+          osmium tags-filter /tmp/xo.osm.pbf w/highway=footway,path,pedestrian,steps,track,service,cycleway,bridleway -o /tmp/foot.osm.pbf
+          osmium export /tmp/foot.osm.pbf --geometry-types=linestring -f geojsonseq -o /tmp/foot.geojsonseq
+          node scripts/footpaths.mjs /tmp/foot.geojsonseq
+          ls -la src/assets/map/foot.json
+
       - name: Testlar
         run: npm test
 
@@ -39,11 +51,12 @@ jobs:
       - name: Android loyihasini yaratish
         run: npx cap add android
 
-      - name: Joylashuv (GPS) ruxsatlari va ikonka
+      - name: Joylashuv (GPS) va mikrofon ruxsatlari va ikonka
         run: |
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />#' $M
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />#' $M
           grep -q ACCESS_FINE_LOCATION $M
+          grep -q RECORD_AUDIO $M
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           cp -r android-res/* android/app/src/main/res/
 
@@ -60,21 +73,21 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           mkdir -p out
-          cp android/app/build/outputs/apk/debug/app-debug.apk "out/URGANCHGA-v$V-sinov-${{ github.run_number }}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/SHAHARGA-v$V-sinov-${{ github.run_number }}.apk"
           echo "VER=$V" >> $GITHUB_ENV
 
       - uses: actions/upload-artifact@v4
         with:
-          name: URGANCHGA-apk
+          name: SHAHARGA-apk
           path: out/*.apk
 
       - name: Release (yuklab olish sahifasi)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: urganchga-v${{ env.VER }}-${{ github.run_number }}
-          name: URGANCHGA v${{ env.VER }} (sinov, ${{ github.run_number }})
+          name: SHAHARGA v${{ env.VER }} (sinov, ${{ github.run_number }})
           prerelease: true
           body: |
-            URGANCHGA sinov versiyasi. Telefon raqami va SMS tasdiqlash o'chirilgan, qolgan funksiyalar ishlaydi.
+            SHAHARGA sinov versiyasi. Telefon raqami va SMS tasdiqlash o'chirilgan, qolgan funksiyalar ishlaydi.
             Pastdagi .apk faylni telefonga yuklab oling va o'rnating.
           files: out/*.apk

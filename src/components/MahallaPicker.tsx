@@ -1,22 +1,28 @@
 // MAHALLA TANLASH: avval lokatsiya bo'yicha taklif, keyin Viloyat → Tuman → Mahalla.
 import { useMemo, useState } from 'react';
 import { fmtKm, meters } from '../live/geo';
-import { ACTIVE_REGION, DISTRICTS, REGIONS, guessMahalla, mahallasOf, type District, type Mahalla } from '../live/mahallas';
+import { ACTIVE_REGION, DISTRICTS, REGIONS, coordOf, districtAt, guessMahalla, mahallasOf, type District, type Mahalla } from '../live/mahallas';
 import type { LatLng } from '../live/types';
 import { Icon } from './ui';
 
 interface Props {
+  gpsError?: string | null;
   gps: LatLng | null;
   extra: Record<number, LatLng>;
   title?: string;
-  onPick: (district: District, mahalla: Mahalla) => void;
+  /** here=true: odam hozir shu mahallada turibdi (joyi noma'lum mahallani shundan o'rganamiz) */
+  onPick: (district: District, mahalla: Mahalla, here: boolean) => void;
 }
 
-export function MahallaPicker({ gps, extra, title = 'Mahallangizni tanlang', onPick }: Props) {
+export function MahallaPicker({ gpsError, gps, extra, title = 'Mahallangizni tanlang', onPick }: Props) {
   const guess = useMemo(() => (gps ? guessMahalla(gps, extra) : null), [gps?.lat, gps?.lng, extra]); // eslint-disable-line react-hooks/exhaustive-deps
   const [step, setStep] = useState<'auto' | 'region' | 'district' | 'mahalla'>('auto');
   const [district, setDistrict] = useState<District | null>(null);
   const [q, setQ] = useState('');
+  const [ask, setAsk] = useState<{ d: District; m: Mahalla } | null>(null);
+  const choose = (d: District, m: Mahalla) => {
+    if (gps && m.lat == null && !extra[m.id] && districtAt(gps)?.id === d.id) setAsk({ d, m }); else onPick(d, m, false);
+  };
 
   const btn = 'flex w-full items-center justify-between rounded-xl bg-bg px-3.5 py-3 text-left text-[15px] font-bold active:bg-brand-soft';
   const head = (t: string, back?: () => void) => (
@@ -25,6 +31,17 @@ export function MahallaPicker({ gps, extra, title = 'Mahallangizni tanlang', onP
       <span className="text-lg font-extrabold">{t}</span>
     </div>
   );
+
+  if (ask) {
+    return (
+      <div className="flex flex-col gap-3">
+        {head(ask.m.n, () => setAsk(null))}
+        <p className="text-[15px] text-ink-2">Hozir shu mahallada turibsizmi? «Ha» desangiz, mahallani xaritada to‘g‘ri ko‘rsatamiz.</p>
+        <button onClick={() => onPick(ask.d, ask.m, true)} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">Ha, shu yerdaman</button>
+        <button onClick={() => onPick(ask.d, ask.m, false)} className="h-12 rounded-xl2 border-[1.5px] border-line text-sm font-extrabold">Yo‘q, boshqa joydaman</button>
+      </div>
+    );
+  }
 
   if (step === 'auto') {
     return (
@@ -38,7 +55,7 @@ export function MahallaPicker({ gps, extra, title = 'Mahallangizni tanlang', onP
               <span className="flex flex-col"><span className="text-xs font-bold text-ink-2">{ACTIVE_REGION}, {guess.district.n}</span><span className="text-lg font-extrabold">{guess.mahalla?.n ?? 'Mahallani ro‘yxatdan tanlang'}</span></span>
             </div>
             {guess.mahalla ? (
-              <button onClick={() => onPick(guess.district, guess.mahalla!)} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">Ha, mening mahallam shu</button>
+              <button onClick={() => onPick(guess.district, guess.mahalla!, false)} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">Ha, mening mahallam shu</button>
             ) : (
               <button onClick={() => { setDistrict(guess.district); setStep('mahalla'); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">{guess.district.n} mahallalarini ko‘rish</button>
             )}
@@ -46,7 +63,7 @@ export function MahallaPicker({ gps, extra, title = 'Mahallangizni tanlang', onP
           </>
         ) : (
           <>
-            <p className="text-sm text-ink-2">Lokatsiya aniqlanmoqda… GPS yoqilmagan bo‘lsa, ro‘yxatdan tanlang.</p>
+            <p className="text-sm text-ink-2">{gpsError ?? 'Lokatsiya aniqlanmoqda… GPS yoqilmagan bo‘lsa, ro‘yxatdan tanlang.'}</p>
             <button onClick={() => setStep('district')} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">Ro‘yxatdan tanlash</button>
           </>
         )}
@@ -86,7 +103,7 @@ export function MahallaPicker({ gps, extra, title = 'Mahallangizni tanlang', onP
   }
 
   const list = district ? mahallasOf(district.id, q) : [];
-  const coord = (m: Mahalla): LatLng | null => (m.lat != null ? { lat: m.lat, lng: m.lng! } : extra[m.id] ?? null);
+  const coord = (m: Mahalla) => coordOf(m, extra);
   return (
     <div className="flex flex-col gap-2">
       {head(district?.n ?? '', () => setStep('district'))}
@@ -99,7 +116,7 @@ export function MahallaPicker({ gps, extra, title = 'Mahallangizni tanlang', onP
         {list.map((m) => {
           const c = coord(m);
           return (
-            <button key={m.id} onClick={() => district && onPick(district, m)} className={btn}>
+            <button key={m.id} onClick={() => district && choose(district, m)} className={btn}>
               {m.n}<span className="text-xs font-semibold text-ink-3">{gps && c ? fmtKm(meters(gps, c)) : ''}</span>
             </button>
           );

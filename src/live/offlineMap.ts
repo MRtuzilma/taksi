@@ -28,6 +28,8 @@ export function setupOfflineMap(): Promise<void> {
       if (!r.ok && r.status !== 0) throw new Error('Xarita fayli ochilmadi');
       return r.arrayBuffer();
     });
+    // Demo sahifada xarita ishchisi alohida fayl (hosting blob: ishchiga ruxsat bermasligi mumkin)
+    if (import.meta.env.VITE_DEMO) maplibregl.setWorkerUrl(new URL('assets/maplibre-worker.js', document.baseURI).href);
     const protocol = new Protocol();
     maplibregl.addProtocol('pmtiles', protocol.tile);
     protocol.add(new PMTiles(new MemorySource(MAP_KEY, bytes)));

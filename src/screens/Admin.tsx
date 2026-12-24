@@ -1,14 +1,18 @@
-// ADMIN (SINOV): kirish ekrani rasmi, shahardagi Damas bekati, tariflar, sinov ma'lumotlarini tozalash.
+// ADMIN (SINOV): kirish ekrani rasmi, raqamli yo'nalishlar va bekatlar, tariflar, sinov ma'lumotlarini tozalash.
 // Sozlamalar serverga yoziladi — barcha telefonlarda bir xil ko'rinadi.
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { LiveMap } from '../components/LiveMap';
-import { ConfirmButton, Wordmark } from '../components/ui';
-import { DEFAULT_CONFIG } from '../live/config';
-import { isLive } from '../live/dispatch';
+import { AdminMap } from '../components/AdminMap';
+import { LineEditor } from '../components/LineEditor';
+import { MahallaList } from '../components/MahallaList';
+import { MAHALLAS, coordOf } from '../live/mahallas';
+import { LineNo } from '../components/LinePicker';
+import { ConfirmButton, Icon, Wordmark } from '../components/ui';
+import { DEFAULT_CONFIG, SAMPLE_LINES } from '../live/config';
+import { isLive, yengilPrice } from '../live/dispatch';
 import { som } from '../live/geo';
-import { useLive } from '../live/LiveStore';
-import type { Config } from '../live/types';
+import { newId, useLive } from '../live/LiveStore';
+import type { Config, LatLng, Line } from '../live/types';
 
 /** Rasmni kichraytiradi (server xabari 200 KB dan oshmasligi uchun). */
 function shrink(file: File, maxW: number, q: number): Promise<string> {
@@ -29,12 +33,28 @@ function shrink(file: File, maxW: number, q: number): Promise<string> {
   });
 }
 
+const TABS = [['map', 'Xarita', 'map'], ['lines', 'Yo‘nalishlar', 'swap'], ['mfy', 'Mahallalar', 'home'], ['price', 'Tariflar', 'list'], ['more', 'Boshqa', 'menu']] as const;
+type Tab = (typeof TABS)[number][0];
+
 export default function Admin() {
+  const [tab, setTab] = useState<Tab>('map');
   const live = useLive();
   const { cfg, drivers, orders, now, status } = live;
   const [c, setC] = useState<Config>(cfg);
+  const edit = (n: Config) => { touched.current = true; setC(n); };
   const [msg, setMsg] = useState<string | null>(null);
-  const [picking, setPicking] = useState(false);
+  const [mfy, setMfy] = useState(false);
+  const mahallaTools = {
+    onPlace: (id: number, p: LatLng) => { live.publishMfyCoord(id, p); say('Mahalla joyi saqlandi.'); },
+    onAdd: (d: number, n: string) => { const add = cfg.mfyAdd ?? []; live.publishConfig({ ...cfg, mfyAdd: [...add, { id: Math.min(0, ...add.map((m) => m.id)) - 1, d, n }] }); say(`${n} qo‘shildi. Endi joyini belgilang.`); },
+    onRemove: (id: number) => live.publishConfig({ ...cfg, mfyAdd: (cfg.mfyAdd ?? []).filter((m) => m.id !== id) }),
+  };
+  const [line, setLine] = useState<Line | null>(null);
+  // Yo'nalish alohida va darhol saqlanadi
+  const saveLines = (lines: Line[], t: string) => { live.publishConfig({ ...cfg, lines: [...lines].sort((a, b) => a.no - b.no) }); setC((x) => ({ ...x, lines })); setLine(null); say(t); };
+  // Sozlama serverdan kechroq kelsa, eski qiymat ustiga yozib yubormaslik uchun
+  const touched = useRef(false);
+  useEffect(() => { if (!touched.current) setC(cfg); }, [cfg]);
   const fileRef = useRef<HTMLInputElement>(null);
   const input = 'h-11 w-full rounded-xl border-[1.5px] border-line px-3 font-bold outline-none focus:border-brand';
   const say = (t: string) => { setMsg(t); setTimeout(() => setMsg(null), 4000); };
@@ -55,19 +75,75 @@ export default function Admin() {
     } catch (err) { say((err as Error).message); }
   }
 
-  const num = (k: 'damasSeat' | 'yengilPerKm' | 'yengilMin' | 'commissionPct') => (e: ChangeEvent<HTMLInputElement>) => setC({ ...c, [k]: Math.max(0, Number(e.target.value) || 0) });
+  const num = (k: 'damasSeat' | 'yengilSeat' | 'yengilPerKm' | 'yengilMin' | 'commissionPct') => (e: ChangeEvent<HTMLInputElement>) => edit({ ...c, [k]: Math.max(0, Number(e.target.value) || 0) });
 
+  const add = () => setLine({ id: newId('l'), no: Math.max(0, ...cfg.lines.map((l) => l.no)) + 1, name: '', stops: [], city: { lat: 41.5506, lng: 60.6317, label: '' } });
   return (
-    <div className="min-h-[100dvh] bg-[#F4F7FC]">
-      <div className="flex items-center justify-between bg-navy px-4 py-3 text-white">
-        <span className="text-lg"><Wordmark /> <span className="text-xs text-[#C9D6F2]">admin · sinov</span></span>
-        <Link to="/" className="text-sm font-bold underline">Chiqish</Link>
-      </div>
-      <main className="mx-auto flex max-w-[900px] flex-col gap-4 p-4">
-        <p className="text-sm text-ink-2">Server: {status === 'ulandi' ? '🟢 ulandi' : '🔴 ulanmagan'} · Online haydovchilar: <b>{drivers.filter((d) => isLive(d, now)).length}</b> · Faol buyurtmalar: <b>{orders.filter((o) => o.state !== 'done' && o.state !== 'cancelled').length}</b></p>
-        <p className="rounded-xl bg-gold-soft px-3 py-2 text-xs font-semibold text-gold-ink">Sinov versiyasi: admin paneli parolsiz. Ishga tushirishdan oldin parol bilan himoyalanadi.</p>
-        {msg && <p className="rounded-xl bg-navy px-3 py-2 text-sm font-bold text-white" role="status">{msg}</p>}
+    <div className="flex h-full flex-col bg-[#F4F7FC] lg:flex-row">
+      <header className="flex flex-none flex-col bg-navy text-white lg:w-[210px]">
+        <div className="flex items-center justify-between px-4 py-3 lg:flex-col lg:items-start lg:gap-1 lg:py-5">
+          <span className="text-lg"><Wordmark /> <span className="text-[13px] text-[#C9D6F2]">admin</span></span>
+          <span className="text-[13px] font-semibold text-[#C9D6F2]" role="status">{status === 'ulandi' ? 'Serverga ulangan' : 'Server ulanmagan'}</span>
+        </div>
+        <nav aria-label="Admin bo‘limlari" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col">
+          {TABS.map(([k, t, ic]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setLine(null); setMfy(false); }} className={`flex h-11 flex-none items-center gap-2.5 rounded-xl px-3 text-[15px] font-bold ${tab === k ? 'bg-white text-navy' : 'text-white hover:bg-navy-2'}`}><Icon name={ic} size={19} />{t}</button>)}
+        </nav>
+        <Link to="/" className="mt-auto hidden px-5 py-4 text-sm font-bold underline lg:block">Chiqish</Link>
+      </header>
+      <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+      {tab === 'map' && <AdminMap onEdit={setLine} onAdd={add} />}
+    <div className={`h-full overflow-y-auto ${tab === 'map' ? 'hidden' : ''}`}>
+      <main className="mx-auto flex max-w-[1100px] flex-col gap-4 p-4 lg:p-6">
+        
+        {tab === 'lines' && <>
+        <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
+          <h2 className="text-lg font-extrabold">Yo‘nalishlar va bekatlar</h2>
+          <p className="text-sm text-ink-2">Haydovchi yo‘nalish raqamini tanlaydi. Damas shu yo‘nalishdan chiqmaydi, yengil avto mahalla ichiga kirib odam oladi, keyin shu yo‘nalishda ketadi.</p>
+          <div className="grid gap-3 xl:grid-cols-2">{cfg.lines.map((l) => (
+            <button key={l.id} onClick={() => setLine(l)} className="flex items-center gap-3 rounded-2xl border-[1.5px] border-line p-3 text-left">
+              <LineNo no={l.no} />
+              <span className="min-w-0 flex-1"><span className="block font-extrabold leading-tight">{l.name}</span><span className="block text-[13px] text-ink-2">{l.stops.length + (l.extra?.length ?? 0)} bekat, {l.mfy?.length ?? 0} mahalla. Damas {som(l.damas || cfg.damasSeat)}, yengil {som(l.yengil || cfg.yengilSeat)}. Hozir {drivers.filter((d) => isLive(d, now) && d.lineId === l.id).length} mashina</span></span>
+              <span className="flex-none text-sm font-extrabold text-brand">Tahrirlash</span>
+            </button>
+          ))}</div>
+          {!cfg.lines.length && <p className="rounded-xl bg-[#F4F7FC] px-3 py-3 text-[15px]">Hali yo‘nalish yo‘q. Xaritada bosib, birinchi yo‘nalishni chizing.</p>}
+          <button onClick={add} className="h-12 rounded-xl bg-brand font-extrabold text-white">Yangi yo‘nalish chizish</button>
+          {cfg.lines.length ? <ConfirmButton confirmText="Ha, hamma yo‘nalish o‘chirilsin" onConfirm={() => { saveLines([], 'Hamma yo‘nalish o‘chirildi. Noldan chizing.'); }} className="h-12 rounded-xl text-sm font-extrabold text-red-700">Hammasini o‘chirib, noldan tuzish</ConfirmButton>
+            : <button onClick={() => { saveLines(SAMPLE_LINES, 'Namuna yo‘nalishlar yuklandi. Ular taxminiy.'); }} className="h-12 rounded-xl border-[1.5px] border-line text-sm font-extrabold">Sinash uchun 9 ta namuna yo‘nalishni yuklash</button>}
+        </section>
+        </>}
 
+        {tab === 'mfy' && <>
+        <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
+          <h2 className="text-lg font-extrabold">Mahallalar</h2>
+          <p className="text-sm text-ink-2">Ro‘yxatda {MAHALLAS.length} ta mahalla va qishloq bor, {MAHALLAS.filter((m) => coordOf(m, live.mfyCoords)).length} tasining xaritadagi joyi ma’lum. Qolganini va har bir mahallaning asosiy bekatini shu yerda belgilaysiz.</p>
+          <button onClick={() => setMfy(true)} className="h-12 rounded-xl bg-navy font-extrabold text-white">Mahallalar joyi va asosiy bekati</button>
+        </section>
+        </>}
+
+        {tab === 'price' && <>
+        <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
+          <h2 className="text-lg font-extrabold">Tariflar</h2>
+          <div className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-3">
+            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Damas: 1 kishi</span><input type="number" step={500} value={c.damasSeat} onChange={num('damasSeat')} className={input} /></label>
+            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Yengil, birga: 1 kishi</span><input type="number" step={500} value={c.yengilSeat} onChange={num('yengilSeat')} className={input} /></label>
+            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Butun yengil mashina: 1 km</span><input type="number" step={100} value={c.yengilPerKm} onChange={num('yengilPerKm')} className={input} /></label>
+            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Butun yengil mashina: eng kami</span><input type="number" step={500} value={c.yengilMin} onChange={num('yengilMin')} className={input} /></label>
+            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Komissiya (%)</span><input type="number" min={0} max={100} value={c.commissionPct} onChange={num('commissionPct')} className={input} /></label>
+          </div>
+          <p className="text-sm text-ink-2">1 kishi narxini har bir yo‘nalishning o‘zida alohida ham qo‘yish mumkin. Butun mashina narxi km bo‘yicha oldindan hisoblanadi: masalan, 10 km safar {som(yengilPrice(10_000, c.yengilPerKm, c.yengilMin))}. Yo‘lovchi chaqirishdan oldin, haydovchi qabul qilishdan oldin shu narxni ko‘radi.</p>
+          <label className="flex flex-col gap-1 text-sm"><span className="font-bold text-ink-2">Taksi parkining Telegrami (haydovchi shu yerga to‘laydi)</span>
+            <input value={c.tg ?? ''} onChange={(e) => edit({ ...c, tg: e.target.value })} placeholder="@taksipark" className={input} /></label>
+          <p className="text-sm text-ink-2">Namuna: 40 000 so‘mlik safar → platforma {som(40000 * c.commissionPct / 100)}.</p>
+        </section>
+
+        <div className="flex flex-wrap gap-3">
+          <button onClick={() => { const tg = (c.tg ?? '').trim().replace(/^(https?:\/\/)?(t\.me\/|telegram\.me\/)?@?/i, ''); if (tg && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(tg)) return say('Telegram nomi noto‘g‘ri. Namuna: @taksipark'); const n = { ...c, tg: tg || undefined, commissionPct: Math.min(100, c.commissionPct), splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd }; live.publishConfig(n); setC(n); touched.current = false; say('Sozlamalar saqlandi va barcha telefonlarga yuborildi.'); }} className="h-12 rounded-xl bg-brand px-6 font-extrabold text-white">Saqlash</button>
+          <button onClick={() => edit({ ...DEFAULT_CONFIG, splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd })} className="h-12 rounded-xl border-[1.5px] border-line px-4 font-extrabold">Standart qiymatlar</button>
+        </div>
+        </>}
+
+        {tab === 'more' && <>
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
           <h2 className="text-lg font-extrabold">Kirish ekrani rasmi</h2>
           <div className="flex flex-wrap items-center gap-4">
@@ -82,42 +158,23 @@ export default function Admin() {
           </div>
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-          <h2 className="text-lg font-extrabold">Shahardagi Damas bekati</h2>
-          <p className="text-sm text-ink-2">Yo‘lovchi Urganchga Damas chaqirsa, tushish joyi avtomatik shu bekat bo‘ladi. Hozir: <b>{c.cityStop.lat.toFixed(5)}, {c.cityStop.lng.toFixed(5)}</b></p>
-          <div className="relative h-[320px] overflow-hidden rounded-xl">
-            <LiveMap marks={[{ id: 's', lat: c.cityStop.lat, lng: c.cityStop.lng, kind: 'stop', label: c.cityStop.label }]}
-              centerOn={{ ...c.cityStop, key: 'init', zoom: 14 }}
-              onMapClick={(p) => { if (picking) { setC({ ...c, cityStop: { ...c.cityStop, ...p } }); setPicking(false); } }} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => setPicking(!picking)} className={`h-11 rounded-xl px-4 font-extrabold ${picking ? 'bg-navy text-white' : 'bg-[#F1F5FC]'}`}>{picking ? 'Xaritada bekat joyini bosing…' : 'Bekat joyini xaritada belgilash'}</button>
-            <input value={c.cityStop.label} onChange={(e) => setC({ ...c, cityStop: { ...c.cityStop, label: e.target.value } })} className={input + ' max-w-[320px]'} aria-label="Bekat nomi" />
-          </div>
-        </section>
-
-        <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-          <h2 className="text-lg font-extrabold">Tariflar</h2>
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Damas: 1 kishi narxi</span><input type="number" step={500} value={c.damasSeat} onChange={num('damasSeat')} className={input} /></label>
-            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Yengil: 1 km narxi</span><input type="number" step={100} value={c.yengilPerKm} onChange={num('yengilPerKm')} className={input} /></label>
-            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Yengil: minimal narx</span><input type="number" step={500} value={c.yengilMin} onChange={num('yengilMin')} className={input} /></label>
-            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Komissiya (%)</span><input type="number" min={0} max={100} value={c.commissionPct} onChange={num('commissionPct')} className={input} /></label>
-          </div>
-          <p className="text-sm text-ink-2">Namuna: 40 000 so‘mlik safar → platforma {som(40000 * c.commissionPct / 100)}.</p>
-        </section>
-
-        <div className="flex flex-wrap gap-3">
-          <button onClick={() => { live.publishConfig({ ...c, commissionPct: Math.min(100, c.commissionPct), splash: cfg.splash }); say('Sozlamalar saqlandi va barcha telefonlarga yuborildi.'); }} className="h-12 rounded-xl bg-brand px-6 font-extrabold text-white">Saqlash</button>
-          <button onClick={() => setC({ ...DEFAULT_CONFIG, splash: cfg.splash })} className="h-12 rounded-xl border-[1.5px] border-line px-4 font-extrabold">Standart qiymatlar</button>
-        </div>
-
+        <p className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">Sinov versiyasi: admin paneli parolsiz. Ishga tushirishdan oldin parol bilan himoyalanadi.</p>
+        <Link to="/" className="flex h-11 w-fit items-center rounded-xl border-[1.5px] border-line bg-white px-4 text-sm font-extrabold lg:hidden">Admin panelidan chiqish</Link>
         <section className="flex flex-col gap-2 rounded-2xl bg-white p-4">
           <h2 className="text-lg font-extrabold">Sinov ma’lumotlari</h2>
           <p className="text-sm text-ink-2">Barcha sinov buyurtmalari va haydovchi belgilarini serverdan o‘chiradi.</p>
-          <ConfirmButton confirmText="Ha, hammasini o‘chirish" onConfirm={() => { orders.forEach((o) => live.clearOrder(o)); drivers.forEach((d) => live.clearDriver(d.id)); say('Tozalandi.'); }} className="h-11 w-fit rounded-xl border-[1.5px] border-red-300 px-4 font-extrabold text-red-700">Hammasini tozalash</ConfirmButton>
+          <ConfirmButton confirmText="Ha, hammasini o‘chirish" onConfirm={() => { orders.forEach((o) => live.clearOrder(o.id)); drivers.forEach((d) => live.clearDriver(d.id)); say('Tozalandi.'); }} className="h-11 w-fit rounded-xl border-[1.5px] border-red-300 px-4 font-extrabold text-red-700">Hammasini tozalash</ConfirmButton>
         </section>
-      </main>
+        </>}
+
+        </main>
+    </div>
+      {mfy && <div className="absolute inset-0 z-[950]"><MahallaList title="Mahallalar joyi" extra={live.mfyCoords} {...mahallaTools} onClose={() => setMfy(false)} /></div>}
+      {line && <div className="absolute inset-0 z-[950]"><LineEditor key={line.id} line={cfg.lines.find((l) => l.id === line.id) ?? line} used={cfg.lines.filter((l) => l.id !== line.id).map((l) => l.no)} prices={{ damas: cfg.damasSeat, yengil: cfg.yengilSeat }} extra={live.mfyCoords} mahallaTools={mahallaTools} onRemoveStop={live.clearStop}
+        onSave={(l) => saveLines([...cfg.lines.filter((x) => x.id !== l.id), l], `${l.no}-yo‘nalish saqlandi va hamma telefonga yuborildi.`)}
+        onDelete={cfg.lines.some((l) => l.id === line.id) ? () => saveLines(cfg.lines.filter((x) => x.id !== line.id), 'Yo‘nalish o‘chirildi.') : undefined} onClose={() => setLine(null)} /></div>}
+      {msg && <p className="absolute left-1/2 top-4 z-[970] w-max max-w-[90%] -translate-x-1/2 rounded-xl bg-navy px-4 py-3 text-sm font-bold text-white shadow-lg" role="status">{msg}</p>}
+      </div>
     </div>
   );
 }

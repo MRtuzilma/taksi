@@ -1,19 +1,19 @@
 // Umumiy kichik komponentlar: logotip, belgilar, tugmalar, ekran qobig'i, pastki menyu.
-import { useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
 export function Screen({ children, className = '' }: { children: ReactNode; className?: string }) {
   // Telefon kengligidagi ustun; kompyuterda o'rtada turadi.
   return (
-    <div className="min-h-[100dvh] bg-slate-200/60">
-      <div className={`relative mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col bg-white shadow-xl ${className}`}>{children}</div>
+    <div className="h-full min-h-full overflow-y-auto bg-slate-200/60">
+      <div className={`relative mx-auto flex min-h-full w-full max-w-[520px] flex-col bg-white shadow-xl ${className}`}>{children}</div>
     </div>
   );
 }
 
 export function LogoPin({ size = 96 }: { size?: number }) {
   return (
-    <svg width={size} height={size * 1.25} viewBox="0 0 96 120" role="img" aria-label="URGANCHGA logotipi">
+    <svg width={size} height={size * 1.25} viewBox="0 0 96 120" role="img" aria-label="SHAHARGA logotipi">
       <path d="M48 4C24 4 6 22 6 45c0 30 42 70 42 70s42-40 42-70C90 22 72 4 48 4z" fill="#1E6BFF" />
       <circle cx="48" cy="44" r="27" fill="#FFFFFF" />
       <path d="M33 66 L44 22 L52 22 L63 66 Z" fill="#0B1F4D" />
@@ -25,7 +25,7 @@ export function LogoPin({ size = 96 }: { size?: number }) {
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
     <span className={`font-extrabold tracking-wide ${className}`}>
-      URGANCH<span className="text-gold">GA</span>
+      SHAHAR<span className="text-gold">GA</span>
     </span>
   );
 }
@@ -82,6 +82,59 @@ export function Chip({ active, children, onClick, className = '' }: { active: bo
   );
 }
 
+/** Butun ekranni egallaydigan oyna (profil, qidiruv, yozishma). */
+export function Overlay({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  return (
+    <div role="dialog" aria-label={title} className="absolute inset-0 z-[900] flex flex-col bg-white">
+      <div className="flex flex-none items-center gap-3 px-4 pb-3 pt-4">
+        <button aria-label="Orqaga" onClick={onClose} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-[#F1F5FC]"><Icon name="back" /></button>
+        <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold">{title}</h1>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">{children}</div>
+      {footer && <div className="flex-none border-t border-line p-3">{footer}</div>}
+    </div>
+  );
+}
+
+/** Telefonning "orqaga" tugmasi ilovadan chiqib ketmasin: avval ochiq oynani yopadi. */
+export function useBack(open: boolean, close: () => void, off = false) {
+  const ref = useRef(close);
+  ref.current = close;
+  useEffect(() => {
+    if (!open || off) return;
+    history.pushState({ ug: 1 }, '');
+    let popped = false;
+    const h = () => { popped = true; ref.current(); };
+    window.addEventListener('popstate', h);
+    return () => { window.removeEventListener('popstate', h); if (!popped) history.back(); };
+  }, [open, off]);
+}
+
+/** Pastki panel balandligi: xarita shunga qarab ochiq qismga joylashadi. */
+export function useHeight(): [(el: HTMLDivElement | null) => void, number] {
+  const [h, setH] = useState(260);
+  const ro = useRef<ResizeObserver | null>(null);
+  const set = useCallback((el: HTMLDivElement | null) => {
+    ro.current?.disconnect();
+    if (!el) return;
+    ro.current = new ResizeObserver(() => setH(el.offsetHeight));
+    ro.current.observe(el);
+    setH(el.offsetHeight);
+  }, []);
+  return [set, h];
+}
+
+export function Stepper({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string }) {
+  const b = 'flex h-11 w-11 items-center justify-center rounded-xl text-xl font-bold disabled:opacity-35';
+  return (
+    <span className="flex flex-none items-center gap-1" role="group" aria-label={label}>
+      <button aria-label={`${label}: kamaytirish`} disabled={value <= min} onClick={() => onChange(value - 1)} className={`${b} border-[1.5px] border-line`}>−</button>
+      <span className="w-8 text-center text-xl font-extrabold tabular-nums" aria-live="polite">{value}</span>
+      <button aria-label={`${label}: ko‘paytirish`} disabled={value >= max} onClick={() => onChange(value + 1)} className={`${b} bg-brand text-white`}>+</button>
+    </span>
+  );
+}
+
 export function SectionLabel({ children }: { children: ReactNode }) {
   return <span className="text-xs font-extrabold tracking-wide text-ink-3">{children}</span>;
 }
@@ -92,18 +145,6 @@ export function Avatar({ initials, tone = 'navy', size = 48 }: { initials: strin
     <span style={{ width: size, height: size }} className={`flex flex-none items-center justify-center rounded-full text-base font-extrabold ${t}`}>
       {initials}
     </span>
-  );
-}
-
-export function BottomNav() {
-  const item = 'flex flex-col items-center justify-center gap-0.5 text-xs font-bold';
-  const cls = ({ isActive }: { isActive: boolean }) => `${item} ${isActive ? 'text-brand' : 'text-ink-3'}`;
-  return (
-    <nav className="sticky bottom-0 z-20 grid h-[72px] grid-cols-3 border-t border-[#E6ECF5] bg-white">
-      <NavLink to="/xarita" className={cls}><Icon name="map" />Xarita</NavLink>
-      <NavLink to="/tarix" className={cls}><Icon name="list" />Buyurtmalarim</NavLink>
-      <NavLink to="/profil" className={cls}><Icon name="user" />Profil</NavLink>
-    </nav>
   );
 }
 
@@ -122,6 +163,11 @@ const PATHS: Record<string, ReactNode> = {
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.5" /></>,
   bell: <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />,
+  chat: <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 10h8M8 13h5" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  send: <path d="M4 12l16-8-6 17-3-7-7-2z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   wheel: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" /><path d="M12 3v6.5M4.5 15.5l5.4-2.3M19.5 15.5l-5.4-2.3" /></>,
   image: <><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></>,
@@ -150,9 +196,9 @@ export function ConfirmButton({ children, confirmText, onConfirm, className = ''
   const [ask, setAsk] = useState(false);
   if (ask) {
     return (
-      <span className="inline-flex flex-wrap items-center gap-2">
-        <button onClick={() => { setAsk(false); onConfirm(); }} className="rounded-lg bg-red-700 px-3 py-1.5 text-[13px] font-extrabold text-white">{confirmText}</button>
-        <button onClick={() => setAsk(false)} className="text-[13px] font-bold text-ink-2 underline">Yo‘q</button>
+      <span className="flex w-full items-center gap-2">
+        <button onClick={() => setAsk(false)} className="h-12 flex-1 rounded-xl border-[1.5px] border-line text-sm font-extrabold">Yo‘q</button>
+        <button onClick={() => { setAsk(false); onConfirm(); }} className="h-12 flex-[1.4] rounded-xl bg-red-700 px-2 text-sm font-extrabold text-white">{confirmText}</button>
       </span>
     );
   }

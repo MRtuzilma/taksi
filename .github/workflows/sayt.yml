@@ -1,0 +1,52 @@
+# SHAHARGA — telefon GPS'i bilan ishlaydigan sayt (GitHub Pages).
+# Bir marta: GitHub → Settings → Pages → Source: "GitHub Actions" tanlanadi. Keyin har yuklashda o'zi yangilanadi.
+name: Sayt
+
+on:
+  push:
+    branches: [urganchga-apk]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  sayt:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # Piyodalar uchun kichik yo'llar OpenStreetMap'dan olinadi. Internet xatosi bo'lsa, sayt ularsiz ham yig'iladi.
+      - name: Piyodalar yo'llari (OpenStreetMap)
+        continue-on-error: true
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+          curl -fL --retry 3 -o /tmp/uz.osm.pbf https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf
+          osmium extract -b 60.0,40.9,62.1,42.1 /tmp/uz.osm.pbf -o /tmp/xo.osm.pbf
+          osmium tags-filter /tmp/xo.osm.pbf w/highway=footway,path,pedestrian,steps,track,service,cycleway,bridleway -o /tmp/foot.osm.pbf
+          osmium export /tmp/foot.osm.pbf --geometry-types=linestring -f geojsonseq -o /tmp/foot.geojsonseq
+          node scripts/footpaths.mjs /tmp/foot.geojsonseq
+          ls -la src/assets/map/foot.json
+
+      - run: npm test
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -20,6 +20,11 @@ export interface RouteResult {
   byRoad: boolean; // false bo'lsa — yo'l serveri javob bermadi, to'g'ri chiziq
 }
 
+/** Xarita hozircha Xorazm uchun: nuqta shu hududdami. */
+export function inRegion(p: LatLng): boolean {
+  return p.lat > 40.75 && p.lat < 42.25 && p.lng > 59.7 && p.lng < 62.1;
+}
+
 const cache = new Map<string, RouteResult>();
 
 /** Yo'l bo'yicha marshrut. Narx ham shu masofadan hisoblanadi (to'g'ri chiziqdan emas). */
@@ -95,7 +100,8 @@ export function fmtKm(m: number): string {
   return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`;
 }
 export function fmtMin(s: number): string {
-  return `${Math.max(1, Math.round(s / 60))} daq`;
+  const m = Math.max(1, Math.round(s / 60));
+  return m < 60 ? `${m} daqiqa` : `${Math.floor(m / 60)} soat${m % 60 ? ` ${m % 60} daqiqa` : ''}`;
 }
 export function som(n: number): string {
   return Math.round(n).toLocaleString('ru-RU').replace(/\u00a0|,/g, ' ') + ' so‘m';

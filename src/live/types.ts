@@ -8,22 +8,53 @@ export interface LatLng {
 }
 export interface Place extends LatLng {
   label: string;
+  /** Mahalla raqami (ro'yxatdan tanlangan bo'lsa) */
+  mfy?: number;
+}
+
+/** Admin belgilagan raqamli yo'nalish: mahalladagi bekatlar (shaharga qarab tartibda) va shahardagi bekat. */
+/** Haydovchi belgilagan bekat */
+export interface ExtraStop extends Place { id: string; lineId: string; by: string; byName: string; ts: number;
+  /** Mahallaning asosiy bekati (admin belgilagan) */
+  main?: boolean }
+
+export interface Line {
+  id: string;
+  no: number;
+  name: string;
+  /** Yo'l yonidagi bekatlar. Yo'nalish chizig'iga ta'sir qilmaydi */
+  stops: Place[];
+  city: Place;
+  /** Yo'nalish qaysi yo'ldan yurishi: boshi va kerak bo'lsa oraliq nuqtalar. Oxiri — shahar bekati */
+  way?: LatLng[];
+  /** Chegara: yo'ldan shuncha metrgacha turgan yo'lovchiga bu yo'nalish taklif qilinadi (standart 2000) */
+  reach?: number;
+  /** Haydovchilar belgilagan bekatlar. Yo'nalish chizig'ini o'zgartirmaydi, sozlamada saqlanmaydi */
+  extra?: ExtraStop[];
+  /** Admin biriktirgan mahallalar (raqamlari): shu mahalladan odam oladi */
+  mfy?: number[];
+  damas?: number; // 1 kishi narxi (bo'lmasa umumiy narx)
+  yengil?: number;
 }
 
 /** Telefonda saqlanadigan shaxsiy profil. */
 export interface Profile {
   id: string;
   name: string;
+  /** Aloqa uchun, ixtiyoriy. Serverga faqat shifrlangan holda boradi. */
+  phone?: string;
   role: 'passenger' | 'driver';
   vehicle?: VehicleType;
   plate?: string;
   capacity?: number;
+  /** Yengil avto rangi (cars.ts COLORS). Damas doim oq */
+  color?: string;
   /** O'z mahallasi (yo'lovchi) yoki xizmat ko'rsatadigan mahallasi (Damas) */
   mahalla?: string;
   mahallaId?: number;
   districtId?: number;
-  /** Damas haydovchisi: mahalladagi asosiy bekati */
-  homeStop?: Place;
+  /** Haydovchi yuradigan yo'nalish */
+  lineId?: string;
 }
 
 /** Haydovchining "men shu yerdaman" xabari (har bir necha soniyada yangilanadi). */
@@ -31,15 +62,21 @@ export interface DriverPresence extends LatLng {
   id: string;
   name: string;
   vehicle: VehicleType;
+  color?: string;
   plate: string;
   capacity: number;
   free: number;
+  /** Band o'rindiqlar raqami */
+  taken?: number[];
   dir?: Direction;
-  homeStop?: Place;
-  districtId?: number;
-  mahalla?: string;
+  lineId?: string;
+  /** Hozirgi safarini tugatishiga qolgan vaqt (soniya): yarim yo'ldan keyin qaytishga odam qidiradi */
+  lead?: number;
   online: boolean;
+  rating?: number;
   ts: number;
+  /** Shu telefon xabarni qachon olgani (telefon soatlari har xil bo'lishi mumkin). Serverga yozilmaydi. */
+  seen?: number;
 }
 
 /** Yo'lovchi buyurtmasi. Buni faqat yo'lovchining o'zi yozadi. */
@@ -49,14 +86,56 @@ export interface Order {
   pname: string;
   vehicle: VehicleType;
   seats: number;
+  /** Yo'lovchi tanlagan o'rindiqlar */
+  seatIds?: number[];
   dir?: Direction;
-  districtId?: number;
-  mahalla?: string;
+  /** Yo'nalishli safar (Damas yoki «Birga»). Bo'lmasa — butun yengil mashina, istalgan manzilga. */
+  lineId?: string;
   pickup: Place;
   drop: Place;
+  /** Minish joyigacha piyoda yo'l */
+  walk?: Walk;
+  /** Boshqa odam uchun chaqirilgan bo'lsa — uning ismi */
+  forName?: string;
+  /** Yo'lovchi telefonining ochiq kaliti (raqam va qo'ng'iroqni shifrlash uchun) */
+  pk?: string;
   km: number;
   price: number;
   status: 'open' | 'cancelled';
+  ts: number;
+}
+
+export interface Walk { m: number; sec: number }
+
+/** REJALI REYS: haydovchi ketish vaqtini oldindan e'lon qiladi. */
+export interface Plan {
+  id: string;
+  driverId: string;
+  driverName: string;
+  plate: string;
+  vehicle: VehicleType;
+  color?: string;
+  capacity: number;
+  lineId: string;
+  dir: Direction;
+  /** Ketish vaqti */
+  at: number;
+  /** Haydovchi o'zi band qilgan joylar (telefon qilganlar) */
+  block?: number[];
+  ts: number;
+}
+/** Rejali reysdan olingan joy. Yo'lovchi yozadi. */
+export interface Booking {
+  planId: string;
+  pid: string;
+  name: string;
+  forName?: string;
+  pk?: string;
+  seatIds: number[];
+  pickup: Place;
+  drop: Place;
+  walk?: Walk;
+  price: number;
   ts: number;
 }
 
@@ -68,6 +147,12 @@ export interface Offer {
   ts: number;
 }
 
+/** Haydovchi rad etgani yoki javob bermagani (auto). Vaqt o'tgach yana taklif qilinadi. */
+export interface Decline { ts: number; auto?: boolean }
+
+/** Yo'lovchi va haydovchi yozishmasi */
+export interface Msg { id: string; orderId: string; from: string; text: string; ts: number }
+
 export type TripStatus = 'taken' | 'arrived' | 'riding' | 'done';
 
 /** Haydovchi buyurtmani olgandan keyingi holat (haydovchi ham, yo'lovchi ham yozadi). */
@@ -77,14 +162,23 @@ export interface Assign {
   driverName: string;
   plate: string;
   vehicle: VehicleType;
+  color?: string;
   status: TripStatus;
+  /** Haydovchi mashinasida haqiqatda berilgan o'rindiqlar */
+  seatIds?: number[];
+  /** Haydovchi telefonining ochiq kaliti */
+  pk?: string;
   rating?: number;
   ts: number;
 }
 
 export interface Config {
-  cityStop: Place; // Damaslarning shahardagi bekati
-  damasSeat: number; // Damasda 1 kishi narxi
+  lines: Line[];
+  yengilSeat: number; // yengil avtoda «Birga» 1 kishi narxi (standart)
+  damasSeat: number; // Damasda 1 kishi narxi (standart)
+  /** Admin qo'shgan mahallalar */
+  mfyAdd?: { id: number; d: number; n: string }[];
+  tg?: string; // taksi parkining Telegram nomi (@siz)
   yengilPerKm: number;
   yengilMin: number;
   commissionPct: number;
@@ -97,5 +191,8 @@ export interface OrderView extends Order {
   state: OrderState;
   assign?: Assign;
   offer?: Offer;
+  /** Hozircha taklif qilinmaydigan haydovchilar */
   declined: string[];
+  /** Juda uzoq kutgan va o'z-o'zidan yopilgan */
+  expired?: boolean;
 }

@@ -1,344 +1,790 @@
-// YO'LOVCHI: xaritada minish va tushish joyini belgilash, chaqirish, haydovchini kuzatish, "Ketdik".
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+// YO'LOVCHI: qayerdan → qayerga, o'rin tanlash, chaqirish, haydovchini kuzatish, yozishma, "Ketdik", baholash.
+// Damas va yengil avto («Birga») admin belgilagan raqamli yo'nalishda yuradi. Yengil avtoning hamma joyi olinsa,
+// yo'lovchi xohlagan manziliga ketadi. Sig'adigan mashina bo'lmasa, guruhni ikki mashinaga bo'lish taklif qilinadi.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { CallButton, CallScreen, CallSheet, useContacts, type Peer } from '../components/Call';
+import { Chat, ChatButton, useUnread } from '../components/Chat';
 import { LiveMap, type Mark } from '../components/LiveMap';
-import { Icon } from '../components/ui';
-import { CAPACITY, OFFER_SECONDS } from '../live/config';
-import { damasPrice, isLive, nextOfferTarget, yengilPrice } from '../live/dispatch';
-import { fmtKm, fmtMin, meters, route, som, type RouteResult } from '../live/geo';
-import { alertBeep, useGps } from '../live/location';
-import { newId, useLive } from '../live/LiveStore';
-import { autoDirection } from '../live/places';
 import { MahallaPicker } from '../components/MahallaPicker';
-import type { Direction, LatLng, Place, VehicleType } from '../live/types';
+import { colorName, sideView } from '../components/cars';
+import { LineNo, LinePicker } from '../components/LinePicker';
+import { SeatLegend, SeatMap } from '../components/SeatMap';
+import { PlaceSearch } from '../components/PlaceSearch';
+import { ConfirmButton, Icon, Overlay, Stepper, useBack, useHeight } from '../components/ui';
+import { CAPACITY, OFFER_SECONDS } from '../live/config';
+import { carsFor, damasPrice, etaSeconds, giveSeats, isLive, nextOfferTarget, seatPrice, splitPlan, yengilPrice } from '../live/dispatch';
+import { advanceAlong, fmtKm, fmtMin, meters, route, som, type RouteResult } from '../live/geo';
+import { boardStops, cityHalf, dirAt, linePath, lineTitle, linesHere, linesNear, routeAlong, wayOf } from '../live/lines';
+import { planSeats, whenText } from '../live/plans';
+import { ROAD, boardOptions, habitKey, learn, rideEnds, stepOf, stopKey, turnTo, type Ends, type Habits, type Option, type Step } from '../live/ride';
+import { StopSheet } from '../components/Stops';
+import { AT_ROAD, onPath, type WalkResult } from '../live/walk';
+import { PassengerPlans } from '../components/Plans';
+import { alertBeep, useGps } from '../live/location';
+import { cleanPhone, showPhone, seal } from '../live/contact';
+import { newId, readJson, useLive } from '../live/LiveStore';
+import { DISTRICTS, describe, districtName, mahallaCoord } from '../live/mahallas';
+import { inUrganch } from '../live/places';
+import type { Direction, DriverPresence, LatLng, Line, OrderView, Place, VehicleType } from '../live/types';
 
 const MY_ORDER = 'ug-my-order';
 const HOME = 'ug-home';
-const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
-const write = (k: string, v: string | null) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* */ } };
+const RECENT = 'ug-recent';
+const HISTORY = 'ug-history';
+interface Past { id: string; from: string; to: string; price: number; ts: number; vehicle: VehicleType; driver: string }
+type Side = 'pickup' | 'drop';
 
 export default function Yolovchi() {
   const nav = useNavigate();
   const live = useLive();
-  const { profile, drivers, orders, cfg, now, status } = live;
-  const gps = useGps();
+  const { profile, drivers, orders, cfg, now, status, kv } = live;
+  const realGps = useGps(true, live.fixedGps);
+  const [demoAt, setDemoAt] = useState<LatLng | null>(null); // sinov sahifasida yo'lovchi bekatga o'zi yuradi
+  const gps = demoAt ? { ...realGps, pos: demoAt } : realGps;
 
-  const [vehicle, setVehicle] = useState<VehicleType>('damas');
+  const [vehicle, setVehicle] = useState<VehicleType>(() => (kv.get('ug-vehicle') as VehicleType) || 'damas');
   const [dir, setDir] = useState<Direction>('toCity');
-  const [seats, setSeats] = useState(1);
+  const [seats, setSeatsN] = useState(1);
+  const [picked, setPicked] = useState<number[]>([]); // yo'lovchi o'zi bosgan o'rindiqlar
+  const [seatSheet, setSeatSheet] = useState(false);
+  const [lineSheet, setLineSheet] = useState(false);
+  const [lineSel, setLineSel] = useState<string | null>(null);
+  const [path, setPath] = useState<{ id: string; pts: LatLng[] } | null>(null); // yo'nalishning to'liq chizig'i
+  const [ends, setEnds] = useState<Ends | null>(null);
+  const [hereLabel, setHereLabel] = useState<string | null>(null);
+  const [jump, setJump] = useState(0);
+  const [who, setWho] = useState(''); // boshqa odam uchun: uning ismi
+  const [whoPhone, setWhoPhone] = useState('');
+  const [whoSheet, setWhoSheet] = useState(false);
+  const [warn, setWarn] = useState(false);
+  const [plansOpen, setPlansOpen] = useState(false);
+  // Chiqadigan bekat: hand — yo'lovchi o'zi tanlagan (dastur uni almashtirmaydi)
+  const [stopSel, setStopSel] = useState<{ key: string; hand: boolean } | null>(null);
+  const [stopSheet, setStopSheet] = useState(false);
+  const [habits, setHabits] = useState<Habits>(() => readJson<Habits>(kv, 'ug-stops', {}));
+  const [walkNow, setWalkNow] = useState<{ id: string; w: WalkResult } | null>(null); // yo'lda: bekatgacha qolgani
+  const [swap, setSwap] = useState<{ to: string; undo: () => void } | null>(null);
+  const [expired, setExpired] = useState(false);
+  const setSeats = (n: number) => { setSeatsN(n); setPicked((p) => p.slice(0, n)); };
   const [pickup, setPickup] = useState<Place | null>(null);
   const [drop, setDrop] = useState<Place | null>(null);
-  const [mode, setMode] = useState<'pickup' | 'drop' | null>(null);
+  const [search, setSearch] = useState<Side | null>(null);
+  const [mapPick, setMapPick] = useState<{ side: Side; near: LatLng | null; name?: string } | null>(null);
+  const [center, setCenter] = useState<Place | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [chat, setChat] = useState(false);
+  const [editMfy, setEditMfy] = useState(false);
   const [preview, setPreview] = useState<RouteResult | null>(null);
   const [driverRoute, setDriverRoute] = useState<RouteResult | null>(null);
-  const [myId, setMyId] = useState<string | null>(read(MY_ORDER));
-  const [home, setHome] = useState<Place | null>(() => { try { return JSON.parse(read(HOME) || 'null'); } catch { return null; } });
-  const [centerKey, setCenterKey] = useState(0);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const [myIds, setMyIdsState] = useState<string[]>(() => { const v = kv.get(MY_ORDER); return !v ? [] : v[0] === '[' ? readJson<string[]>(kv, MY_ORDER, []) : [v]; });
+  const [focus, setFocus] = useState<string | null>(null);
+  const [home, setHome] = useState<Place | null>(() => readJson<Place | null>(kv, HOME, null));
+  const [recent, setRecent] = useState<Place[]>(() => readJson<Place[]>(kv, RECENT, []));
+  const [history, setHistory] = useState<Past[]>(() => readJson<Past[]>(kv, HISTORY, []));
+  const [toast, setToast] = useState<string | null>(null);
+  const [sheetRef, sheetH] = useHeight();
+  const setMyIds = (f: (l: string[]) => string[]) => setMyIdsState((l) => { const n = f(l); kv.set(MY_ORDER, n.length ? JSON.stringify(n) : null); return n; });
+  const forget = (id: string) => { setMyIds((l) => l.filter((x) => x !== id)); setFocus(null); };
+  const flash = (t: string) => { setToast(t); setTimeout(() => setToast((x) => (x === t ? null : x)), 4500); };
 
   useEffect(() => { if (!profile || profile.role !== 'passenger') nav('/', { replace: true }); }, [profile, nav]);
-  // Birinchi GPS: Urganchda bo'lsa yo'nalish "Urganchdan → Mahallaga", aks holda "Mahalladan → Urganchga"
-  const dirSet = useRef(false);
-  useEffect(() => {
-    if (gps.pos && !dirSet.current) { dirSet.current = true; setDir(autoDirection(gps.pos)); }
-  }, [gps.pos]);
+  // Guruh ikki mashinaga bo'linsa, buyurtma ham ikkita bo'ladi
+  const mine = myIds.map((id) => orders.find((o) => o.id === id)).filter((o): o is OrderView => !!o);
+  const actives = mine.filter((o) => o.state !== 'cancelled');
+  const active = actives.find((o) => o.id === focus) ?? actives.find((o) => o.state !== 'done') ?? actives[0] ?? null;
   const needMahalla = !!profile && !profile.mahalla;
+  const unread = useUnread(actives.map((o) => o.id), profile?.id ?? '', chat && active ? active.id : null);
 
-  const my = orders.find((o) => o.id === myId) ?? null;
-  const active = my && my.state !== 'cancelled' ? my : null;
-  const stop = cfg.cityStop;
+  const peers: Peer[] = actives.filter((o) => o.assign && o.state !== 'done').map((o) => ({ orderId: o.id, id: o.assign!.driverId, name: o.assign!.driverName, pk: o.assign!.pk }));
+  // Boshqa odam uchun chaqirilgan bo'lsa, haydovchi o'sha odamning raqamini ko'radi
+  const contacts = useContacts(peers, (id) => readJson<Record<string, string>>(kv, 'ug-for-phone', {})[id] ?? profile?.phone);
+  const [callFor, setCallFor] = useState<string | null>(null);
+  const callPeer = peers.find((p) => p.orderId === callFor);
+  const anyOverlay = !!(search || mapPick || menu || (chat && active) || editMfy || seatSheet || lineSheet || whoSheet || warn || plansOpen || stopSheet || callPeer);
+  useBack(anyOverlay, () => { setSearch(null); setMapPick(null); setMenu(false); setChat(false); setEditMfy(false); setSeatSheet(false); setLineSheet(false); setWhoSheet(false); setWarn(false); setPlansOpen(false); setStopSheet(false); setCallFor(null); }, live.demo);
 
-  // Damas: Urganchga ketayotganda tushish joyi — shahardagi Damas bekati; qaytishda minish joyi — o'sha bekat.
-  const effPickup: Place | null = vehicle === 'damas' && dir === 'toMahalla' ? stop : pickup ?? (gps.pos ? { ...gps.pos, label: 'Turgan joyim (GPS)' } : null);
-  const effDrop: Place | null = vehicle === 'damas' && dir === 'toCity' ? stop : drop;
-  const maxSeats = CAPACITY[vehicle];
+  // Mahallaning o'zi: qaytishda tushish joyi, GPS bo'lmasa minish joyi sifatida o'zi qo'yiladi
+  const village: Place | null = useMemo(() => {
+    if (home) return home;
+    const c = live.mains[profile?.mahallaId ?? 0] ?? mahallaCoord(profile?.mahallaId, live.mfyCoords);
+    return c && profile?.mahalla ? { ...c, label: `${profile.mahalla}, ${districtName(profile.districtId)}` } : null;
+  }, [home, profile, live.mfyCoords, live.mains]);
+  const here: Place | null = gps.pos ? { ...gps.pos, label: hereLabel ?? describe(gps.pos) } : null;
 
-  // Narx uchun yo'l bo'yicha marshrut
+  const damas = vehicle === 'damas';
+  /** Yengil avtoning hamma joyi olindi: yo'nalishsiz, istalgan manzilga */
+  const whole = !damas && seats >= CAPACITY.yengil;
+  /** Minish joyi: xaritadagi belgi turgan joy (belgilanmagan bo'lsa — GPS) */
+  const point: Place | null = pickup ?? here ?? village;
+  const inCity = !!point && inUrganch(point);
+  // Yo'nalish: avval o'z mahallasiga biriktirilgani, keyin yaqini. Shaharda turgan bo'lsa, boradigan mahallasi bo'yicha.
+  const ds = DISTRICTS.find((x) => x.id === profile?.districtId);
+  const lineAt = inCity ? drop ?? village ?? (ds?.lat != null ? { lat: ds.lat, lng: ds.lng! } : point) : point;
+  const [ready, setReady] = useState(0); // hamma yo'nalish yo'li hisoblangach, masofalar aniqlashadi
+  useEffect(() => { let off = false; (async () => { for (const l of cfg.lines) { await linePath(l); if (off) return; } setReady((n) => n + 1); })(); return () => { off = true; }; }, [cfg.lines]);
+  const inMfy = (whole ? undefined : drop?.mfy) ?? (inCity ? undefined : pickup?.mfy) ?? (drop || (pickup && !inCity) ? undefined : profile?.mahallaId);
+  const lines = linesNear(cfg.lines, lineAt, inMfy);
+  /** Shu mahalladan o'tadigan hamma yo'nalishlar (admin belgilagan chegarada): variant qilib ko'rsatiladi */
+  const here2 = linesHere(lines).map((x) => x.line);
+  const line: Line | null = cfg.lines.find((l) => l.id === lineSel && l.stops.length) ?? here2[0] ?? null;
+  const variants = line && !here2.includes(line) ? [line, ...here2] : here2;
+  const city: Place = line?.city ?? cfg.lines[0]?.city ?? { lat: 41.5506, lng: 60.6317, label: 'Urganch markaziy bekati' };
   useEffect(() => {
     let off = false;
-    if (!effPickup || !effDrop || active) { setPreview(null); return; }
-    route(effPickup, effDrop).then((r) => !off && setPreview(r));
+    if (line) linePath(line).then((r) => !off && setPath({ id: line.id, pts: r.points }));
+    return () => { off = true; };
+  }, [line]);
+  const pts = line && path?.id === line.id ? path.pts : null;
+
+  // TOMON O'ZI ALMASHADI: yo'lning mahalla yarmida — shaharga, shahar yarmida — mahallaga. Qo'lda ham almashtirsa bo'ladi.
+  const side = useRef<boolean | undefined>(undefined);
+  const half = pts && point ? (side.current = cityHalf(pts, point, side.current)) : undefined;
+  useEffect(() => { if (half === undefined || whole) return; const d = dirAt(half); setDir(d); if (d !== dir) setDrop(null); }, [half]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const dest: Place | null = drop ?? village ?? line?.stops[0] ?? null; // shahardan qaytishda tushadigan joy
+  const near4 = (p: LatLng | null) => (p ? `${p.lat.toFixed(4)},${p.lng.toFixed(4)}` : '');
+  useEffect(() => {
+    let off = false;
+    if (whole || !line || !point || !dest) { setEnds(null); return; }
+    rideEnds(line, dir, vehicle, point, dest, habits, stopSel?.key).then((e) => !off && setEnds(e));
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effPickup?.lat, effPickup?.lng, effDrop?.lat, effDrop?.lng, !!active]);
+  }, [line, dir, vehicle, whole, near4(point), near4(dest), point?.label, stopSel?.key, habits]);
+  useEffect(() => { setStopSel(null); }, [line?.id, dir, pickup]);
+  const effPickup: Place | null = whole ? point : ends?.pickup ?? null;
+  const effDrop: Place | null = whole ? drop : ends?.drop ?? null;
+  const walk = ends?.walk;
 
-  const price = vehicle === 'damas' ? damasPrice(seats, cfg.damasSeat) : preview ? yengilPrice(preview.meters, cfg.yengilPerKm, cfg.yengilMin) : null;
+  // Narx va xaritadagi chiziq uchun yo'l bo'yicha marshrut
+  useEffect(() => {
+    let off = false;
+    setPreview(null);
+    if (!effPickup || !effDrop || active) return;
+    (line && !whole ? routeAlong(line, dir, effPickup, effDrop) : route(effPickup, effDrop)).then((r) => !off && setPreview(r));
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [near4(effPickup), near4(effDrop), !!active, line, whole, dir]);
 
-  function callCar() {
+  const showLine = active ? cfg.lines.find((l) => l.id === active.lineId) ?? null : whole ? null : line;
+  const one = seatPrice(cfg, vehicle, line);
+  const price = whole ? (preview ? yengilPrice(preview.meters, cfg.yengilPerKm, cfg.yengilMin) : null) : line ? damasPrice(seats, one) : null;
+  const tooClose = !!effPickup && !!effDrop && meters(effPickup, effDrop) < 150;
+
+  const startOf = (l: Line | null, d?: Direction) => (l ? (d === 'toMahalla' ? l.city : wayOf(l)[0] as Place) : undefined);
+  const eta = (d: DriverPresence) => (point ? etaSeconds(d, effPickup ?? point, startOf(line, dir)) : 0);
+  /** Yaqindan uzoqqa. Damas bo'lmasa, uning o'rniga shu yo'nalishdagi yengil avtolar. */
+  const fits = (v: VehicleType, n: number) => carsFor({ vehicle: v, lineId: v === 'yengil' && n >= CAPACITY.yengil ? undefined : line?.id ?? '-', dir }, drivers, now, n).sort((a, b) => eta(a) - eta(b));
+  const nearest = (v: VehicleType) => { const d = fits(v, 1)[0]; return d && point ? eta(d) : null; };
+  // O'rin tanlash oynasida shu guruh sig'adigan eng yaqin mashina ko'rsatiladi
+  const car = fits(vehicle, seats)[0] ?? null;
+  const carCap = car?.capacity ?? CAPACITY[vehicle];
+  const mySeats = giveSeats(picked, seats, car?.taken ?? [], carCap);
+  function tapSeat(n: number) {
+    const has = mySeats.includes(n);
+    if (has && mySeats.length === 1) return;
+    const next = has ? mySeats.filter((x) => x !== n) : [...mySeats, n];
+    setPicked(next); setSeatsN(next.length);
+  }
+
+  /** Tomon turgan joyiga mos emas: shaharda turib shaharga yoki mahallada turib mahallaga */
+  const mismatch = !whole && half !== undefined && dir !== dirAt(half);
+  function callCar(sure = false) {
+    if (mismatch && !sure) { setWarn(true); return; }
+    setWarn(false);
     if (!profile || !effPickup || !effDrop || price == null) return;
     const id = newId('o');
     live.publishOrder({
-      id, pid: profile.id, pname: profile.name, vehicle, seats,
-      dir: vehicle === 'damas' ? dir : undefined,
-      districtId: profile.districtId, mahalla: profile.mahalla,
-      pickup: effPickup, drop: effDrop,
-      km: Math.round((preview?.meters ?? meters(effPickup, effDrop)) / 100) / 10,
+      id, pid: profile.id, pname: profile.name, vehicle, seats, seatIds: mySeats,
+      dir: whole ? undefined : dir, lineId: whole ? undefined : line?.id,
+      pickup: clean(effPickup), drop: clean(effDrop),
+      walk: damas && walk ? { m: walk.m, sec: walk.sec } : undefined, forName: who.trim() || undefined, pk: live.pub,
+      km: Math.round((preview?.meters ?? meters(effPickup, effDrop) * 1.3) / 100) / 10,
       price, status: 'open', ts: Date.now(),
     });
-    write(MY_ORDER, id);
-    setMyId(id);
-    setMode(null);
+    if (drop) saveRecent(drop);
+    if (who.trim() && cleanPhone(whoPhone)) kv.set('ug-for-phone', JSON.stringify({ [id]: cleanPhone(whoPhone) }));
+    setWho(''); setWhoPhone('');
+    kv.set('ug-vehicle', vehicle);
+    setExpired(false);
+    if (damas && point) keepStop(id, point, !!stopSel?.hand);
+    if (damas && line && stopSel?.hand) learnStop(line.id, dir, stopSel.key);
+    setStopSel(null); setSwap(null);
+    setPicked([]);
+    setMyIds(() => [id]);
+    setFocus(null);
+  }
+  /** Buyurtma qayerdan berilgani va bekatni kim tanlagani (telefon qayta ochilsa ham eslab qoladi) */
+  const [stopInfo, setStopInfo] = useState<{ id: string; from: LatLng; hand: boolean } | null>(() => readJson(kv, 'ug-stop-info', null));
+  function keepStop(id: string, from: LatLng, hand: boolean) { const v = { id, from: { lat: from.lat, lng: from.lng }, hand }; setStopInfo(v); kv.set('ug-stop-info', JSON.stringify(v)); }
+  function learnStop(lineId: string, d: Direction, key: string) { const h = learn(habits, habitKey(lineId, d, key), Date.now()); setHabits(h); kv.set('ug-stops', JSON.stringify(h)); }
+  function saveRecent(p: Place) {
+    if (/^Uy/.test(p.label)) return;
+    const l = [p, ...recent.filter((r) => meters(r, p) > 100)].slice(0, 4);
+    setRecent(l);
+    kv.set(RECENT, JSON.stringify(l));
   }
 
   // NAVBAT BILAN TAKLIF: eng yaqin mos haydovchiga, rad etsa yoki javob bermasa — keyingisiga.
-  const lastSent = useRef<string>('');
+  // Hammasi javob bermasa, 30 soniyadan keyin yana birinchisidan boshlanadi.
+  const lastSent = useRef<Record<string, number>>({});
   useEffect(() => {
-    if (!active || active.state !== 'waiting') return;
-    const of = active.offer;
-    const declined = [...active.declined];
-    if (of?.to && now >= of.until && !declined.includes(of.to)) {
-      live.publishDecline(active.id, of.to); // javob bermadi — rad etgan hisoblanadi
-      declined.push(of.to);
+    if (status !== 'ulandi') return;
+    for (const a of actives) {
+      if (a.state !== 'waiting') continue;
+      const of = a.offer;
+      const declined = [...a.declined];
+      if (of?.to && now >= of.until && !declined.includes(of.to)) {
+        live.publishDecline(a.id, of.to, true);
+        declined.push(of.to);
+      }
+      const cur = of?.to ? drivers.find((d) => d.id === of.to) : null;
+      if (cur && now < (of?.until ?? 0) && !declined.includes(cur.id) && isLive(cur, now) && cur.free >= a.seats) continue;
+      // Hozir boshqa taklifga javob berayotgan haydovchi bezovta qilinmaydi
+      const busy = orders.filter((o) => o.id !== a.id && o.state === 'waiting' && o.offer?.to && now < o.offer.until).map((o) => o.offer!.to!);
+      const target = nextOfferTarget(a, drivers, declined, now, busy);
+      if ((!target && !of?.to) || Date.now() - (lastSent.current[a.id] ?? 0) < 900) continue;
+      lastSent.current[a.id] = Date.now();
+      live.publishOffer({ orderId: a.id, to: target?.id ?? null, until: Date.now() + OFFER_SECONDS * 1000, ts: Date.now() });
     }
-    const cur = of?.to ? drivers.find((d) => d.id === of.to) : null;
-    const curOk = cur && now < (of?.until ?? 0) && !declined.includes(cur.id) && isLive(cur, now);
-    if (curOk) return;
-    const target = nextOfferTarget(active, drivers, declined, now);
-    const key = `${active.id}:${target?.id ?? 'none'}:${declined.length}`;
-    if (key === lastSent.current) return;
-    lastSent.current = key;
-    if (!target && !of?.to) return;
-    live.publishOffer({ orderId: active.id, to: target?.id ?? null, until: Date.now() + OFFER_SECONDS * 1000, ts: Date.now() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active?.id, active?.state, active?.offer?.to, active?.offer?.until, active?.declined.length, drivers, now]);
+  }, [orders, drivers, now, status]);
 
-  // Holat o'zgarganda ovoz
-  const prevState = useRef<string | undefined>(undefined);
+  // Guruhni ikki mashinaga bo'lish: n kishi bor mashinada, qolganiga yangi qidiruv
+  const plan = active?.state === 'waiting' && now - active.ts > 3000 ? splitPlan(active, drivers, now) : null;
+  function split() {
+    if (!active || !plan) return;
+    const per = active.price / active.seats, rest = active.seats - plan.n, id = newId('o');
+    const a = strip(active);
+    live.publishOrder({ ...a, seats: plan.n, seatIds: a.seatIds?.slice(0, plan.n), price: per * plan.n });
+    // Bo'sh joyi bor mashina darhol shu guruhga band qilinadi, qolganlar boshqasini kutadi
+    lastSent.current[active.id] = Date.now();
+    live.publishOffer({ orderId: active.id, to: plan.driver.id, until: Date.now() + OFFER_SECONDS * 1000, ts: Date.now() });
+    live.publishOrder({ ...a, id, seats: rest, seatIds: undefined, price: per * rest, ts: Date.now() });
+    setMyIds((l) => [...l, id]);
+    setFocus(active.id);
+  }
+
+  // Holat o'zgarganda xabar berish
+  const prev = useRef<Record<string, string>>({});
   useEffect(() => {
-    const s = my?.state;
-    if (prevState.current && s && s !== prevState.current && (s === 'taken' || s === 'arrived' || s === 'done')) alertBeep();
-    prevState.current = s;
-  }, [my?.state]);
+    let hist = history;
+    for (const m of mine) {
+      const was = prev.current[m.id];
+      prev.current[m.id] = m.state;
+      if (m.expired) { forget(m.id); setExpired(true); continue; }
+      if (!was || was === m.state) continue;
+      if (['taken', 'arrived', 'done'].includes(m.state)) { alertBeep(); setFocus(m.id); }
+      if (m.state === 'taken' && m.seatIds && m.assign?.seatIds && m.seatIds.some((x) => !m.assign!.seatIds!.includes(x))) flash(`Tanlagan joyingiz band ekan. Sizga ${m.assign.seatIds.join(', ')}-joy berildi.`);
+      if (m.state === 'waiting') { alertBeep(); setChat(false); flash('Haydovchi kela olmaydigan bo‘ldi. Boshqasini qidiryapmiz.'); }
+      if (m.state === 'cancelled') setChat(false);
+      if (m.state === 'done') hist = [{ id: m.id, from: m.pickup.label, to: m.drop.label, price: m.price, ts: Date.now(), vehicle: m.vehicle, driver: m.assign?.driverName ?? '' }, ...hist.filter((h) => h.id !== m.id)].slice(0, 30);
+    }
+    if (hist !== history) { setHistory(hist); kv.set(HISTORY, JSON.stringify(hist)); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mine.map((m) => m.id + m.state + !!m.expired).join()]);
+
+  // Oldingi (yopilgan) buyurtmalarim serverda qolib ketmasin
+  useEffect(() => {
+    if (status !== 'ulandi' || !profile) return;
+    for (const o of orders) if (o.pid === profile.id && !myIds.includes(o.id) && now - o.ts > 60_000) {
+      if (o.state === 'waiting') live.publishOrder({ ...strip(o), status: 'cancelled' });
+      else if (o.state === 'done' || o.state === 'cancelled') live.clearOrder(o.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, orders.length, Math.floor(now / 20000)]);
+
+  // Rejali reysim yo'lga chiqdi: haydovchi mening nomimga buyurtma ochadi
+  const fromPlan = orders.filter((o) => o.pid === profile?.id && o.id.startsWith('r') && !myIds.includes(o.id) && ['taken', 'arrived', 'riding'].includes(o.state));
+  useEffect(() => {
+    if (!fromPlan.length) return;
+    setMyIds((l) => [...l, ...fromPlan.map((o) => o.id)]);
+    setFocus(fromPlan[0].id); setPlansOpen(false);
+    alertBeep(); flash('Rejali mashinangiz yo‘lga chiqdi!');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromPlan.map((o) => o.id).join()]);
+  // Haydovchi rejani bekor qilsa yoki vaqti yaqinlashsa — xabar
+  const booked = live.plans.filter((p) => live.bookings(p.id).some((b) => b.pid === profile?.id));
+  const seen = useRef<Record<string, { t: string; told?: boolean }>>({});
+  useEffect(() => {
+    if (status !== 'ulandi') return;
+    for (const p of booked) {
+      const was = (seen.current[p.id] ??= { t: whenText(p.at) });
+      if (!was.told && p.at - now < 15 * 60_000 && p.at > now) { was.told = true; alertBeep(); flash(`${whenText(p.at)} dagi mashinangizga 15 daqiqadan kam qoldi.`); }
+    }
+    for (const id of Object.keys(seen.current)) if (!booked.some((p) => p.id === id)) {
+      const { t } = seen.current[id]; delete seen.current[id];
+      if (!live.plans.some((p) => p.id === id) && !orders.some((o) => o.id.startsWith('r' + id))) { alertBeep(); flash(`${t} dagi reys bekor qilindi.`); }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booked.map((p) => p.id).join(), Math.floor(now / 30000), status]);
 
   // Haydovchi qayerga ketyapti: menga (olib ketish) yoki manzilga
   const driver = active?.assign ? drivers.find((d) => d.id === active.assign!.driverId) : undefined;
   useEffect(() => {
     let off = false;
-    if (!active || !driver || !(active.state === 'taken' || active.state === 'riding')) { setDriverRoute(null); return; }
+    if (!active || !driver || (driver.lead && active.state === 'taken') || !(active.state === 'taken' || active.state === 'riding')) { setDriverRoute(null); return; }
     const to = active.state === 'taken' ? active.pickup : active.drop;
-    route(driver, to).then((r) => !off && setDriverRoute(r));
+    (showLine && (active.state === 'riding' || active.vehicle === 'damas') ? routeAlong(showLine, active.dir ?? 'toCity', driver, to) : route(driver, to)).then((r) => !off && setDriverRoute(r));
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active?.state, driver ? Math.round(driver.lat * 2000) : 0, driver ? Math.round(driver.lng * 2000) : 0]);
+  }, [active?.id, active?.state, active?.pickup.lat, active?.pickup.lng, !!driver?.lead, driver ? Math.round(driver.lat * 2000) : 0, driver ? Math.round(driver.lng * 2000) : 0]);
 
-  function onMapClick(p: LatLng) {
-    if (active || !mode) return;
-    const place = { ...p, label: mode === 'pickup' ? 'Xaritada belgilangan joy' : 'Xaritada belgilangan manzil' };
-    if (mode === 'pickup') setPickup(place); else setDrop(place);
-    setMode(mode === 'pickup' && vehicle === 'yengil' && !drop ? 'drop' : null);
+  // BEKATGA YURISH NAZORATI: yo'lovchi dastur tanlagan bekatdan boshqa tomonga ketayotgan bo'lsa (6-10 soniya),
+  // ketayotgan tomonidagi bekat qo'yiladi. O'zi tanlagan bekat almashtirilmaydi.
+  const walking = active && active.walk && !active.forName && ['waiting', 'taken', 'arrived'].includes(active.state) ? active : null;
+  const homeWalk = !active && damas && !whole && !pickup && !who.trim() && !plansOpen ? ends?.chosen ?? null : null;
+  const info = stopInfo && stopInfo.id === active?.id ? stopInfo : null;
+  const steps = useRef<Step[]>([]);
+  const lastStep = useRef(0);
+  const curKey = walking ? stopKey(walking.pickup) : homeWalk;
+  const walkRef = useRef(walkNow);
+  walkRef.current = walkNow;
+  const lastKey = useRef('');
+  useEffect(() => { steps.current = []; lastStep.current = 0; setWalkNow(null); }, [walking?.id, curKey, showLine?.id]);
+  useEffect(() => { if (!swap) return; const t = setTimeout(() => setSwap(null), 12_000); return () => clearTimeout(t); }, [swap]);
+  function moveStop(o: OrderView, at: Place, w: { m: number; sec: number }) {
+    const a = orders.find((x) => x.id === o.id);
+    if (!a || !(a.state === 'waiting' || a.state === 'taken')) return;
+    live.publishOrder({ ...strip(a), pickup: clean(at), walk: { m: w.m, sec: Math.round(w.sec + (Date.now() - a.ts) / 1000) } });
+  }
+  useEffect(() => {
+    const p = gps.pos, l = showLine, key = curKey;
+    if (!p || !l || !key || Date.now() - lastStep.current < 900) return;
+    lastStep.current = Date.now();
+    let off = false;
+    const d = walking?.dir ?? dir;
+    boardOptions(l, d, p, walking?.pickup).then(async (list) => {
+      if (off) return;
+      const cur = list.find((o) => o.key === key);
+      if (walking && cur) setWalkNow({ id: walking.id, w: cur.w });
+      steps.current = [...steps.current.slice(-30), stepOf(Date.now(), p, list)];
+      if (walking ? info?.hand || walking.state === 'arrived' : stopSel?.hand) return;
+      let ok = list;
+      if (walking && driver && !driver.lead) { // mashina o'tib ketgan bekatga almashtirilmaydi
+        const path = (await linePath(l)).points, s = d === 'toCity' ? 1 : -1, car = onPath(path, driver).done;
+        ok = list.filter((o) => (onPath(path, o.at).done - car) * s > -100);
+      }
+      const to = turnTo(steps.current, key, ok, (k) => habits[habitKey(l.id, d, k)]);
+      if (!to || off) return;
+      steps.current = [];
+      alertBeep();
+      if (walking) {
+        const was = walking.pickup, w = cur?.w ?? walking.walk!, from = info?.from ?? p;
+        moveStop(walking, to.at, to.w);
+        setSwap({ to: to.at.label, undo: () => { moveStop(walking, was, w); keepStop(walking.id, from, true); } });
+      } else {
+        setStopSel({ key: to.key, hand: false });
+        setSwap({ to: to.at.label, undo: () => setStopSel({ key, hand: true }) });
+      }
+    });
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gps.pos, walking?.id, curKey]);
+  // SINOV SAHIFASI: buyurtma olingach yo'lovchi bekatga tezlashtirilgan holda yuradi
+  const demoPath = useRef<{ key: string; path: LatLng[] } | null>(null);
+  const demoGo = live.demo && (active?.state === 'taken' || active?.state === 'arrived') && active.walk && !active.forName ? active.id + stopKey(active.pickup) : null;
+  useEffect(() => {
+    if (!demoGo) { demoPath.current = null; return; }
+    const t = setInterval(() => {
+      if (demoPath.current?.key !== demoGo) { const w = walkRef.current; if (w && w.w.points.length > 1) demoPath.current = { key: demoGo, path: w.w.points }; return; }
+      setDemoAt((at) => advanceAlong(demoPath.current!.path, at ?? demoPath.current!.path[0], 14));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [demoGo]);
+  useEffect(() => { if (!active) setDemoAt(null); }, [!active]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // TURGAN JOYIM HAYDOVCHIGA: mashina olingandan minguncha. Faqat shu haydovchi o'qiy oladi (shifrlangan).
+  const shareTo = active && (active.state === 'taken' || active.state === 'arrived') && active.assign?.pk ? active : null;
+  const shareAt: LatLng | null = shareTo ? (shareTo.forName ? info?.from ?? null : gps.pos) : null;
+  const lastShare = useRef<{ id: string; at: LatLng; t: number } | null>(null);
+  useEffect(() => {
+    const l = lastShare.current;
+    if (!shareTo) { if (l) { lastShare.current = null; live.sendLoc(l.id, null); } return; }
+    if (!shareAt || !live.keys) return;
+    const key = shareTo.id + shareTo.assign!.driverId;
+    if (l && l.id === shareTo.id && lastKey.current === key && (Date.now() - l.t < 2500 || (meters(l.at, shareAt) < 4 && Date.now() - l.t < 20_000))) return;
+    lastKey.current = key;
+    lastShare.current = { id: shareTo.id, at: shareAt, t: Date.now() };
+    const id = shareTo.id;
+    seal(live.keys, shareTo.assign!.pk!, { lat: +shareAt.lat.toFixed(5), lng: +shareAt.lng.toFixed(5), ts: Date.now() }).then((s) => { if (lastShare.current?.id === id) live.sendLoc(id, s); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shareTo?.id, shareTo?.state, shareTo?.assign?.driverId, shareAt?.lat, shareAt?.lng, live.keys, Math.floor(now / 3000)]);
+  function chooseStop(o: Option) {
+    setStopSheet(false); setSwap(null);
+    if (!walking && !(active && active.walk)) { setStopSel({ key: o.key, hand: true }); return; }
+    if (!active || !showLine) return;
+    moveStop(active, o.at, o.w);
+    keepStop(active.id, info?.from ?? gps.pos ?? o.at, true);
+    learnStop(showLine.id, active.dir ?? 'toCity', o.key);
   }
 
   const marks = useMemo<Mark[]>(() => {
     const m: Mark[] = [];
+    if (mapPick) return gps.pos ? [{ id: 'me', ...gps.pos, kind: 'me' }] : [];
     if (gps.pos) m.push({ id: 'me', ...gps.pos, kind: 'me' });
-    m.push({ id: 'stop', lat: stop.lat, lng: stop.lng, kind: 'stop', label: 'Shahar bekati' });
-    // Damaschilarning mahalladagi bekatlari
-    if ((active?.vehicle ?? vehicle) === 'damas') for (const d of drivers) if (d.homeStop && isLive(d, now)) m.push({ id: 'hs' + d.id, lat: d.homeStop.lat, lng: d.homeStop.lng, kind: 'stop', label: d.homeStop.label });
-    const showType = active?.vehicle ?? vehicle;
-    for (const d of drivers) {
-      if (!isLive(d, now) || d.vehicle !== showType) continue;
-      if (active?.assign && active.assign.driverId !== d.id && active.state !== 'waiting') continue;
-      m.push({ id: 'd' + d.id, lat: d.lat, lng: d.lng, kind: d.vehicle });
+    const ask = active ?? { vehicle, lineId: whole ? undefined : line?.id, dir };
+    const shownCars = new Set(carsFor(ask, drivers, now).map((d) => d.id));
+    if (showLine) {
+      m.push({ id: 'city', lat: showLine.city.lat, lng: showLine.city.lng, kind: 'city', label: showLine.city.label });
+      const tap = !active && damas;
+      boardStops(showLine).forEach((s, i) => m.push({ id: 's' + i, lat: s.lat, lng: s.lng, kind: s.main ? 'main' : 'stop', label: s.label, onClick: tap ? () => setStopSel({ key: stopKey(s), hand: true }) : undefined }));
     }
-    const pk = active ? active.pickup : effPickup;
-    const dr = active ? active.drop : effDrop;
-    if (pk && !(vehicle === 'damas' && dir === 'toMahalla' && !active)) m.push({ id: 'pk', ...pk, kind: active?.state === 'waiting' ? 'pass-green' : 'pickup', label: active?.state === 'waiting' ? String(active.seats) : undefined });
-    if (dr && dr !== stop) m.push({ id: 'dr', ...dr, kind: 'drop' });
+    for (const d of drivers) {
+      if (!isLive(d, now) || (active?.assign ? active.assign.driverId !== d.id : !shownCars.has(d.id))) continue;
+      m.push({ id: 'd' + d.id, lat: d.lat, lng: d.lng, kind: d.vehicle, color: d.color, label: active?.assign ? undefined : String(d.free) });
+    }
+    if (active) {
+      const isStop = (p: LatLng) => !!showLine && meters(p, showLine.city) < 30;
+      if (active.state !== 'riding' && active.state !== 'done') m.push({ id: 'pk', ...active.pickup, kind: active.state === 'waiting' ? 'pass-green' : 'pickup', label: active.state === 'waiting' ? String(active.seats) : undefined });
+      if (!isStop(active.drop)) m.push({ id: 'dr', ...active.drop, kind: 'drop' });
+    } else {
+      if (walk && walk.m > 60 && effPickup) m.push({ id: 'road', ...effPickup, kind: 'road', label: ends?.chosen === ROAD ? 'Shu yerda chiqasiz' : effPickup.label });
+      if (effDrop && (whole || dir === 'toMahalla')) m.push({ id: 'dr', ...effDrop, kind: 'drop' });
+    }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gps.pos, drivers, now, active, effPickup?.lat, effPickup?.lng, effDrop?.lat, effDrop?.lng, vehicle, dir, stop]);
+  }, [gps.pos, drivers, now, active, effPickup?.lat, effPickup?.lng, effDrop?.lat, effDrop?.lng, vehicle, dir, showLine, mapPick, walk, ends?.chosen]);
 
-  const routeLine = driverRoute?.points ?? (active ? null : preview?.points ?? null);
-  const fitKey = active ? `${active.id}:${active.state}:${driverRoute ? 1 : 0}` : preview ? `p:${effPickup?.lat}:${effDrop?.lat}` : null;
+  if (!profile) return null;
+  const shown = mapPick || needMahalla || editMfy ? null : driverRoute ?? (active ? null : preview);
+  const homeMap = !active && !mapPick && !needMahalla && !editMfy; // belgi o'rtada turadi, xarita suriladi
+  const fitKey = active ? `${active.id}:${active.state}:${walkNow?.id === active.id ? 1 : 0}:${driverRoute ? 1 : 0}:${Math.round(sheetH / 90)}` : null;
 
-  function newOrder() {
-    if (my) live.clearOrder(my);
-    write(MY_ORDER, null);
-    setMyId(null);
-    setDriverRoute(null);
+  function pick(side: Side, p: Place | 'gps') {
+    setLineSel(null); // joy o'zgarsa, yo'nalish qaytadan tanlanadi
+    if (side === 'pickup') { setPickup(p === 'gps' ? null : p); setJump(jump + 1); }
+    else setDrop(p === 'gps' ? here : p);
+    setSearch(null);
   }
+  const closeOrder = () => { if (active) { const { id, state } = active; setTimeout(() => live.clearOrder(id), state === 'done' ? 30_000 : 0); forget(id); } setDriverRoute(null); };
+  function cancel() {
+    if (!active) return;
+    live.publishOrder({ ...strip(active), status: 'cancelled' });
+    forget(active.id); // serverdagi yozuv 1 daqiqadan keyin tozalanadi, haydovchi ko'rib ulguradi
+    flash('Buyurtma bekor qilindi.');
+  }
+  function saveHome(p: LatLng) { const h = { lat: p.lat, lng: p.lng, label: `Uy: ${describe(p)}` }; setHome(h); kv.set(HOME, JSON.stringify(h)); }
 
-  const offerDriver = active?.offer?.to ? drivers.find((d) => d.id === active.offer!.to) : null;
-  const liveCount = drivers.filter((d) => isLive(d, now) && d.vehicle === (active?.vehicle ?? vehicle)).length;
+  // Eng yaqin mashina (va ustidagi bo'sh o'rinlar soni) ekranga sig'adigan masshtab
+  const near1 = fits(vehicle, 1)[0] ?? null;
+  const centerOn = mapPick
+    ? { ...(mapPick.near ?? (mapPick.side === 'pickup' ? point : effDrop ?? point) ?? city), key: 'pick' + mapPick.side + (mapPick.name ?? ''), zoom: mapPick.near ? 13 : 15.5 }
+    : homeMap && point ? { lat: point.lat, lng: point.lng, key: `h${jump}:${pickup ? '' : `${point.lat.toFixed(3)},${point.lng.toFixed(3)}`}:${pickup || !near1 ? '' : near1.vehicle + vehicle}:${Math.round(sheetH / 40)}`, zoom: pickup || !near1 ? undefined : zoomFor(meters(point, near1)) }
+    : gps.pos ? { ...gps.pos, key: 'first', zoom: 14 } : null;
+  const n = nearest(vehicle);
 
   return (
-    <div className="relative mx-auto h-[100dvh] w-full max-w-[520px] overflow-hidden bg-[#EAF0F7]">
-      <LiveMap marks={marks} route={routeLine} onMapClick={onMapClick} fitKey={fitKey} bottomPad={220}
-        centerOn={gps.pos ? { ...gps.pos, key: centerKey || 'first', zoom: centerKey ? 15 : 14 } : null} />
+    <div className="relative mx-auto h-full w-full max-w-[520px] overflow-hidden bg-[#EAF0F7]">
+      <LiveMap marks={marks} base={mapPick || needMahalla || driverRoute || !showLine ? null : active ? (showLine.id === path?.id ? path.pts : null) : pts}
+        walk={homeMap && walk && walk.m > 60 ? [walk.points] : walkNow && walkNow.id === walking?.id ? [walkNow.w.points] : null} car={active ? driver : null} route={active || whole ? shown?.points ?? null : null} routeColor={active ? '#15803D' : undefined} rough={!!shown && !shown.byRoad} fitKey={fitKey} topPad={mapPick ? 0 : homeMap ? (window.innerHeight < 700 ? 150 : 100) : 50} bottomPad={sheetH}
+        centerOn={centerOn} follow={active?.state === 'riding' && driver ? driver : null}
+        pinText={homeMap && n != null ? fmtMin(n) : null}
+        onCenter={mapPick ? (p, street) => setCenter({ ...p, label: [street, describe(p)].filter(Boolean).join(', ') })
+          : homeMap ? (p, street, byUser) => { const label = [street, describe(p)].filter(Boolean).join(', '); if (byUser) { setLineSel(null); setPickup({ ...p, label }); } else if (!pickup) setHereLabel(label); } : undefined} />
 
       {/* Yuqori panel */}
-      <div className="pointer-events-none absolute left-3 right-3 top-3 z-[500] flex items-center gap-2">
-        <button onClick={() => { live.setProfile(null); nav('/', { replace: true }); }} className="pointer-events-auto flex h-11 items-center rounded-[14px] bg-navy px-3 text-sm font-extrabold text-white shadow-md">URGANCH<span className="text-gold">GA</span></button>
-        <button onClick={() => profile && !active && live.setProfile({ ...profile, mahalla: undefined, mahallaId: undefined })} className="pointer-events-auto flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-white px-3 text-left text-[13px] font-bold shadow-md">
-          <span className={`h-2.5 w-2.5 flex-none rounded-full ${status === 'ulandi' ? 'bg-green-600' : 'bg-red-600'}`} />
-          <span className="truncate">{profile?.mahalla ? `${profile.mahalla}` : profile?.name} · {liveCount} ta {(active?.vehicle ?? vehicle) === 'damas' ? 'Damas' : 'taksi'}</span>
-        </button>
-        <button aria-label="Mening joylashuvim" onClick={() => setCenterKey(Date.now())} className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-[14px] bg-white text-brand shadow-md"><Icon name="locate" /></button>
-      </div>
-      {mode && !active && (
-        <div className="absolute left-3 right-3 top-[62px] z-[500] rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white">
-          Kartada {mode === 'pickup' ? 'MINISH' : 'TUSHISH'} joyini barmoq bilan bosing
-          <button onClick={() => setMode(null)} className="ml-2 underline">bekor</button>
+      {!mapPick && (
+        <div className="absolute left-3 right-3 top-3 z-[500] flex items-center gap-2">
+          <button aria-label="Menyu" onClick={() => setMenu(true)} className="flex h-12 w-12 flex-none items-center justify-center rounded-[14px] bg-white shadow-md"><Icon name="menu" /></button>
+          <button onClick={() => setMenu(true)} className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-white px-3 text-left shadow-md">
+            <Icon name="home" size={18} className="flex-none text-brand" />
+            <span className="truncate text-sm font-bold">{profile.mahalla ?? profile.name}</span>
+          </button>
+          <button aria-label="Mening joylashuvim" disabled={!gps.pos} onClick={() => { setPickup(null); setJump(jump + 1); }} className="flex h-12 w-12 flex-none items-center justify-center rounded-[14px] bg-white text-brand shadow-md disabled:text-ink-3 disabled:opacity-60"><Icon name="locate" /></button>
         </div>
       )}
-      {gps.error && !pickup && !active && <div className="absolute left-3 right-3 top-[62px] z-[500] rounded-xl bg-gold-soft px-3 py-2 text-xs font-semibold text-gold-ink">{gps.error}</div>}
+      <div className="pointer-events-none absolute left-3 right-3 top-[68px] z-[500] flex flex-col gap-2">
+        {status !== 'ulandi' && <div className="rounded-xl bg-red-700 px-3 py-2 text-center text-sm font-bold text-white" role="status">{status === 'ulanmoqda' ? 'Serverga ulanmoqda…' : 'Internet yo‘q. Ulanishi bilan davom etadi.'}</div>}
+        {gps.error && !pickup && !active && !mapPick && !needMahalla && <div className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">{gps.error}</div>}
+        {homeMap && (
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setPlansOpen(true)} className="pointer-events-auto flex h-11 items-center gap-2 rounded-full bg-navy px-4 text-sm font-extrabold text-white shadow-md"><Icon name="clock" size={18} />Rejali reyslar{live.plans.length ? <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-gold px-1.5 text-[13px] text-navy">{live.plans.filter((p) => planSeats(p, live.bookings(p.id)).free > 0 || booked.includes(p)).length}</span> : null}</button>
+            <button onClick={() => setWhoSheet(true)} className={`pointer-events-auto flex h-11 min-w-0 max-w-[60%] items-center gap-2 rounded-full px-4 text-sm font-extrabold shadow-md ${who.trim() ? 'bg-gold text-navy' : 'bg-white'}`}><Icon name="user" size={18} className="flex-none" /><span className="truncate">{who.trim() ? `${who.trim()} uchun` : 'O‘zim uchun'}</span></button>
+          </div>
+        )}
+        {swap && <div role="status" className="pointer-events-auto flex items-center gap-3 rounded-xl bg-navy py-2 pl-3 pr-2 text-sm font-bold text-white"><span className="min-w-0 flex-1">Shu tomonga ketyapsiz, bekat almashdi: {swap.to}</span><button onClick={() => { swap.undo(); setSwap(null); }} className="h-10 flex-none rounded-lg bg-white px-3 font-extrabold text-navy">Qaytarish</button></div>}
+        {toast && <div className="rounded-xl bg-navy px-3 py-2.5 text-center text-sm font-bold text-white" role="status">{toast}</div>}
+      </div>
 
-      {/* Pastki varaq */}
-      <div className="absolute bottom-0 left-0 right-0 z-[600] max-h-[60%] overflow-y-auto rounded-t-[26px] bg-white px-4 pb-4 pt-2 shadow-[0_-6px_24px_rgba(11,31,77,0.15)]">
-        <div className="mx-auto mb-2 h-[5px] w-11 rounded bg-line" />
-        {needMahalla && !active ? (
-          <MahallaPicker gps={gps.pos} extra={live.mfyCoords} onPick={(d, m) => {
-            if (!profile) return;
-            live.setProfile({ ...profile, mahalla: m.n, mahallaId: m.id, districtId: d.id });
-            // Mahallaning joyi hali noma'lum bo'lsa — shu yo'lovchining GPS'idan olamiz (tuman markazidan 15 km ichida bo'lsa)
-            if (gps.pos && m.lat == null && !live.mfyCoords[m.id] && d.lat != null && meters(gps.pos, { lat: d.lat, lng: d.lng! }) < 15000) live.publishMfyCoord(m.id, gps.pos);
-          }} />
-        ) : !active ? (
-          <div className="flex flex-col gap-2.5">
-            <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#F1F5FC] p-1">
-              {(['damas', 'yengil'] as const).map((v) => (
-                <button key={v} onClick={() => { setVehicle(v); setSeats(1); setMode(null); }} className={`h-10 rounded-xl text-[15px] font-extrabold ${vehicle === v ? 'bg-white shadow-sm' : 'text-ink-2'}`}>{v === 'damas' ? 'DAMAS' : 'YENGIL AVTO'}</button>
-              ))}
+      {/* Pastki panel */}
+      <div ref={sheetRef} className="absolute bottom-0 left-0 right-0 z-[600] max-h-[68%] overflow-y-auto rounded-t-[24px] bg-white px-4 pb-3 pt-3.5 shadow-[0_-6px_24px_rgba(11,31,77,0.15)]">
+        {mapPick ? (
+          <div className="flex flex-col gap-3">
+            <span>
+              <span className="block text-sm font-bold text-ink-3">{mapPick.side === 'pickup' ? 'Qayerdan ketasiz?' : 'Qayerga borasiz?'} Xaritani suring</span>
+              <span className="block truncate text-lg font-extrabold">{mapPick.name ?? (center?.label ?? '…')}</span>
+            </span>
+            <div className="flex gap-2">
+              <button onClick={() => setMapPick(null)} className="h-14 flex-1 rounded-xl2 border-[1.5px] border-line font-extrabold">Bekor</button>
+              <button disabled={!center} onClick={() => { if (center) pick(mapPick.side, { ...center, label: mapPick.name ?? center.label }); setMapPick(null); }} className="h-14 flex-[2] rounded-xl2 bg-brand text-base font-extrabold text-white disabled:opacity-50">Shu joyni tanlash</button>
             </div>
-            {vehicle === 'damas' && (
-              <div className="grid grid-cols-2 gap-1.5">
-                {([['toCity', 'Mahalladan → Urganchga'], ['toMahalla', 'Urganchdan → Mahallaga']] as const).map(([d, l]) => (
-                  <button key={d} onClick={() => setDir(d)} className={`h-10 rounded-xl border-2 text-[13px] font-extrabold ${dir === d ? 'border-brand bg-brand text-white' : 'border-line'}`}>{l}</button>
+          </div>
+        ) : (needMahalla || editMfy) && !active ? (
+          <>
+            <MahallaPicker gps={gps.pos} gpsError={gps.error} extra={live.mfyCoords} onPick={(d, m, sure) => {
+              live.setProfile({ ...profile, mahalla: m.n, mahallaId: m.id, districtId: d.id });
+              if (sure && gps.pos) live.publishMfyCoord(m.id, gps.pos);
+              setEditMfy(false);
+            }} />
+            {editMfy && <button onClick={() => setEditMfy(false)} className="mt-2 h-11 w-full text-sm font-bold text-ink-2">Bekor qilish</button>}
+          </>
+        ) : active ? (
+          <>
+            {actives.length > 1 && (
+              <div className="mb-3 grid grid-cols-2 gap-1 rounded-[14px] bg-[#EDF2FA] p-1">
+                {actives.map((a, i) => <button key={a.id} aria-pressed={a.id === active.id} onClick={() => setFocus(a.id)} className={`h-11 rounded-[11px] text-sm font-extrabold ${a.id === active.id ? 'bg-white shadow-sm' : 'text-ink-2'}`}>{i + 1}-mashina, {a.seats} kishi{unread(a.id) && a.id !== active.id ? ' •' : ''}</button>)}
+              </div>
+            )}
+            <Active o={active} line={showLine} split={plan ? { n: plan.n, rest: active.seats - plan.n, eta: etaSeconds(plan.driver, active.pickup, startOf(showLine, active.dir)) } : null} onSplit={split} walkNow={walkNow && walkNow.id === active.id ? walkNow.w : null} onStop={() => setStopSheet(true)} now={now} eta={driverRoute} lead={active.state === 'taken' && driver?.lead ? etaSeconds(driver, active.pickup, startOf(showLine, active.dir)) : null} rating={driver?.rating} stale={!!active.assign && active.state !== 'done' && !driver} unread={unread(active.id)}
+            offerDist={active.offer?.to ? (() => { const d = drivers.find((x) => x.id === active.offer!.to); return d ? meters(d, active.pickup) : null; })() : null}
+            onCall={() => setCallFor(active.id)} onChat={() => setChat(true)} onCancel={cancel}
+            onGo={() => active.assign && live.publishAssign({ ...active.assign, status: 'riding' })}
+            onRate={(r) => active.assign && live.publishAssign({ ...active.assign, rating: r })} onNew={closeOrder} />
+          </>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            {expired && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Uzoq vaqt haydovchi topilmadi, buyurtma yopildi. Qayta chaqirib ko‘ring yoki boshqa mashina turini tanlang.</p>}
+            <div className="grid grid-cols-2 gap-2">
+              {(['damas', 'yengil'] as const).map((v) => {
+                const e = nearest(v), free = fits(v, 1)[0]?.free;
+                return (
+                  <button key={v} aria-pressed={vehicle === v} onClick={() => { setVehicle(v); setPicked([]); setSeatsN(Math.min(seats, CAPACITY[v]));  }} className={`flex items-center gap-2 rounded-2xl border-2 px-2.5 py-1.5 text-left ${vehicle === v ? 'border-brand bg-brand-soft' : 'border-line'}`}>
+                    <span className="flex-none" aria-hidden="true"><Side v={v} w={58} /></span>
+                    <span className="flex min-w-0 flex-col leading-tight"><span className="whitespace-nowrap text-[15px] font-extrabold">{v === 'damas' ? 'Damas' : 'Yengil'}</span><span className="whitespace-nowrap text-[13px] font-semibold text-ink-2">{e != null ? `${fmtMin(e).replace('daqiqa', 'daq')}, ${free} joy` : 'hozir yo‘q'}</span></span>
+                  </button>
+                );
+              })}
+            </div>
+            {!damas && (
+              <div role="radiogroup" aria-label="Taksi turi" className="grid grid-cols-2 gap-1 rounded-2xl bg-[#EDF2FA] p-1">
+                {([['Birga', `1 kishi ${som(one)}`, false], ['Butun mashina', 'Istalgan manzilga', true]] as const).map(([t, sub, w]) => (
+                  <button key={t} role="radio" aria-checked={whole === w} onClick={() => { if (whole !== w) { setDrop(null); setSeats(w ? CAPACITY.yengil : 1); } }} className={`min-h-[46px] rounded-xl px-2 leading-tight ${whole === w ? 'bg-white shadow-sm' : 'text-ink-2'}`}><b className="block text-[15px]">{t}</b><span className="block truncate text-[12px] font-semibold text-ink-2">{sub}</span></button>
                 ))}
               </div>
             )}
-            {open ? (
-              <>
-                <div className="overflow-hidden rounded-2xl border-[1.5px] border-line">
-                  <PlaceRow color="pickup" title="MINISH JOYI" value={effPickup?.label ?? 'GPS kutilmoqda… yoki xaritadan belgilang'}
-                    fixed={vehicle === 'damas' && dir === 'toMahalla'} active={mode === 'pickup'}
-                    onPick={() => { setMode('pickup'); setOpen(false); }}
-                    extra={!(vehicle === 'damas' && dir === 'toMahalla') && (
-                      <span className="flex gap-1.5">
-                        {gps.pos && <SmallBtn onClick={() => setPickup(null)}>GPS</SmallBtn>}
-                        {home && <SmallBtn onClick={() => setPickup(home)}>Uy</SmallBtn>}
-                      </span>
-                    )} />
-                  <div className="ml-[38px] h-px bg-[#E6ECF5]" />
-                  <PlaceRow color="drop" title="TUSHISH JOYI" value={effDrop?.label ?? 'Xaritadan belgilang'}
-                    fixed={vehicle === 'damas' && dir === 'toCity'} active={mode === 'drop'}
-                    onPick={() => { setMode('drop'); setOpen(false); }}
-                    extra={vehicle === 'damas' && dir === 'toMahalla' && home ? <SmallBtn onClick={() => setDrop(home)}>Uy</SmallBtn> : null} />
-                </div>
-                {effPickup && !(vehicle === 'damas' && dir === 'toMahalla') && (
-                  <button onClick={() => { setHome({ ...effPickup, label: 'Uy manzilim' }); write(HOME, JSON.stringify({ ...effPickup, label: 'Uy manzilim' })); setMsg('Uy manzili saqlandi.'); setTimeout(() => setMsg(null), 2500); }} className="-mt-1 self-start text-xs font-bold text-brand">
-                    <Icon name="home" size={14} className="mr-1 inline" />Shu joyni uy manzili sifatida saqlash
-                  </button>
-                )}
-                {msg && <p className="text-xs font-bold text-green-700">{msg}</p>}
-                <button onClick={() => setOpen(false)} className="text-xs font-bold text-ink-3">▼ Kartani kattaroq ko‘rish</button>
-              </>
-            ) : (
-              <button onClick={() => setOpen(true)} className="flex items-center gap-2 rounded-2xl border-[1.5px] border-line px-3 py-2 text-left">
-                <span className="h-2.5 w-2.5 flex-none rounded-full border-[3px] border-brand" />
-                <span className="min-w-0 flex-1 truncate text-[13px] font-bold">{effPickup?.label ?? 'Minish joyi'} → {effDrop?.label ?? 'tushish joyini belgilang'}</span>
-                <span className="text-xs font-extrabold text-brand">O‘zgartirish ▲</span>
+            {!whole && line && (
+              <button onClick={() => setLineSheet(true)} className="flex min-h-11 items-center gap-2.5 text-left">
+                <LineNo no={line.no} />
+                <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-extrabold">{line.name}</span>{variants.length > 1 && <span className="block text-[13px] text-ink-2">Shu yerdan {variants.length} ta yo‘nalish bor</span>}</span>
+                <span className="flex flex-none items-center gap-1 text-sm font-extrabold text-brand">Yo‘nalishlar<Icon name="next" size={16} className="rotate-90" /></span>
               </button>
             )}
-            <div className="flex items-center gap-2">
-              <span className="flex flex-none items-center gap-1.5" aria-label="Necha kishi">
-                <button aria-label="Kamaytirish" onClick={() => setSeats(Math.max(1, seats - 1))} className="h-12 w-10 rounded-xl border-[1.5px] border-line text-xl font-bold">−</button>
-                <span className="flex w-9 flex-col items-center leading-none"><span className="text-lg font-extrabold">{seats}</span><span className="text-[10px] font-bold text-ink-3">kishi</span></span>
-                <button aria-label="Ko‘paytirish" onClick={() => setSeats(Math.min(maxSeats, seats + 1))} className="h-12 w-10 rounded-xl bg-brand text-xl font-bold text-white">+</button>
-              </span>
-              <button onClick={callCar} disabled={!effPickup || !effDrop || price == null || status !== 'ulandi'} className="flex h-12 min-w-0 flex-1 flex-col items-center justify-center rounded-xl bg-brand leading-tight text-white disabled:bg-[#E6ECF5] disabled:text-ink-2">
-                <span className="text-[15px] font-extrabold">{status !== 'ulandi' ? 'Internet kutilmoqda…' : !effDrop ? 'Tushish joyini belgilang' : vehicle === 'damas' ? 'Damas chaqirish' : 'Taksi chaqirish'}</span>
-                {price != null && effDrop && <span className="text-xs font-bold opacity-90">{som(price)}{preview ? ` · ${fmtKm(preview.meters)}` : ''}</span>}
+            {!whole && !line && ready > 0 && cfg.lines.length > 0 && <div className="flex items-center gap-3 rounded-xl bg-gold-soft px-3 py-2"><p className="min-w-0 flex-1 text-sm font-semibold text-gold-ink">Shu yerdan o‘tadigan yo‘nalish yo‘q. Boshqasini tanlang yoki «Yengil», «Butun mashina»ni chaqiring.</p><button onClick={() => setLineSheet(true)} className="h-11 flex-none rounded-xl bg-navy px-3 text-sm font-extrabold text-white">Yo‘nalishlar</button></div>}
+            {!whole && !line && !cfg.lines.length && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Admin hali yo‘nalish tuzmagan. Hozircha «Yengil», «Butun mashina» orqali istalgan manzilga ketsa bo‘ladi.</p>}
+            {damas && line && (
+              <button disabled={!ends} onClick={() => setStopSheet(true)} className="flex min-h-[46px] items-center gap-2.5 rounded-2xl bg-brand-soft px-3 py-1 text-left">
+                <Icon name="pin" size={20} className="flex-none text-brand" />
+                <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-extrabold">{!ends || !walk ? 'Bekat aniqlanmoqda…' : ends.chosen === ROAD ? (walk.m <= AT_ROAD ? 'Yo‘l bo‘yidasiz, shu yerda kuting' : 'Eng yaqin yo‘l bo‘yi') : ends.pickup.label}</span>
+                  {walk && <span className="block truncate text-[13px] text-ink-2">{walk.m <= 30 ? 'Shu yerda' : `${fmtKm(walk.m)}, ${Math.max(1, Math.round(walk.sec / 60))} daqiqa piyoda`}{ends?.liked ? ', odatdagi bekatingiz' : ''}</span>}</span>
+                <span className="flex-none text-sm font-extrabold text-brand">Bekatlar</span>
+              </button>
+            )}
+            <div className="flex items-stretch rounded-2xl border-[1.5px] border-line">
+              <div className="min-w-0 flex-1">
+                <Row color="pickup" title={pickup && gps.pos && meters(pickup, gps.pos) > 400 ? `Qayerdan (sizdan ${fmtKm(meters(pickup, gps.pos))} narida)` : 'Qayerdan'} value={point?.label ?? 'Joyni tanlang'} auto={false} onClick={() => setSearch('pickup')} />
+                <div className="ml-10 h-px bg-[#E6ECF5]" />
+                <Row color="drop" title="Qayerga" value={(whole ? drop?.label : dir === 'toCity' ? city.label : dest?.label) ?? 'Manzilni tanlang'} strong={whole && !drop} auto={!whole && dir === 'toCity'} onClick={() => setSearch('drop')} />
+              </div>
+              <button aria-label="Yo‘nalishni almashtirish" onClick={() => { if (whole) { const a = point; setPickup(drop); setDrop(a); setJump(jump + 1); } else { setDir(dir === 'toCity' ? 'toMahalla' : 'toCity'); setDrop(null); } }} className="flex w-14 flex-none items-center justify-center border-l border-[#E6ECF5] text-brand"><Icon name="swap" /></button>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button onClick={() => setSeatSheet(true)} aria-label={`${seats} kishi, ${mySeats.join(', ')}-joy. O‘rinlarni tanlash`} className="flex h-14 flex-none items-center gap-2 rounded-xl2 border-2 border-brand px-2.5 text-left">
+                <MiniSeats v={vehicle} cap={carCap} mine={mySeats} taken={car?.taken ?? []} />
+                <span className="leading-tight"><span className="block text-[15px] font-extrabold">{whole ? '4 joy' : `${seats} kishi`}</span><span className="block text-[13px] font-bold text-brand">{whole ? 'Hammasi' : 'Joylar'}</span></span>
+              </button>
+              <button onClick={() => (!point ? setSearch('pickup') : whole && !drop ? setSearch('drop') : callCar())} disabled={!!point && !(whole && !drop) && (price == null || !effPickup || !effDrop || status !== 'ulandi' || tooClose)}
+                className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center rounded-xl2 bg-brand px-2 leading-tight text-white disabled:bg-[#E6ECF5] disabled:text-ink-2">
+                {!point ? <b className="text-base">Qayerdan ketasiz?</b> : whole && !drop ? <b className="text-base">Manzilni tanlang</b>
+                  : !whole && !line ? <b className="text-sm">Yo‘nalish yo‘q</b>
+                  : status !== 'ulandi' ? <b className="text-sm">Internet kutilmoqda…</b>
+                  : tooClose ? <b className="text-sm">Manzil juda yaqin</b>
+                  : price == null || !effPickup || !effDrop ? <b className="text-sm">Hisoblanmoqda…</b>
+                  : <><b className="text-base">{damas ? 'Damas chaqirish' : 'Taksi chaqirish'}</b><span className="text-[15px] font-bold">{som(price)}</span></>}
               </button>
             </div>
+            <p className="-mt-0.5 text-[13px] font-semibold text-ink-2">
+              {whole ? <span>{price != null && preview ? `${fmtKm(preview.meters)}, ${fmtMin(preview.seconds)}. 1 km ${som(cfg.yengilPerKm)}, eng kami ${som(cfg.yengilMin)}. Haydovchi ham shu narxni ko‘radi.` : `Mashina to‘liq sizniki. 1 km ${som(cfg.yengilPerKm)}, eng kami ${som(cfg.yengilMin)}. Manzilni tanlasangiz, narxi chiqadi.`}</span>
+                : <span className="[@media(max-height:699px)]:hidden">{`1 kishi ${som(one)}`}{preview && effDrop ? `. ${fmtKm(preview.meters)}, ${fmtMin(preview.seconds)}` : ''}, naqd.</span>}
+              {car?.lead && n != null ? ` Mashina hozir safarda, taxminan ${fmtMin(n)}da keladi.` : ''}
+              {damas && walk && walk.sec > 600 ? ' Yo‘lgacha uzoq: yengil avto turgan joyingizdan olib ketadi.' : ''}
+              {damas && car?.vehicle === 'yengil' ? ' Hozir Damas yo‘q, shu narxda yengil avto olib ketadi.' : ''}
+              {!car && status === 'ulandi' && effPickup && effDrop ? (n == null ? ` Hozir bo‘sh ${damas ? 'Damas' : 'taksi'} yo‘q, birinchi bo‘shaganiga boradi.` : ` ${seats} kishi sig‘adigan mashina hozir yo‘q.`) : ''}
+            </p>
           </div>
-        ) : (
-          <ActiveOrder
-            state={active.state} seats={active.seats} price={active.price} vehicle={active.vehicle}
-            assignName={active.assign?.driverName} plate={active.assign?.plate}
-            offerName={offerDriver ? `${fmtKm(meters(offerDriver, active.pickup))} uzoqlikdagi haydovchi` : null}
-            declined={active.declined.length}
-            eta={driverRoute ? `${fmtKm(driverRoute.meters)} · ~${fmtMin(driverRoute.seconds)}` : null}
-            onCancel={() => live.publishOrder({ ...active, status: 'cancelled' })}
-            onGo={() => active.assign && live.publishAssign({ ...active.assign, status: 'riding', ts: active.assign.ts })}
-            onRate={(r) => active.assign && live.publishAssign({ ...active.assign, rating: r })}
-            rating={active.assign?.rating}
-            onNew={newOrder}
-          />
         )}
-        {my?.state === 'cancelled' && <button onClick={newOrder} className="mt-2 w-full text-sm font-bold text-ink-3 underline">Bekor qilingan buyurtmani yopish</button>}
       </div>
+
+      {search && (
+        <PlaceSearch title={search === 'pickup' ? 'Qayerdan ketasiz?' : 'Qayerga borasiz?'} from={point ?? gps.pos} gps={gps.pos} home={home} recent={recent} stop={city} extra={live.mfyCoords}
+          onPick={(p) => pick(search, p)} onMap={(near, name) => { if (search === 'pickup' && !near) { setSearch(null); flash('Xaritani suring, belgi turgan joydan olib ketadi.'); } else { setMapPick({ side: search, near, name }); setSearch(null); } }} onClose={() => setSearch(null)} />
+      )}
+      {lineSheet && (
+        <LinePicker title="Yo‘nalishlar" note={(l) => { const d = carsFor({ vehicle, lineId: l.id, dir }, drivers, now, 1).sort((a, b) => eta(a) - eta(b))[0]; return d ? `Mashina ${fmtMin(eta(d))}da, ${d.free} joy bo‘sh` : 'Mashina hozir yo‘q'; }} lines={cfg.lines} at={lineAt} current={line?.id} mfy={inMfy} onPick={(l) => { setLineSel(l.id); setLineSheet(false); }} onClose={() => setLineSheet(false)} />
+      )}
+      {stopSheet && showLine && (point || active) && <StopSheet line={showLine} dir={active?.dir ?? dir} from={active ? (active.forName ? info?.from : gps.pos ?? info?.from) ?? active.pickup : point!} pickup={active?.pickup ?? ends?.pickup} habits={habits} onPick={chooseStop} onClose={() => setStopSheet(false)} />}
+      {callPeer && <CallSheet peer={callPeer} c={contacts} onClose={() => setCallFor(null)} />}
+      <CallScreen c={contacts} />
+      {plansOpen && <PassengerPlans habits={habits} onLearn={learnStop} me={profile} point={point} dest={village} line={line} dir={dir} onClose={() => setPlansOpen(false)} />}
+      {whoSheet && (
+        <Overlay title="Kim ketadi?" onClose={() => setWhoSheet(false)} footer={<button onClick={() => { setWhoSheet(false); if (who.trim()) flash('Xaritani suring va belgini o‘sha odam turgan joyga qo‘ying.'); }} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-white">Tayyor</button>}>
+          <div className="flex flex-col gap-3">
+            <button aria-pressed={!who} onClick={() => { setWho(''); setPickup(null); setJump(jump + 1); setWhoSheet(false); }} className={`flex h-14 items-center gap-3 rounded-2xl border-2 px-4 text-left text-base font-extrabold ${who ? 'border-line' : 'border-brand bg-brand-soft'}`}><Icon name="user" className="text-brand" />O‘zim</button>
+            <label className="flex flex-col gap-1.5"><span className="text-[15px] font-bold">Boshqa odam</span>
+              <input value={who} maxLength={40} onChange={(e) => setWho(e.target.value)} placeholder="Ismi, masalan: Karim aka" className="h-14 rounded-2xl border-2 border-line px-4 text-base font-semibold outline-none focus:border-brand" /></label>
+            <label className="flex flex-col gap-1.5"><span className="text-[15px] font-bold">Uning telefoni (ixtiyoriy)</span>
+              <input type="tel" inputMode="tel" value={whoPhone} onChange={(e) => setWhoPhone(e.target.value)} placeholder="90 123 45 67" className="h-14 rounded-2xl border-2 border-line px-4 text-base font-semibold outline-none focus:border-brand" /></label>
+            {whoPhone.trim() && !cleanPhone(whoPhone) && <p className="text-sm font-semibold text-red-700">Raqam to‘liq emas. Namuna: 90 123 45 67</p>}
+            <p className="text-[15px] text-ink-2">Haydovchi shu ismni ko‘radi. Keyin xaritadagi belgini o‘sha odam turgan joyga suring.</p>
+          </div>
+        </Overlay>
+      )}
+      {warn && (
+        <div className="absolute inset-0 z-[900] flex items-end bg-navy/50" onClick={() => setWarn(false)}>
+          <div role="alertdialog" aria-label="Yo‘nalishni tekshiring" onClick={(e) => e.stopPropagation()} className="flex w-full flex-col gap-3 rounded-t-[24px] bg-white p-4">
+            <h2 className="text-xl font-extrabold">Yo‘nalishni tekshiring</h2>
+            <p className="text-[15px] text-ink-2">{half ? `Belgi shahar tomonda turibdi, lekin siz mahalladan shaharga ${damas ? 'Damas' : 'taksi'} chaqiryapsiz. Mashina uzoqdan kelishi mumkin.` : `Belgi mahalla tomonda turibdi, lekin siz shahardan mahallaga ${damas ? 'Damas' : 'taksi'} chaqiryapsiz. Mashina uzoqdan kelishi mumkin.`}</p>
+            <button onClick={() => { setDir(dirAt(!!half)); setDrop(null); setWarn(false); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">{half ? 'Mahallaga ketaman' : 'Shaharga ketaman'}</button>
+            <button onClick={() => callCar(true)} className="h-12 rounded-xl2 border-[1.5px] border-line text-[15px] font-extrabold">Yo‘q, shunday chaqirilsin</button>
+          </div>
+        </div>
+      )}
+      {seatSheet && (
+        <Overlay title="Qayerda o‘tirasiz?" onClose={() => setSeatSheet(false)} footer={(
+          <div className="flex items-center gap-3">
+            <Stepper label="Necha kishi" value={seats} min={1} max={CAPACITY[vehicle]} onChange={setSeats} />
+            <button onClick={() => setSeatSheet(false)} className="h-14 min-w-0 flex-1 rounded-xl2 bg-brand px-2 text-base font-extrabold text-white">Tayyor{!whole && line ? `, ${som(damasPrice(seats, one))}` : ''}</button>
+          </div>
+        )}>
+          <p className="mb-3 text-center text-[15px] text-ink-2">{car ? `Eng yaqin mashina: ${car.plate}. Bo‘sh joylarni bosing.` : fits(vehicle, 1).length ? `${seats} kishi sig‘adigan mashina hozir yo‘q. Joylarni oldindan belgilab qo‘ying.` : 'Hozir mashina yo‘q. Joylarni oldindan belgilab qo‘ying.'}</p>
+          <SeatLegend mine="Sizniki" />
+          <div className="mt-3"><SeatMap vehicle={vehicle} color={car?.color} capacity={carCap} taken={car?.taken ?? []} mine={mySeats} onTap={tapSeat} /></div>
+          {!damas && <p className={`mt-3 rounded-xl px-3 py-2.5 text-center text-sm font-semibold ${whole ? 'bg-green-50 text-green-800' : 'bg-gold-soft text-gold-ink'}`}>{whole ? 'Hamma joy sizniki: xohlagan manzilingizga ketasiz.' : 'Hamma joyni olsangiz, xohlagan manzilingizga ketasiz. Aks holda mashina shahar bekatigacha boradi.'}</p>}
+        </Overlay>
+      )}
+      {chat && active && <Chat orderId={active.id} me={profile.id} role="passenger" title={active.assign?.driverName ?? 'Haydovchi'} onClose={() => setChat(false)} />}
+      {menu && (
+        <Overlay title={profile.name} onClose={() => setMenu(false)}>
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-3 rounded-2xl bg-bg p-4">
+              <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold text-ink-3">Mening mahallam</span><span className="block truncate text-base font-extrabold">{profile.mahalla ?? 'Tanlanmagan'}</span><span className="text-[13px] text-ink-2">{districtName(profile.districtId)}</span></span>
+              <button disabled={!!active} onClick={() => { setMenu(false); setEditMfy(true); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand disabled:opacity-40">O‘zgartirish</button>
+            </div>
+            <div className="rounded-2xl bg-bg p-4">
+              <span className="block text-[13px] font-bold text-ink-3">Uy manzilim</span>
+              <span className="block text-base font-extrabold">{home ? home.label.replace(/^Uy: /, '') : 'Kiritilmagan'}</span>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {gps.pos && <button onClick={() => { saveHome(gps.pos!); flash('Uy manzili saqlandi.'); setMenu(false); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand">Hozir turgan joyim — uyim</button>}
+                {pickup && <button onClick={() => { saveHome(pickup); flash('Uy manzili saqlandi.'); setMenu(false); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand">Tanlangan minish joyi — uyim</button>}
+                {home && <button onClick={() => { setHome(null); kv.set(HOME, null); }} className="h-11 rounded-xl px-3 text-sm font-bold text-red-700">O‘chirish</button>}
+              </div>
+            </div>
+            <button disabled={!!active} onClick={() => nav('/kirish/passenger')} className="flex items-center gap-3 rounded-2xl bg-bg p-4 text-left disabled:opacity-60"><span className="min-w-0 flex-1"><span className="block text-[13px] font-bold text-ink-3">Telefon raqamim</span><span className="block text-base font-extrabold">{profile.phone ? showPhone(profile.phone) : 'Kiritilmagan'}</span></span><span className="flex-none text-sm font-extrabold text-brand">O‘zgartirish</span></button>
+            <h2 className="mt-2 text-lg font-extrabold">Safarlarim</h2>
+            {!history.length && <p className="text-[15px] text-ink-3">Hali safar qilmagansiz. Tugagan safarlar shu yerda turadi.</p>}
+            {history.map((h) => (
+              <div key={h.id} className="border-b border-[#E6ECF5] pb-3">
+                <div className="flex justify-between gap-3 text-[15px] font-extrabold"><span>{day(h.ts)}</span><span>{som(h.price)}</span></div>
+                <div className="text-sm text-ink-2">{h.from} → {h.to}</div>
+                <div className="text-[13px] text-ink-3">{h.vehicle === 'damas' ? 'Damas' : 'Yengil avto'}{h.driver ? `, ${h.driver}` : ''}</div>
+              </div>
+            ))}
+            {active ? <p className="mt-4 text-sm text-ink-3">Hisobdan chiqish uchun avval buyurtmani yakunlang yoki bekor qiling.</p>
+              : <div className="mt-4"><ConfirmButton confirmText="Ha, chiqaman" onConfirm={() => { live.setProfile(null); nav('/', { replace: true }); }} className="h-12 w-full rounded-xl border-[1.5px] border-line text-sm font-extrabold">Hisobdan chiqish</ConfirmButton></div>}
+          </div>
+        </Overlay>
+      )}
     </div>
   );
 }
 
-function SmallBtn({ children, onClick }: { children: ReactNode; onClick: () => void }) {
-  return <button onClick={onClick} className="rounded-lg bg-brand-soft px-2 py-1 text-[11px] font-extrabold text-brand">{children}</button>;
-}
+const clean = (p: Place): Place => ({ lat: p.lat, lng: p.lng, label: /^Uy/.test(p.label) ? describe(p) : p.label });
+const zoomFor = (m: number) => Math.max(12.5, Math.min(16, Math.log2((58_600 * Math.min(130, window.innerWidth * 0.33)) / Math.max(m, 50))));
+const strip = ({ state: _s, assign: _a, offer: _o, declined: _d, expired: _e, ...o }: OrderView) => o;
+export const day = (ts: number) => { const d = new Date(ts); const z = (n: number) => String(n).padStart(2, '0'); const t = `${z(d.getHours())}:${z(d.getMinutes())}`; return d.toDateString() === new Date().toDateString() ? `Bugun, ${t}` : `${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}, ${t}`; };
 
-function PlaceRow({ color, title, value, fixed, active, onPick, extra }: { color: 'pickup' | 'drop'; title: string; value: string; fixed: boolean; active: boolean; onPick: () => void; extra?: ReactNode }) {
+const Side = ({ v, w, c }: { v: VehicleType; w: number; c?: string }) => <span className="block" style={{ width: w, height: w * 0.577 }} dangerouslySetInnerHTML={{ __html: sideView(v, c) }} />;
+
+/** Tugmadagi kichik chizma: qaysi joylar olingani bir qarashda ko'rinadi. */
+function MiniSeats({ v, cap, mine, taken }: { v: VehicleType; cap: number; mine: number[]; taken: number[] }) {
+  const rows = v === 'damas' ? [[0, 1], [2, 3, 4], [5, 6]] : [[0, 1], [2, 3, 4]];
   return (
-    <div className={`flex items-center gap-3 px-3.5 py-2.5 ${active ? 'bg-brand-soft' : ''}`}>
-      <span className={`h-3 w-3 flex-none ${color === 'pickup' ? 'rounded-full border-[3px] border-brand' : 'rounded-[3px] bg-navy'}`} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[11px] font-bold text-ink-3">{title}{fixed ? ' · avtomatik' : ''}</span>
-        <span className="truncate text-sm font-bold">{value}</span>
-      </span>
-      {extra}
-      {!fixed && <button onClick={onPick} className={`rounded-lg px-2 py-1 text-[11px] font-extrabold ${active ? 'bg-brand text-white' : 'bg-[#F1F5FC]'}`}>Xaritada</button>}
-    </div>
+    <span aria-hidden="true" className="flex h-11 w-8 flex-col items-center justify-center gap-[3px] rounded-lg bg-[#EDF2FA]">
+      {rows.map((r, i) => <span key={i} className="flex gap-[2px]">{r.map((n) => <span key={n} className={`h-[7px] w-[7px] rounded-[2px] ${n === 0 ? 'bg-navy' : mine.includes(n) ? 'bg-brand' : taken.includes(n) || n > cap ? 'bg-[#B4C0D6]' : 'border border-brand bg-white'}`} />)}</span>)}
+    </span>
   );
 }
 
-const TEXT: Record<string, [string, string]> = {
-  waiting: ['Haydovchi qidirilmoqda…', 'Buyurtmangiz eng yaqin haydovchiga yuborildi. Qabul qilmasa — keyingisiga o‘tadi.'],
-  taken: ['Haydovchi yo‘lda', 'Haydovchi sizga qarab kelmoqda. Xaritada uni kuzatishingiz mumkin.'],
-  arrived: ['Haydovchi yetib keldi!', 'Mashinaga o‘tirgach, «Ketdik» tugmasini bosing.'],
-  riding: ['Yo‘ldasiz', 'Manzilingizga marshrut qo‘yildi.'],
-  done: ['Safar yakunlandi', 'Rahmat! Haydovchini baholang.'],
-};
+function Row({ color, title, value, auto, strong, onClick }: { color: Side; title: string; value: string; auto: boolean; strong?: boolean; onClick: () => void }) {
+  const inner = (
+    <>
+      <span className={`h-3.5 w-3.5 flex-none ${color === 'pickup' ? 'rounded-full border-[4px] border-brand' : 'rounded-[4px] bg-navy'}`} />
+      <span className="flex min-w-0 flex-1 flex-col"><span className="text-xs font-semibold text-ink-3">{title}</span><span className={`truncate text-[15px] font-bold ${strong ? 'text-brand' : ''}`}>{value}</span></span>
+    </>
+  );
+  const cls = 'flex w-full items-center gap-3 px-3.5 py-1.5 text-left';
+  return auto ? <div className={cls}>{inner}</div> : <button onClick={onClick} className={`${cls} active:bg-brand-soft`}>{inner}</button>;
+}
 
-function ActiveOrder(p: {
-  state: string; seats: number; price: number; vehicle: VehicleType; assignName?: string; plate?: string;
-  offerName: string | null; declined: number; eta: string | null; rating?: number;
-  onCancel: () => void; onGo: () => void; onRate: (r: number) => void; onNew: () => void;
+function Active({ o, line, split, onSplit, walkNow, onStop, now, eta, lead, rating, stale, unread, offerDist, onCall, onChat, onCancel, onGo, onRate, onNew }: {
+  o: OrderView; line: Line | null; split: { n: number; rest: number; eta: number } | null; onSplit: () => void; walkNow: { m: number; sec: number } | null; onStop: () => void; now: number; eta: RouteResult | null; lead: number | null; rating?: number; stale: boolean; unread: number; offerDist: number | null;
+  onCall: () => void; onChat: () => void; onCancel: () => void; onGo: () => void; onRate: (r: number) => void; onNew: () => void;
 }) {
-  const [t, d] = TEXT[p.state] ?? ['', ''];
+  const wait = Math.max(0, Math.floor((now - o.ts) / 1000));
+  const T: Record<string, [string, string]> = {
+    waiting: ['Haydovchi qidirilmoqda', offerDist != null ? `${fmtKm(offerDist)} naridagi haydovchi javobini kutyapmiz.` : o.declined.length ? 'Haydovchilar hozircha olmadi. Birozdan keyin yana so‘raymiz.' : 'Hozir bo‘sh haydovchi yo‘q. Chiqishi bilan buyurtma unga boradi.'],
+    taken: lead ? [`Taxminan ${fmtMin(lead)}da keladi`, 'Haydovchi hozir oldingi safarini tugatyapti, keyin sizni oladi.'] : [eta ? `${fmtMin(eta.seconds)}da yetib keladi` : 'Haydovchi yo‘lda', eta ? `Sizgacha ${fmtKm(eta.meters)} qoldi.` : 'Haydovchi sizga kelyapti.'],
+    arrived: ['Haydovchi yetib keldi', 'Raqamini tekshirib o‘tiring, keyin «Ketdik»ni bosing.'],
+    riding: [eta ? `${fmtMin(eta.seconds)}da yetasiz` : 'Yo‘ldasiz', eta ? `${fmtKm(eta.meters)} qoldi. ${o.drop.label}` : o.drop.label],
+    done: ['Yetib keldingiz', `To‘lov: ${som(o.price)}, naqd.`],
+  };
+  const [t, d] = T[o.state] ?? ['', ''];
+  const left = walkNow ?? (o.walk && { m: o.walk.m, sec: Math.max(60, o.walk.sec - (now - o.ts) / 1000) });
+  const step = ['waiting', 'taken', 'arrived', 'riding', 'done'].indexOf(o.state);
   return (
     <div className="flex flex-col gap-3">
-      <div className={`rounded-2xl px-4 py-3 ${p.state === 'arrived' ? 'bg-green-600 text-white' : 'bg-bg'}`}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-lg font-extrabold">{t}</span>
-          {p.eta && <span className="text-sm font-extrabold">{p.eta}</span>}
-        </div>
-        <p className={`mt-1 text-[13px] ${p.state === 'arrived' ? 'text-white' : 'text-ink-2'}`}>{d}</p>
-        {p.state === 'waiting' && (
-          <p className="mt-1 text-xs font-bold text-ink-2">{p.offerName ? `Taklif: ${p.offerName}` : 'Hozir bo‘sh mos haydovchi yo‘q — kutilmoqda'}{p.declined ? ` · ${p.declined} tasi rad etdi` : ''}</p>
-        )}
+      <div>
+        <div className="flex items-baseline justify-between gap-3"><h2 className={`text-[22px] font-extrabold leading-tight ${o.state === 'arrived' ? 'text-green-700' : ''}`} role="status">{t}</h2>
+          {o.state === 'waiting' && <span className="text-base font-bold tabular-nums text-ink-3">{Math.floor(wait / 60)}:{String(wait % 60).padStart(2, '0')}</span>}</div>
+        <p className="mt-1 text-[15px] text-ink-2">{stale ? 'Haydovchi bilan aloqa vaqtincha uzildi. U ulanishi bilan xaritada ko‘rinadi.' : split ? 'Hammangiz sig‘adigan mashina kutilmoqda.' : d}</p>
       </div>
-      {p.assignName && (
-        <div className="flex items-center gap-3 rounded-2xl border-[1.5px] border-[#E6ECF5] px-3 py-2.5">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-navy text-sm font-extrabold text-white">{p.assignName.slice(0, 2).toUpperCase()}</span>
-          <span className="flex flex-1 flex-col"><span className="font-extrabold">{p.assignName}</span><span className="text-xs text-ink-2">{p.vehicle === 'damas' ? 'Damas' : 'Yengil'} · {p.plate}</span></span>
-          <span className="text-right"><span className="block font-extrabold">{som(p.price)}</span><span className="text-xs text-ink-2">{p.seats} kishi · naqd</span></span>
+      <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className={`h-1.5 rounded-full ${i < step ? 'bg-brand' : i === step ? 'animate-pulse bg-brand' : 'bg-[#E6ECF5]'}`} />)}</div>
+      {o.assign ? (
+        <div className="flex items-center gap-3 rounded-2xl bg-bg p-3">
+          <span className="flex-none" aria-hidden="true"><Side v={o.assign.vehicle} c={o.assign.color} w={62} /></span>
+          <span className="flex min-w-0 flex-1 flex-col"><span className="text-lg font-extrabold leading-tight tracking-wide">{o.assign.plate}</span><span className="truncate text-sm text-ink-2">{colorName(o.assign.vehicle, o.assign.color) ? `${colorName(o.assign.vehicle, o.assign.color)} ${o.assign.vehicle === 'damas' ? 'Damas' : 'avto'}, ` : ''}{o.assign.driverName}{rating ? `, ★ ${rating.toFixed(1).replace('.', ',')}` : ''}</span></span>
+          {o.state !== 'done' && <CallButton onClick={onCall} />}
+          {o.state !== 'done' && <ChatButton n={unread} onClick={onChat} className="bg-white" />}
+        </div>
+      ) : (
+        <p className="text-sm font-semibold text-ink-2">{line ? `${lineTitle(line)}. ` : ''}{o.pickup.label} → {o.drop.label}</p>
+      )}
+      {left && (o.state === 'waiting' || o.state === 'taken' || (o.state === 'arrived' && walkNow && walkNow.m > 40)) && <button disabled={o.state === 'arrived'} onClick={onStop} className="flex min-h-12 items-center gap-2 rounded-xl bg-brand-soft px-3 py-2 text-left text-[15px] font-bold text-brand"><Icon name="pin" size={18} className="flex-none" /><span className="min-w-0 flex-1 leading-snug">{left.m <= 40 ? `Shu yerda kuting: ${o.pickup.label}` : `${o.pickup.label}ga chiqing: ${fmtKm(left.m)}, ${Math.max(1, Math.round(left.sec / 60))} daqiqa piyoda`}</span>{o.state !== 'arrived' && <span className="flex-none text-sm font-extrabold">O‘zgartirish</span>}</button>}
+      {split && (
+        <div className="flex flex-col gap-2.5 rounded-2xl bg-gold-soft p-3.5">
+          <p className="text-[15px] font-bold text-gold-ink">{o.seats} kishi birga sig‘adigan mashina hozir yo‘q. {split.n} ta joyi bor mashina {fmtMin(split.eta)} narida. {split.n} kishi shunda ketsin, qolgan {split.rest} kishiga boshqa mashina qidiramizmi?</p>
+          <button onClick={onSplit} className="h-12 rounded-xl bg-navy text-[15px] font-extrabold text-white">Ha, {split.n} va {split.rest} kishiga bo‘lish</button>
+          <p className="text-[13px] text-gold-ink">Bosmasangiz, hammangiz sig‘adigan mashinani kutamiz.</p>
         </div>
       )}
-      {p.state === 'arrived' && <button onClick={p.onGo} className="h-14 rounded-xl2 bg-brand text-lg font-extrabold text-white">KETDIK</button>}
-      {p.state === 'done' && (
-        <div className="flex items-center justify-between rounded-2xl border-[1.5px] border-[#E6ECF5] px-3 py-2.5">
-          <span className="text-sm font-bold">Baholang</span>
-          <span className="flex gap-1">
-            {[1, 2, 3, 4, 5].map((r) => (
-              <button key={r} aria-label={`${r} yulduz`} onClick={() => p.onRate(r)}>
-                <svg width="28" height="28" viewBox="0 0 24 24" fill={(p.rating ?? 0) >= r ? '#F5B700' : '#D3DCEB'} aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
-              </button>
-            ))}
-          </span>
-        </div>
+      {o.state !== 'done' && <div className="flex justify-between text-[15px]"><span className="text-ink-2">{o.seats} kishi{(o.assign?.seatIds ?? o.seatIds)?.length ? `, ${(o.assign?.seatIds ?? o.seatIds)!.join(', ')}-joy` : ''}, naqd</span><b>{som(o.price)}</b></div>}
+      {o.state === 'arrived' && <button onClick={onGo} className="h-[58px] rounded-xl2 bg-brand text-lg font-extrabold text-white">Ketdik</button>}
+      {o.state === 'done' && (
+        <>
+          <div className="flex items-center justify-between rounded-2xl bg-bg px-3 py-2">
+            <span className="text-[15px] font-bold">{o.assign?.rating ? 'Rahmat!' : 'Haydovchini baholang'}</span>
+            <span className="flex">
+              {[1, 2, 3, 4, 5].map((r) => (
+                <button key={r} aria-label={`${r} yulduz`} onClick={() => onRate(r)} className="flex h-11 w-10 items-center justify-center">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill={(o.assign?.rating ?? 0) >= r ? '#F5B700' : '#D3DCEB'} aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
+                </button>
+              ))}
+            </span>
+          </div>
+          <button onClick={onNew} className="h-[58px] rounded-xl2 bg-brand text-base font-extrabold text-white">Tayyor</button>
+        </>
       )}
-      {(p.state === 'waiting' || p.state === 'taken') && <button onClick={p.onCancel} className="h-12 rounded-2xl border-[1.5px] border-line text-sm font-extrabold text-red-700">Buyurtmani bekor qilish</button>}
-      {p.state === 'done' && <button onClick={p.onNew} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">Yangi buyurtma</button>}
+      {(o.state === 'waiting' || o.state === 'taken' || o.state === 'arrived') && <ConfirmButton confirmText="Ha, bekor qilinsin" onConfirm={onCancel} className="h-12 w-full rounded-xl text-sm font-extrabold text-red-700">Buyurtmani bekor qilish</ConfirmButton>}
     </div>
   );
 }

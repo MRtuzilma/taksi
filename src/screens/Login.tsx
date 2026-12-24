@@ -1,11 +1,12 @@
 // KIRISH (SINOV): faqat ism. Telefon raqami va SMS tasdiqlash keyingi bosqichda qo'shiladi.
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Chip, Header, Notice, PrimaryButton, Screen, SectionLabel } from '../components/ui';
+import { Chip, Header, PrimaryButton, Screen, SectionLabel } from '../components/ui';
+import { COLORS, sideView } from '../components/cars';
 import { CAPACITY } from '../live/config';
+import { cleanPhone, showPhone } from '../live/contact';
 import { newId, useLive } from '../live/LiveStore';
-import { MahallaPicker } from '../components/MahallaPicker';
-import { districtName } from '../live/mahallas';
+import { LineNo, LinePicker } from '../components/LinePicker';
 import { useGps } from '../live/location';
 import type { VehicleType } from '../live/types';
 
@@ -13,26 +14,36 @@ export default function Login() {
   const { role } = useParams();
   const isDriver = role === 'driver';
   const nav = useNavigate();
-  const { setProfile, profile, mfyCoords } = useLive();
-  const gps = useGps(isDriver);
-  const [mfy, setMfy] = useState<{ districtId: number; mahallaId: number; mahalla: string } | null>(profile?.mahallaId && profile.districtId && profile.mahalla ? { districtId: profile.districtId, mahallaId: profile.mahallaId, mahalla: profile.mahalla } : null);
+  const { setProfile, profile: cur, lastProfile, cfg, fixedGps } = useLive();
+  // Oldin kirgan bo'lsa, ism va mashina ma'lumoti tayyor turadi
+  const profile = cur?.role === role ? cur : lastProfile(isDriver ? 'driver' : 'passenger');
+  const gps = useGps(isDriver, fixedGps);
+  const [lineId, setLineId] = useState(profile?.lineId);
+  const line = cfg.lines.find((l) => l.id === lineId) ?? (cfg.lines.length === 1 ? cfg.lines[0] : undefined);
   const [picking, setPicking] = useState(false);
   const [name, setName] = useState(profile?.name ?? '');
   const [vehicle, setVehicle] = useState<VehicleType>(profile?.vehicle ?? 'damas');
   const [plate, setPlate] = useState(profile?.plate ?? '');
   const [cap, setCap] = useState(profile?.capacity ?? CAPACITY.damas);
+  const [color, setColor] = useState(profile?.color);
+  const [phone, setPhone] = useState(profile?.phone ? showPhone(profile.phone) : '+998 ');
   const [err, setErr] = useState<string | null>(null);
   const input = 'h-[54px] w-full rounded-[14px] border-[1.5px] border-line px-4 text-base font-semibold outline-none focus:border-brand';
 
   function go() {
     if (name.trim().length < 2) return setErr('Ismingizni yozing.');
+    const typed = phone.replace(/\D/g, '').replace(/^998/, '');
+    if (typed && !cleanPhone(phone)) return setErr('Telefon raqami to‘liq emas. Namuna: 90 123 45 67');
     if (isDriver && plate.trim().length < 4) return setErr('Avtomobil davlat raqamini yozing.');
-    if (isDriver && vehicle === 'damas' && !mfy) return setErr('Damas qatnaydigan mahallangizni tanlang.');
+    if (isDriver && vehicle === 'yengil' && !color) return setErr('Avtomobil rangini tanlang.');
+    if (isDriver && vehicle === 'damas' && !line && cfg.lines.length) return setErr('Qaysi yo‘nalishda yurishingizni tanlang.');
     setProfile({
+      ...(isDriver ? {} : profile ?? {}),
       id: profile?.id ?? newId(isDriver ? 'd' : 'p'),
       name: name.trim(),
+      phone: typed ? cleanPhone(phone)! : undefined,
       role: isDriver ? 'driver' : 'passenger',
-      ...(isDriver ? { vehicle, plate: plate.trim().toUpperCase(), capacity: cap, ...(vehicle === 'damas' && mfy ? mfy : {}), homeStop: vehicle === 'damas' && profile?.mahallaId === mfy?.mahallaId ? profile?.homeStop : undefined } : {}),
+      ...(isDriver ? { vehicle, color: vehicle === 'yengil' ? color : 'oq', plate: plate.trim().toUpperCase(), capacity: cap, lineId: line?.id } : {}),
     });
     nav(isDriver ? '/haydovchi' : '/yolovchi', { replace: true });
   }
@@ -41,8 +52,13 @@ export default function Login() {
     <Screen className="gap-4 overflow-y-auto p-5">
       <Header title={isDriver ? 'Haydovchi' : 'Yo‘lovchi'} back="/" />
       <label className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-bold">Ism va familiya</span>
-        <input className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Masalan: Dilshod Rahimov" autoComplete="name" />
+        <span className="text-[13px] font-bold">Ismingiz</span>
+        <input className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Masalan: Dilshod" autoComplete="name" />
+      </label>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-[13px] font-bold">Telefon raqamingiz (ixtiyoriy)</span>
+        <input className={input} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+998 90 123 45 67" autoComplete="tel" />
+        <span className="text-[13px] text-ink-2">{isDriver ? 'Faqat siz olgan yo‘lovchi' : 'Faqat sizni olgan haydovchi'} ko‘radi va qo‘ng‘iroq qila oladi. SMS kelmaydi.</span>
       </label>
       {isDriver && (
         <>
@@ -55,31 +71,40 @@ export default function Login() {
             <span className="text-[13px] font-bold">Davlat raqami</span>
             <input className={input} value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="90 A 123 BC" />
           </label>
-          {vehicle === 'damas' && (
-            picking ? (
-              <div className="rounded-2xl border-[1.5px] border-line p-3">
-                <MahallaPicker gps={gps.pos} extra={mfyCoords} title="Damas qatnaydigan mahalla" onPick={(d, m) => { setMfy({ districtId: d.id, mahallaId: m.id, mahalla: m.n }); setPicking(false); }} />
+          {vehicle === 'yengil' && (
+            <>
+              <div className="-mb-2 flex items-center justify-between"><SectionLabel>AVTOMOBIL RANGI</SectionLabel><span aria-hidden="true" className="block" style={{ width: 80, height: 46 }} dangerouslySetInnerHTML={{ __html: color ? sideView('yengil', color) : '' }} /></div>
+              <div role="radiogroup" aria-label="Avtomobil rangi" className="grid grid-cols-5 gap-2">
+                {COLORS.map((x) => (
+                  <button key={x.id} type="button" role="radio" aria-checked={color === x.id} onClick={() => setColor(x.id)} className={`flex min-h-[68px] flex-col items-center justify-center gap-1 rounded-xl border-2 ${color === x.id ? 'border-brand bg-brand-soft' : 'border-line'}`}>
+                    <span className="h-7 w-7 rounded-full border border-[#94A3BF]" style={{ background: x.c[1] }} /><span className="text-xs font-bold">{x.name}</span>
+                  </button>
+                ))}
               </div>
-            ) : (
-              <button onClick={() => setPicking(true)} className="flex items-center justify-between rounded-2xl border-[1.5px] border-line px-4 py-3 text-left">
-                <span className="flex flex-col"><span className="text-[11px] font-bold text-ink-3">DAMAS QATNAYDIGAN MAHALLA</span><span className="text-[15px] font-extrabold">{mfy ? `${districtName(mfy.districtId)}, ${mfy.mahalla}` : 'Tanlash'}</span></span>
-                <span className="text-sm font-extrabold text-brand">{mfy ? 'O‘zgartirish' : 'Tanlash ›'}</span>
-              </button>
-            )
+              <p className="-mt-2 text-[13px] text-ink-2">Yo‘lovchi mashinangizni xaritada shu rangda ko‘radi.</p>
+            </>
           )}
+          <SectionLabel>YO‘NALISH</SectionLabel>
+          <button onClick={() => setPicking(true)} className="flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] border-line px-3 py-2 text-left">
+            {line && <LineNo no={line.no} />}
+            <span className="min-w-0 flex-1 text-[15px] font-extrabold">{line ? line.name : cfg.lines.length ? 'Yo‘nalish raqamini tanlang' : 'Admin hali yo‘nalish tuzmagan'}</span>
+            <span className="flex-none text-sm font-extrabold text-brand">{line ? 'Almashtirish' : 'Tanlash'}</span>
+          </button>
+          {vehicle === 'yengil' && <p className="-mt-2 text-[13px] text-ink-2">Birga ketadigan yo‘lovchilar shu yo‘nalish bo‘yicha keladi. Butun mashinani olganlar esa istalgan manzilga chaqiradi.</p>}
+          {picking && <LinePicker title="Qaysi yo‘nalishda yurasiz?" lines={cfg.lines} at={gps.pos} current={lineId} onPick={(l) => { setLineId(l.id); setPicking(false); }} onClose={() => setPicking(false)} />}
           <div className="flex items-center justify-between">
             <span className="text-[15px] font-bold">Yo‘lovchi o‘rinlari</span>
             <span className="flex items-center gap-3">
               <button aria-label="Kamaytirish" onClick={() => setCap(Math.max(1, cap - 1))} className="h-11 w-11 rounded-[14px] border-[1.5px] border-line text-xl font-bold">−</button>
               <span className="w-6 text-center text-xl font-extrabold">{cap}</span>
-              <button aria-label="Ko‘paytirish" onClick={() => setCap(Math.min(8, cap + 1))} className="h-11 w-11 rounded-[14px] bg-brand text-xl font-bold text-white">+</button>
+              <button aria-label="Ko‘paytirish" onClick={() => setCap(Math.min(vehicle === 'damas' ? 8 : 5, cap + 1))} className="h-11 w-11 rounded-[14px] bg-brand text-xl font-bold text-white">+</button>
             </span>
           </div>
         </>
       )}
-      <Notice tone="demo">Sinov versiyasi: telefon raqami va SMS tasdiqlash hozircha o‘chirilgan — faqat ism bilan kiriladi.</Notice>
+      {!isDriver && <p className="text-[15px] text-ink-2">Haydovchi sizni shu ism bilan chaqiradi.</p>}
       {err && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{err}</p>}
-      <div className="mt-auto"><PrimaryButton onClick={go}>Kirish</PrimaryButton></div>
+      <div className="mt-auto"><PrimaryButton onClick={go}>{cur ? 'Saqlash' : 'Kirish'}</PrimaryButton></div>
     </Screen>
   );
 }

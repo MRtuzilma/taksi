@@ -1,20 +1,46 @@
 // BUYURTMANI HAYDOVCHILARGA TARQATISH QOIDALARI
 // Bu funksiyalar "toza": internet yoki xaritaga bog'liq emas, shuning uchun test bilan tekshiriladi.
 import { meters } from './geo';
-import type { Assign, DriverPresence, Order, OrderView, TripStatus } from './types';
+import type { Assign, Config, Decline, DriverPresence, LatLng, Line, Order, OrderView, TripStatus, VehicleType } from './types';
+
+/** Javob bermagan haydovchiga shuncha vaqtdan keyin yana taklif boradi. */
+export const RETRY_AUTO = 30_000;
+/** O'zi rad etgan haydovchiga esa shuncha vaqtdan keyin. */
+export const RETRY_REFUSED = 180_000;
+/** Hech kim olmagan buyurtma shuncha vaqtdan keyin yopiladi. */
+export const WAIT_LIMIT = 40 * 60_000;
 
 /** Haydovchi hozir ishlayaptimi (oxirgi 45 soniyada xabar bergan va online). */
 export function isLive(d: DriverPresence, now: number): boolean {
-  return d.online && now - d.ts < 45_000;
+  return d.online && now - (d.seen ?? d.ts) < 45_000;
 }
 
-/** Shu buyurtmani shu haydovchi ola oladimi: tur, yo'nalish (Damas), bo'sh o'rin. */
+/** Haydovchi shu yo'nalishda va shu tomonga ketyaptimi. */
+export function onLine(d: { lineId?: string; dir?: string }, o: { lineId?: string; dir?: string }): boolean {
+  return d.lineId === o.lineId && (!d.dir || !o.dir || d.dir === o.dir);
+}
+
+/** Damas buyurtmasini yengil avto ham ola oladi (yo'nalishda Damas bo'lmasa), teskarisi mumkin emas. */
+const vehicleFits = (d: DriverPresence, o: Pick<Order, 'vehicle' | 'lineId'>) => d.vehicle === o.vehicle || (o.vehicle === 'damas' && d.vehicle === 'yengil' && !!o.lineId);
+
+/** Shu buyurtmani shu haydovchi ola oladimi: tur, yo'nalish raqami, bo'sh o'rin. */
 export function canServe(d: DriverPresence, o: Order): boolean {
-  if (d.vehicle !== o.vehicle) return false;
-  if (o.vehicle === 'damas' && d.dir && o.dir && d.dir !== o.dir) return false;
-  // Damas o'z tumani yo'lovchilarini oladi (Xonqa Damasi — Xonqa tumani yo'lovchisini)
-  if (o.vehicle === 'damas' && d.districtId && o.districtId && d.districtId !== o.districtId) return false;
+  if (!vehicleFits(d, o)) return false;
+  if (o.lineId && !onLine(d, o)) return false;
   return d.free >= o.seats;
+}
+
+type Ask = Pick<Order, 'vehicle' | 'lineId' | 'dir'>;
+/** Shu yo'nalishda ishlayotgan mashinalar. Bo'sh joyli Damas bo'lmasa, uning o'rniga yengil avtolar. */
+export function carsFor(o: Ask, drivers: DriverPresence[], now: number, seats = 1, skip: string[] = []): DriverPresence[] {
+  const l = drivers.filter((d) => isLive(d, now) && d.free >= seats && !skip.includes(d.id) && vehicleFits(d, o) && (!o.lineId || onLine(d, o)));
+  const own = l.filter((d) => d.vehicle === o.vehicle);
+  return own.length ? own : l;
+}
+
+/** Mashina yo'lovchiga qancha vaqtda yetadi (soniya). Safarda bo'lsa, avval uni tugatadi. */
+export function etaSeconds(d: DriverPresence, p: LatLng, end?: LatLng): number {
+  return d.lead ? d.lead + (end ? meters(end, p) : 0) * 1.3 / 9 : meters(d, p) * 1.3 / 9;
 }
 
 /**
@@ -22,10 +48,10 @@ export function canServe(d: DriverPresence, o: Order): boolean {
  * Qoida: eng yaqin mos haydovchiga; u rad etsa yoki vaqt tugasa — keyingi eng yaqiniga.
  * Hamma rad etgan bo'lsa — null (buyurtma ochiq qoladi, Damaslar xaritada ko'rishda davom etadi).
  */
-export function nextOfferTarget(o: Order, drivers: DriverPresence[], declined: string[], now: number): DriverPresence | null {
-  const cands = drivers
-    .filter((d) => isLive(d, now) && canServe(d, o) && !declined.includes(d.id))
-    .sort((a, b) => meters(a, o.pickup) - meters(b, o.pickup));
+export function nextOfferTarget(o: Order, drivers: DriverPresence[], declined: string[], now: number, busy: string[] = []): DriverPresence | null {
+  // Yo'lovchi tanlagan o'rindiqlari bo'sh mashina 1,5 km gacha uzoqroq bo'lsa ham afzal
+  const cost = (d: DriverPresence) => (d.lead ? d.lead * 9 : meters(d, o.pickup)) + (o.seatIds?.some((s) => d.taken?.includes(s)) ? 1500 : 0);
+  const cands = carsFor(o, drivers, now, o.seats, [...declined, ...busy]).sort((a, b) => cost(a) - cost(b));
   return cands[0] ?? null;
 }
 
@@ -36,27 +62,75 @@ export function seatsInUse(driverId: string, orders: OrderView[]): number {
     .reduce((s, o) => s + o.seats, 0);
 }
 
+/** Haydovchidagi yo'lovchilar egallagan o'rindiqlar raqami. */
+export function seatsTaken(driverId: string, orders: OrderView[], street: number[] = []): number[] {
+  const out = new Set(street);
+  for (const o of orders) if (o.assign?.driverId === driverId && (o.state === 'taken' || o.state === 'arrived' || o.state === 'riding')) o.assign.seatIds?.forEach((s) => out.add(s));
+  return [...out].sort((a, b) => a - b);
+}
+
+/** Tanlangan o'rindiqlardan bo'shlarini beradi, yetmaganini boshqa bo'sh o'rindiqdan to'ldiradi. */
+export function giveSeats(want: number[] | undefined, n: number, taken: number[], capacity: number): number[] {
+  const free = Array.from({ length: capacity }, (_, i) => i + 1).filter((s) => !taken.includes(s));
+  const got = (want ?? []).filter((s) => free.includes(s)).slice(0, n);
+  for (const s of free) if (got.length < n && !got.includes(s)) got.push(s);
+  return got.sort((a, b) => a - b);
+}
+
+/**
+ * Hamma birga sig'adigan mashina bo'lmasa: eng ko'p odam sig'adigani qaysi va necha kishi ketadi.
+ * Sig'adigan mashina bor bo'lsa — null (uni kutamiz).
+ */
+export function splitPlan(o: Pick<OrderView, 'seats' | 'vehicle' | 'lineId' | 'dir' | 'pickup' | 'declined'>, drivers: DriverPresence[], now: number): { driver: DriverPresence; n: number } | null {
+  if (o.seats < 2 || !o.lineId) return null;
+  if (carsFor(o, drivers, now, o.seats, o.declined).length) return null;
+  const l = carsFor(o, drivers, now, 1, o.declined);
+  if (!l.length) return null;
+  const best = l.sort((a, b) => b.free - a.free || meters(a, o.pickup) - meters(b, o.pickup))[0];
+  return { driver: best, n: best.free };
+}
+
 /**
  * Haydovchi navbatdagi qayerga borishi kerak:
- * avval hali olinmagan yo'lovchilar (qabul qilingan tartibda), keyin mashinadagilarning manzili.
+ * avval hali olinmagan yo'lovchilar (eng yaqini birinchi), keyin mashinadagilarning manzili.
  */
-export function nextTarget(myJobs: OrderView[]): { order: OrderView; kind: 'pickup' | 'drop' } | null {
-  const byTime = [...myJobs].sort((a, b) => (a.assign?.ts ?? 0) - (b.assign?.ts ?? 0));
-  const p = byTime.find((o) => o.state === 'taken');
+export function nextTarget(myJobs: OrderView[], pos: LatLng | null = null, keepId?: string): { order: OrderView; kind: 'pickup' | 'drop' } | null {
+  const pick = (state: OrderView['state'], at: (o: OrderView) => LatLng) => {
+    const l = myJobs.filter((o) => o.state === state);
+    // Yo'lda manzil almashib turmasligi uchun boshlangan yo'nalish saqlanadi
+    const keep = l.find((o) => o.id === keepId);
+    if (keep) return keep;
+    return l.sort((a, b) => (pos ? meters(pos, at(a)) - meters(pos, at(b)) : (a.assign?.ts ?? 0) - (b.assign?.ts ?? 0)))[0];
+  };
+  const p = pick('taken', (o) => o.pickup);
   if (p) return { order: p, kind: 'pickup' };
-  const r = byTime.find((o) => o.state === 'riding');
+  const r = pick('riding', (o) => o.drop);
   if (r) return { order: r, kind: 'drop' };
   return null;
 }
 
 /** Buyurtma, taklif, olish va rad etishlardan yagona ko'rinish yasaydi. */
-export function mergeOrder(o: Order, assign: Assign | undefined, offer: OrderView['offer'], declined: string[]): OrderView {
+export function mergeOrder(o: Order, assign: Assign | undefined, offer: OrderView['offer'], declines: Record<string, Decline>, now: number): OrderView {
+  const declined = Object.keys(declines).filter((d) => now - declines[d].ts < (declines[d].auto ? RETRY_AUTO : RETRY_REFUSED));
   let state: OrderView['state'] = 'waiting';
   if (o.status === 'cancelled') state = 'cancelled';
   else if (assign) state = assign.status as TripStatus;
-  return { ...o, state, assign, offer, declined };
+  const expired = state === 'waiting' && now - o.ts > WAIT_LIMIT;
+  if (expired) state = 'cancelled';
+  return { ...o, state, assign, offer, declined, expired };
 }
 
+/** Ikki haydovchi bir vaqtda olsa: oldin bosgani yutadi. Hamma telefonda natija bir xil chiqadi. */
+export function assignWins(next: Assign, cur: Assign | undefined): boolean {
+  if (!cur || cur.driverId === next.driverId) return true;
+  if (cur.status === 'done') return false;
+  return next.ts < cur.ts || (next.ts === cur.ts && next.driverId < cur.driverId);
+}
+
+/** Yo'nalishda 1 kishi narxi. */
+export function seatPrice(cfg: Config, vehicle: VehicleType, line?: Line | null): number {
+  return vehicle === 'damas' ? line?.damas || cfg.damasSeat : line?.yengil || cfg.yengilSeat;
+}
 export function damasPrice(seats: number, perSeat: number): number {
   return seats * perSeat;
 }

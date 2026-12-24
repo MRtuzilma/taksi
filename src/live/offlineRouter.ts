@@ -3,7 +3,7 @@
 import graphUrl from '../assets/map/roads.ugr?url'; // gzip bilan siqilgan yo'l tarmog'i
 import type { LatLng } from './types';
 
-interface Graph {
+export interface Graph {
   n: number;
   lat: Float64Array;
   lng: Float64Array;
@@ -76,6 +76,26 @@ function nearest(g: Graph, p: LatLng): { i: number; d: number } | null {
     }
   }
   return best < 0 ? null : { i: best, d: bd };
+}
+
+/** `max` metrgacha ko'cha ustidagi nuqta. Katta yo'l afzal: xarita uzoqdan bosilganda yonidagi tor ko'chaga tushib qolmaydi. */
+export async function roadAt(p: LatLng, max: number): Promise<LatLng | null> {
+  const g = await loadGraph();
+  if (!g) return null;
+  const k = Math.cos((p.lat * Math.PI) / 180), cx = Math.floor(p.lat / CELL), cy = Math.floor(p.lng / CELL);
+  let best: LatLng | null = null, bs = Infinity;
+  for (let x = cx - 3; x <= cx + 3; x++) for (let y = cy - 3; y <= cy + 3; y++) for (const i of g.grid.get(x * 100000 + y) ?? []) {
+    for (let e = g.off[i]; e < g.off[i + 1]; e++) {
+      const j = g.tgt[e], dx = (g.lng[j] - g.lng[i]) * k, dy = g.lat[j] - g.lat[i];
+      const t = Math.max(0, Math.min(1, ((p.lng - g.lng[i]) * k * dx + (p.lat - g.lat[i]) * dy) / (dx * dx + dy * dy || 1e-15)));
+      const lat = g.lat[i] + dy * t, lng = g.lng[i] + (g.lng[j] - g.lng[i]) * t, d = dist(p.lat, p.lng, lat, lng);
+      if (d > max) continue;
+      const kmh = (dist(g.lat[i], g.lng[i], g.lat[j], g.lng[j]) / (g.wt[e] || 1)) * 3.6;
+      const s = d + (Math.max(0, 60 - kmh) / 60) * max * 1.2;
+      if (s < bs) { bs = s; best = { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5 }; }
+    }
+  }
+  return best;
 }
 
 /** Kichik ikkilik uyum (eng kichik ustuvorlik birinchi). */

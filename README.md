@@ -1,29 +1,80 @@
-# URGANCHGA — sinov versiyasi (v0.6)
+# SHAHARGA — sinov versiyasi (v0.15)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
 
-## Nima ishlaydi
+## v0.15 da nima yangi
+- **Yo'nalishlarni admin tuzadi:** tayyor yo'nalish yo'q. Admin xaritada boshlanish joyini, keyin yo'l bo'ylab shahargacha bosadi, chiziq ko'chaga o'zi tushadi. «Yo'lni burish», «Bekat qo'yish», «Orqaga», «Tozalash». 9 ta namuna faqat admin tugmasi bilan yuklanadi.
+- **Yo'nalish chegarasi:** 500 m dan 5 km gacha, har yo'nalishga alohida. Chegaradan tashqaridagi yo'lovchiga yo'nalish o'zi taklif qilinmaydi.
+- **Ro'yxat yig'ilgan:** admin xaritasida va yo'lovchida bitta «Yo'nalishlar» tugmasi, bosilganda ro'yxat ochiladi.
 
-| Funksiya | Holati |
-|---|---|
-| Oflayn xarita: Xorazm viloyati ilova ichida (sizning O‘zbekiston xaritangizdan), GPS joylashuv | ✅ |
-| Mahallalar: Viloyat → Tuman → Mahalla (Xorazm: 12 tuman, 650 MFY/QFY), lokatsiyadan avtomatik taklif | ✅ |
-| Damas o‘z tumanidagi yo‘lovchilarni ko‘radi va oladi | ✅ |
-| Damas yo‘nalishi joylashuvga qarab avtomatik (Urganchda — mahallaga, mahallada — Urganchga) | ✅ |
-| Damaschi mahalladagi asosiy bekatini kartada belgilaydi | ✅ |
-| Yo‘lovchi minish va tushish joyini xaritada belgilaydi | ✅ |
-| Damas: Urganchga ketayotganda tushish joyi avtomatik — shahardagi Damas bekati | ✅ |
-| Damas: Urganchdan qaytishda minish joyi avtomatik — o‘sha bekat | ✅ |
-| Yengil avto: uydan turib chaqirish, uy manzilini saqlash | ✅ |
-| Buyurtma eng yaqin mos haydovchiga, rad etsa yoki 25 soniyada javob bermasa — keyingisiga | ✅ |
-| Damaschi o‘z yo‘nalishidagi barcha kutayotganlarni ko‘radi: **yashil** — hech kim olmagan, **sariq** — boshqasi olgan | ✅ |
-| Nuqtaga bosganda — necha kishi, narx, masofa; sig‘sa «Qabul qilish» | ✅ |
-| Qabul qilgach — yo‘lovchiga marshrut, ikkala xaritada ham | ✅ |
-| Yetib kelganda — yo‘lovchiga avtomatik «Haydovchi yetib keldi» | ✅ |
-| «KETDIK» — ikkalasidan biri bossa, manzilga marshrut | ✅ |
-| Yo‘lda yana yo‘lovchi olish (avval yangi yo‘lovchiga, keyin manzilga) | ✅ |
-| Admin: kirish rasmi, shahardagi bekat joyi, tariflar | ✅ |
-| **Telefon raqami va SMS tasdiqlash** | ❌ sinovda o‘chirilgan (faqat ism) |
+## v0.14 da nima yangi
+- **Sinov sayti to‘rt bo‘limli** (`src/Site.tsx`, `npm run demo`): yo‘lovchi, Damas, yengil taksi va admin alohida qurilmalarda ochiladi va bir-birini ko‘radi. Ma'lumot claude.ai sahifasining umumiy xotirasida saqlanadi (`src/live/cloud.ts`).
+
+## v0.13 da nima yangi
+- **Yangi nom:** SHAHARGA. Ilova raqami (`uz.urganchga.app`) va server mavzusi eskicha qoldi, shuning uchun telefondagi ma'lumot yo'qolmaydi.
+- **Admin kompyuterda:** chapda bo'limlar, o'rtada katta xarita. Hamma yo'nalishlar, mashinalar va buyurtmalar ko'rinadi, yo'nalish tanlansa faqat o'shaniki qoladi.
+- **Butun yengil mashina:** alohida tugma, istalgan manzilga. Narx (1 km va eng kami — admin belgilaydi) yo'lovchi va haydovchiga oldindan ko'rinadi.
+- **GPS'li sayt:** `.github/workflows/sayt.yml` GitHub Pages'ga chiqaradi. Telefon GPS'i faqat https manzilda ishlaydi.
+
+## v0.12 da nima yangi
+- **Piyoda faqat yo‘l bilan:** yo‘lovchi ko‘chalar bo‘ylab yuradi, hovli va daladan kesib o‘tmaydi.
+- **Kichik yo‘llar:** piyodalar yo‘li, so‘qmoq va dala yo‘llari APK yig‘ilayotganda OpenStreetMap’dan olinadi (`scripts/footpaths.mjs` → `src/assets/map/foot.json`). Olinmasa, faqat ko‘chalar ishlaydi.
+- **Yo‘lovchi haydovchiga ko‘rinadi:** mashina olingandan minguncha turgan joyi va bekatgacha yo‘li harakatlanadigan ko‘k uzuk chiziqda. Joylashuv shifrlanadi, faqat o‘sha haydovchi o‘qiydi. Mashina yo‘li yashil.
+
+## v0.11 da nima yangi
+- **Yo‘nalish chizig‘i bekatlardan mustaqil:** bekat yo‘l yonida belgi bo‘lib turadi, chiziq unga burilmaydi. Yo‘lni boshqa ko‘chadan o‘tkazish uchun admin «Yo‘l shu yerdan o‘tsin»ni bosadi.
+- **Bekat nomi** xaritada faqat bekat bosilganda chiqadi (yo‘lovchi, haydovchi va adminda).
+- **Yo‘nalish variantlari:** mahalladan yoki 2 km yaqinidan o‘tadigan hamma yo‘nalishlar bosh ekranda ko‘rinadi.
+- **Asosiy bekat:** admin har bir mahallaga bitta asosiy bekat belgilaydi, dastur uni ustun qo‘yadi.
+- Bo‘sh joylar soni mashinaning tomida, mashina rangidagi fonda.
+
+## v0.10 da nima yangi
+- **Bekatlarni haydovchi ham belgilaydi** (Damas va yengil): Menyu → «Yo‘nalish bekatlari». Belgi yo‘nalishdan 150 m dan uzoq bo‘lmasligi kerak. Admin keraksizini o‘chiradi.
+- **Chiqadigan bekat:** dastur eng yaqin bekatni tanlaydi, yo‘lovchi o‘zgartira oladi. Ilgari tanlagan bekati 20 % gacha (kamida 20 m) uzoqroq bo‘lsa ham o‘sha qo‘yiladi.
+- **Yurish nazorati:** yo‘lovchi boshqa bekat tomonga taxminan 6–10 soniya yursa, bekat o‘zi almashadi, haydovchiga xabar boradi. O‘zi tanlagan bekat almashtirilmaydi. Ilova ochiq turishi kerak.
+
+## v0.9 da nima yangi
+- **Mahallalar:** bir xil nomlar birlashtirildi, xaritadagi qishloqlar qo‘shildi: 735 ta. Admin: «Mahallalar joyini belgilash», yangi mahalla qo‘shish.
+- **Yo‘nalish va mahalla:** har bir yo‘nalishga qaysi mahallalardan odam olishi biriktiriladi.
+- **Joy tanlash:** belgi o‘rtada, xarita suriladi. Boshqa odam uchun ham chaqirsa bo‘ladi.
+- **Rejali reyslar:** haydovchi ketish vaqtini e’lon qiladi, yo‘lovchi o‘rin band qiladi, to‘lgan reys ko‘rinmaydi.
+- **Piyoda:** yo‘lgacha 150 m dan uzoq bo‘lsa, yurish vaqti va yo‘li ko‘rsatiladi (xaritada so‘qmoqlar yo‘q, ko‘chalar va qisqa kesib o‘tishlar hisoblanadi).
+- **Yarim yo‘l:** yarmidan o‘tganda yo‘nalish o‘zi almashadi, haydovchiga qaytishga odam qidiriladi.
+- **Aloqa:** dastur ichida internet qo‘ng‘irog‘i va telefon raqami. Mobil internetda ishonchli ishlashi uchun TURN server kerak: `VITE_TURN_URL`, `VITE_TURN_USER`, `VITE_TURN_PASS`.
+- **Mashinalar:** Damas oq, yengil avto haydovchi tanlagan rangda; ustida bo‘sh joylar soni.
+
+## v0.8 da nima yangi
+
+- **Raqamli yo‘nalishlar.** Admin yo‘nalish raqami, nomi, mahalladagi bekatlari, shahar bekati va 1 kishi narxini xaritada belgilaydi. Haydovchi raqamni tanlaydi. Boshlang‘ich 9 ta yo‘nalish namuna, bekatlari taxminiy.
+- **Damas** yo‘nalishdan chiqmaydi: yo‘lovchiga eng yaqin bekat va piyoda masofa ko‘rsatiladi.
+- **Yengil avto — «Birga».** Uyidan olib ketadi, yo‘lda boshqalarni ham oladi, shahar bekatigacha boradi. 4 ta joyning hammasi olinsa, xohlagan manzilga (narx km bo‘yicha).
+- **O‘rin tanlash.** Mashina tepadan ko‘rinadi, band joylar kulrang. Haydovchi ham yo‘ldan o‘tirganlarning joyini shu yerda belgilaydi.
+- **Guruhni bo‘lish.** Masalan 3 kishi sig‘adigan mashina bo‘lmasa: «2 kishi shunda ketsin, 1 kishiga boshqa mashina qidiramizmi?».
+- Xaritada mashinalar tepadan ko‘rinadi va yurgan tomoniga buriladi, yo‘lovchilar odam belgisi bilan (nechta kishi ekani burchagida).
+
+## v0.7 da nima o‘zgardi
+
+**Yo‘lovchi**
+- «Qayerga?» qidiruvi: qishloq va mahalla nomi (lotin, kirill, x/h farqisiz), uy, oxirgi joylar, xaritadan belgilash.
+- Xaritadan belgilash: xarita suriladi, belgi o‘rtada turadi, joy nomi va ko‘chasi darhol chiqadi.
+- Buyurtmani istalgan paytda (yetib kelgandan keyin ham) bekor qilish, safarlar tarixi, haydovchi bilan yozishma.
+- Haydovchi voz kechsa, buyurtma o‘zi qidiruvga qaytadi.
+
+**Haydovchi**
+- Buyurtmadan voz kechish, yozishma, kutayotganlar ro‘yxati, «Hammasi o‘tirdi, ketdik», «Hammasi tushdi».
+- «Yo‘ldan o‘tirganlar»: ilovasiz yo‘lovchilar joyni band qiladi.
+- Bugungi tushum, taksi parkiga komissiya va Telegram orqali to‘lash tugmasi, yo‘lovchi baholari.
+- Ish paytida ekran o‘chmaydi, xarita mashina ortidan yuradi.
+
+**Admin**: tuman bo‘yicha Damas narxi, taksi parkining Telegrami.
+
+**Tuzatilgan xatolar**
+- Tuman chegaralari endi sizning xaritangizdan olinadi. Noto‘g‘ri joyda turgan 16 ta mahalla olib tashlandi, 17 tasiga joy topildi (jami 73 ta mahallaning joyi ma’lum).
+- Logotip bosilsa, hisobdan chiqib ketardi.
+- Hamma haydovchi javob bermasa, buyurtma abadiy osilib qolardi. Endi 30 soniyadan keyin qayta so‘raladi, 40 daqiqadan keyin yopiladi.
+- Ikki haydovchi bir vaqtda olsa, oldin bosgani oladi.
+- Telefon soati noto‘g‘ri bo‘lsa, haydovchi ko‘rinmay qolardi.
+- Yengil avto safardayoq yangi taklif olardi. «Bugungi» tushum hamma kunni qo‘shardi.
 
 ## Muhim (sinov versiyasi)
 - Telefonlar bir-biri bilan **bepul ochiq sinov serveri** (broker.hivemq.com) orqali bog‘lanadi. U parolsiz — shuning uchun faqat sinab ko‘rish uchun ishlating, haqiqiy yo‘lovchilar bilan emas. Keyingi bosqichda o‘zimizning himoyalangan serverimizga o‘tamiz.
@@ -31,7 +82,7 @@
 - Admin paneli parolsiz.
 
 ## APK’ni o‘rnatish
-1. GitHub’da `MRtuzilma/taksi` → **Releases** → eng yangi «URGANCHGA v0.3.0 (sinov…)» → `.apk` faylni telefonga yuklab oling.
+1. GitHub’da `MRtuzilma/taksi` → **Releases** → eng yangi «SHAHARGA v0.15.0 (sinov…)» → `.apk` faylni telefonga yuklab oling.
 2. Telefon «Noma’lum manbadan o‘rnatish»ga ruxsat so‘rasa — ruxsat bering.
 3. Ilova ochilganda **joylashuvga ruxsat** bering.
 
@@ -43,14 +94,15 @@
 4. Haydovchi yo‘lovchiga 70 metr yaqinlashganda yo‘lovchiga «Haydovchi yetib keldi!» boradi.
 5. Ikkalasidan biri «KETDIK» ni bosadi → manzilga marshrut → haydovchi «Safarni yakunlash».
 
-**Uydan turib (mashinasiz):** haydovchi telefonida pastdagi «Daromad va sinov rejimi» → «Sinov harakatini yoqish». Mashina marshrut bo‘ylab o‘zi (tezlashtirilgan) yuradi. «Joyimni xaritada belgilash» bilan mashinani istalgan joyga qo‘yish mumkin.
+**Uydan turib (mashinasiz):** haydovchida Menyu → «Sinov harakati». Mashina marshrut bo‘ylab o‘zi yuradi. «Joyimni qo‘lda ko‘rsatish» bilan mashinani istalgan joyga qo‘yasiz.
 
 **Kompyuterda:** `npm install`, keyin `npm run dev` → http://localhost:5173 (bir oynada yo‘lovchi, boshqa brauzerda haydovchi).
 
 ## Dasturchi uchun
 ```
-npm test              # tarqatish qoidalari testlari (13 ta)
+npm test              # tarqatish qoidalari testlari (65 ta)
 npm run build         # veb qismini yig'ish
+npm run demo          # serversiz demo sahifa (dist-demo): 3 ta telefon va admin bitta oynada
 npm run sinov-broker  # kompyuterda internetsiz sinov serveri (ws://localhost:8883)
 ```
 APK GitHub Actions’da avtomatik yig‘iladi: `.github/workflows/apk.yml`.

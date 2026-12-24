@@ -2,18 +2,24 @@
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { useEffect, useState } from 'react';
+import { inRegion } from './geo';
 import type { LatLng } from './types';
 
 export type GpsState = { pos: LatLng | null; error: string | null };
 
-export function useGps(enabled = true): GpsState {
+export function useGps(enabled = true, fixed: LatLng | null = null): GpsState {
   const [s, setS] = useState<GpsState>({ pos: null, error: null });
   useEffect(() => {
     if (!enabled) return;
+    if (fixed) { setS({ pos: fixed, error: null }); return; }
     let watchId: string | number | null = null;
     let stopped = false;
-    const ok = (lat: number, lng: number) => !stopped && setS({ pos: { lat, lng }, error: null });
-    const bad = () => !stopped && setS((o) => ({ ...o, error: 'Joylashuv aniqlanmadi. Telefon sozlamalarida GPS va ilovaga ruxsatni yoqing yoki joyni xaritadan belgilang.' }));
+    const ok = (lat: number, lng: number) => !stopped && setS(inRegion({ lat, lng }) ? { pos: { lat, lng }, error: null } : { pos: null, error: 'Siz Xorazmdan tashqaridasiz. Joyni ro‘yxatdan yoki xaritadan tanlang.' });
+    const bad = (e?: unknown) => {
+      const code = (e as { code?: number } | undefined)?.code;
+      // 3 — vaqtincha signal yo'q: oxirgi ma'lum joy turaveradi
+      if (!stopped) setS((o) => (code === 3 && o.pos ? o : { ...o, error: code === 1 ? 'Joylashuvga ruxsat berilmagan. Telefon sozlamasidan ruxsat bering yoki joyni ro‘yxatdan tanlang.' : 'GPS o‘chiq. Uni yoqing yoki joyni ro‘yxatdan tanlang.' }));
+    };
     (async () => {
       try {
         if (Capacitor.isNativePlatform()) {
@@ -24,7 +30,7 @@ export function useGps(enabled = true): GpsState {
             ok(p.coords.latitude, p.coords.longitude);
           });
         } else if ('geolocation' in navigator) {
-          watchId = navigator.geolocation.watchPosition((p) => ok(p.coords.latitude, p.coords.longitude), bad, { enableHighAccuracy: true, timeout: 20000 });
+          watchId = navigator.geolocation.watchPosition((p) => ok(p.coords.latitude, p.coords.longitude), bad, { enableHighAccuracy: true, timeout: 20000, maximumAge: 2000 });
         } else bad();
       } catch { bad(); }
     })();
@@ -34,16 +40,34 @@ export function useGps(enabled = true): GpsState {
       if (typeof watchId === 'string') Geolocation.clearWatch({ id: watchId });
       else navigator.geolocation.clearWatch(watchId);
     };
-  }, [enabled]);
+  }, [enabled]); // eslint-disable-line react-hooks/exhaustive-deps
   return s;
 }
 
+/** Ish paytida ekran o'chib qolmasin (o'chsa, buyurtma va joylashuv to'xtaydi). */
+export function useAwake(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    let lock: { release: () => Promise<void> } | null = null;
+    let dead = false;
+    const get = async () => {
+      if (dead || document.visibilityState !== 'visible') return;
+      try { lock = await (navigator as unknown as { wakeLock?: { request: (t: string) => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request('screen') ?? null; } catch { /* */ }
+    };
+    get();
+    document.addEventListener('visibilitychange', get);
+    return () => { dead = true; document.removeEventListener('visibilitychange', get); lock?.release().catch(() => {}); };
+  }, [on]);
+}
+
+let sound: AudioContext | null = null;
 /** Qisqa ovoz va tebranish — yangi buyurtma yoki "yetib keldim" xabari uchun. */
 export function alertBeep() {
   try { navigator.vibrate?.([300, 120, 300]); } catch { /* */ }
   try {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
+    const ctx = (sound ??= new Ctx());
+    if (ctx.state === 'suspended') ctx.resume();
     [0, 0.25].forEach((t) => {
       const o = ctx.createOscillator();
       const g = ctx.createGain();

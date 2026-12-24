@@ -1,0 +1,130 @@
+// RAQAMLI YO'NALISHLAR: bekatlar tartibi, eng yaqin yo'nalish va bekat, yo'nalish bo'ylab marshrut.
+import { meters, route, type RouteResult } from './geo';
+import { MAHALLAS } from './mahallas';
+import { onPath, pathLength } from './walk';
+import type { Direction, LatLng, Line, Place } from './types';
+
+export const lineTitle = (l: Line) => `${l.no}-yo‘nalish, ${l.name}`;
+
+/** Yo'nalish yo'lining tayanch nuqtalari. Bekatlar bu yerga kirmaydi: ular yo'l yonida belgi xolos. */
+export const wayOf = (l: Line): LatLng[] => (l.way?.length ? l.way : l.stops.slice(0, 1));
+
+/** Borib, o'sha yo'ldan qaytib kelgan "shoxcha"larni olib tashlaydi. */
+export function unspur(points: LatLng[]): LatLng[] {
+  const out: LatLng[] = [];
+  for (const p of points) {
+    if (out.length && meters(out[out.length - 1], p) < 1) continue;
+    while (out.length > 1 && meters(out[out.length - 2], p) < 3) out.pop();
+    if (!out.length || meters(out[out.length - 1], p) >= 1) out.push(p);
+  }
+  return out;
+}
+
+const cache = new Map<string, Promise<RouteResult>>();
+const ready = new Map<string, LatLng[]>();
+const keyOf = (l: Line) => [...wayOf(l), l.city].map((s) => `${s.lat},${s.lng}`).join('|');
+/** Yo'nalishning to'liq yo'li, mahalladan shaharga qarab. Bir marta hisoblanadi. */
+export function linePath(l: Line): Promise<RouteResult> {
+  const k = keyOf(l);
+  let r = cache.get(k);
+  if (!r) {
+    r = (async () => {
+      const pts = [...wayOf(l), l.city], out: RouteResult = { points: [], meters: 0, seconds: 0, byRoad: true };
+      for (let i = 1; i < pts.length; i++) {
+        const x = await route(pts[i - 1], pts[i]);
+        out.points.push(...x.points);
+        out.meters += x.meters; out.seconds += x.seconds; out.byRoad &&= x.byRoad;
+      }
+      out.points = unspur(out.points);
+      const m = pathLength(out.points);
+      out.seconds *= out.meters ? m / out.meters : 1;
+      out.meters = m;
+      if (out.points.length > 1) ready.set(k, out.points);
+      return out;
+    })();
+    cache.set(k, r);
+  }
+  return r;
+}
+/** Hisoblangan yo'l; hali tayyor bo'lmasa, bekatlar orasidagi to'g'ri chiziq. */
+const shape = (l: Line): LatLng[] => ready.get(keyOf(l)) ?? (l.stops.length ? [...l.stops, l.city] : [...wayOf(l), l.city]);
+
+/** Bekatning yo'nalish chizig'idan uzoqligi shundan oshmasin */
+export const STOP_MAX = 150;
+/** Yo'lovchi chiqishi mumkin bo'lgan hamma bekatlar (admin va haydovchilar belgilagani, mahallalarning asosiy bekatlari), mahalladan shaharga qarab. */
+export function boardStops(l: Line): (Place & { main?: boolean })[] {
+  const path = shape(l);
+  const all = [...l.stops, ...(l.extra ?? []).filter((p) => !p.main || onPath(path, p).m <= STOP_MAX).map((p) => ({ lat: p.lat, lng: p.lng, label: p.label, main: p.main }))];
+  return all.filter((p, i) => !all.some((q, k) => k !== i && (q as { main?: boolean }).main && !(p as { main?: boolean }).main && meters(p, q) < 40)) // asosiy bekat ustidagi oddiysi takrorlanmasin
+    .map((p, i) => ({ p, d: onPath(path, p).done + i * 1e-6 })).sort((a, b) => a.d - b.d).map((x) => x.p);
+}
+/** Bekatni yo'l chetiga tekislaydi. Yo'ldan uzoq bo'lsa null. */
+export function snapStop(path: LatLng[], p: LatLng, max = STOP_MAX): LatLng | null {
+  const n = onPath(path, p);
+  return n.m > max ? null : { lat: Math.round(n.at.lat * 1e5) / 1e5, lng: Math.round(n.at.lng * 1e5) / 1e5 };
+}
+/** Yangi tayanch nuqta yurish tartibida o'z o'rniga qo'yiladi: yo'l boshidan narida bo'lsa — yangi boshi. */
+export function addWay(way: LatLng[], path: LatLng[], p: LatLng): LatLng[] {
+  if (!way.length || path.length < 2) return [...way, p];
+  const n = onPath(path, p);
+  if (n.done < 1 && n.m > 30) return [p, ...way];
+  const i = way.filter((w) => onPath(path, w).done <= n.done).length;
+  return [...way.slice(0, Math.max(1, i)), p, ...way.slice(Math.max(1, i))];
+}
+
+export function nearestIndex(list: LatLng[], p: LatLng): number {
+  let b = 0;
+  list.forEach((s, i) => { if (meters(s, p) < meters(list[b], p)) b = i; });
+  return b;
+}
+export const nearestStop = (l: Line, p: LatLng): Place => l.stops[nearestIndex(l.stops, p)];
+
+/** Yo'nalish yo'li va joy orasidagi masofa. */
+export const lineDistance = (l: Line, p: LatLng) => (l.stops.length ? onPath(shape(l), p).m : Infinity);
+
+/** Yo'nalishlar: avval o'z mahallasi biriktirilganlari, keyin joyga yaqinlari. */
+export function linesNear(lines: Line[], p: LatLng | null, mfy?: number): { line: Line; m: number; mine: boolean }[] {
+  return lines.filter((l) => l.stops.length)
+    .map((line) => ({ line, m: p ? lineDistance(line, p) : 0, mine: !!mfy && !!line.mfy?.includes(mfy) }))
+    .sort((a, b) => Number(b.mine) - Number(a.mine) || a.m - b.m || a.line.no - b.line.no);
+}
+/** Yo'nalish chegarasi, admin o'zgartirmagan bo'lsa (metr) */
+export const REACH = 2000;
+/** Mahalladan (yoki belgilangan joydan) o'tadigan hamma yo'nalishlar */
+export const linesHere = (list: ReturnType<typeof linesNear>) => list.filter((x) => x.mine || x.m < (x.line.reach ?? REACH));
+
+/** Yo'lning bir bo'lagi: a dan b gacha (yo'l boshidan metrda) */
+function slice(path: LatLng[], a: ReturnType<typeof onPath>, b: ReturnType<typeof onPath>): LatLng[] {
+  return [a.at, ...path.slice(a.i + 1, b.i + 1), b.at];
+}
+/** Yo'nalish bo'ylab marshrut: yo'ldan chiqmaydi, bekatlarga burilib kirmaydi. */
+export async function routeAlong(l: Line, dir: Direction, from: LatLng, to: LatLng): Promise<RouteResult> {
+  const full = await linePath(l);
+  const path = dir === 'toCity' ? full.points : [...full.points].reverse();
+  if (path.length < 2) return route(from, to);
+  const a = onPath(path, from), b = onPath(path, to);
+  if (a.done >= b.done) return route(from, to);
+  const head = a.m > STOP_MAX ? await route(from, a.at) : null, tail = b.m > STOP_MAX ? await route(b.at, to) : null;
+  const points = unspur([...(head?.points ?? []), ...slice(path, a, b), ...(tail?.points ?? [])]);
+  const mid = b.done - a.done;
+  const out = { points, meters: Math.round(mid + (head?.meters ?? 0) + (tail?.meters ?? 0)), seconds: Math.round((full.seconds * mid) / (full.meters || 1) + (head?.seconds ?? 0) + (tail?.seconds ?? 0)), byRoad: full.byRoad };
+  // Yo'nalishga chiqish uchun ko'p aylanib o'tish kerak bo'lsa — to'g'ri yo'l
+  if (!head && !tail) return out;
+  const direct = await route(from, to);
+  return a.m > 600 && direct.meters < out.meters * 0.8 ? direct : out;
+}
+
+/** Yo'lning shaharga yaqin yarmidami. Yarmi atrofida (5%) oldingi holat saqlanadi. */
+export function cityHalf(path: LatLng[], p: LatLng, was?: boolean): boolean {
+  const f = onPath(path, p).done / (pathLength(path) || 1);
+  return f > 0.55 ? true : f < 0.45 ? false : was ?? f > 0.5;
+}
+/** Joylashuvga mos tomon: shahar yarmida — mahallaga, mahalla yarmida — shaharga. */
+export const dirAt = (inCityHalf: boolean): Direction => (inCityHalf ? 'toMahalla' : 'toCity');
+
+/** Yo'nalishning qisqa nomlari: bekatlar va biriktirilgan mahallalar. */
+export function lineNames(l: Line): string[] {
+  const s = l.stops.map((x) => x.label.replace(/ bekati$/, ''));
+  const m = (l.mfy ?? []).map((id) => MAHALLAS.find((x) => x.id === id)?.n.replace(/ (MFY|QFY|SHFY)$/, '')).filter((x): x is string => !!x && !s.includes(x));
+  return [...s, ...m];
+}

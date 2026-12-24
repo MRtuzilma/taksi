@@ -6,3 +6,4 @@ dist
 *.tsbuildinfo
 android/
 out/
+dist-demo

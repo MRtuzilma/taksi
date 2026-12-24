@@ -11,7 +11,7 @@ export default {
         line: '#D3DCEB',
         bg: '#F7F9FD',
       },
-      fontFamily: { sans: ['Manrope', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['Manrope Variable', 'Manrope', 'system-ui', 'sans-serif'] },
       borderRadius: { xl2: '18px' },
     },
   },
