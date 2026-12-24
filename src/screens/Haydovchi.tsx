@@ -88,6 +88,9 @@ export default function Haydovchi() {
   const now2 = line ? jobs.filter((o) => !o.lineId || o.dir !== dir) : [];
   const phase = now2.length ? now2 : jobs;
   const back: Direction = dir === 'toCity' ? 'toMahalla' : 'toCity';
+  // Hozir mashinada nima bor: tomon almashsa ham o'tirganlar tushmaguncha joyi band turadi
+  const streetAll = [...street, ...streetBy[back]], inside = jobs.filter((j) => j.state === 'riding').reduce((a, j) => a + j.seats, 0) + streetAll.length;
+  const takenNow = seatsTaken(me?.id ?? '', phase, streetAll), freeNow = Math.max(0, capacity - Math.max(takenNow.length, seatsInUse(me?.id ?? '', phase) + streetAll.length));
   const progress = pts && pos ? onPath(pts, pos).done : 0;
   const toEnd = pts ? (back === 'toCity' ? pathLength(pts) - progress : progress) : 0; // eski safar oxirigacha
   const oldTrip = now2.length > 0 || streetBy[back].length > 0;
@@ -120,11 +123,11 @@ export default function Haydovchi() {
   // Joylashuvni serverga yuborish (har 3 soniyada)
   useEffect(() => {
     if (!me || !pos || !only) return;
-    const send = () => live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, color: me.color, model: me.model, comfort, plate: me.plate ?? '', capacity, free, taken, dir: line ? dir : undefined, lineId: line?.id, lead, pk: live.pub, lat: pos.lat, lng: pos.lng, online, boot, rating, ts: Date.now() });
+    const send = () => live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, color: me.color, model: me.model, comfort, plate: me.plate ?? '', capacity, free, freeNow, inside, taken, dir: line ? dir : undefined, lineId: line?.id, lead, pk: live.pub, lat: pos.lat, lng: pos.lng, online, boot, rating, ts: Date.now() });
     send();
     return ticker(send, 3000); // oyna orqada qolsa ham to'xtamaydi
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me?.id, line?.id, taken.join(), pos?.lat, pos?.lng, online, free, dir, rating, !!lead, live.pub, only, boot, comfort]);
+  }, [me?.id, line?.id, taken.join(), freeNow, inside, pos?.lat, pos?.lng, online, free, dir, rating, !!lead, live.pub, only, boot, comfort]);
 
   // Menga kelgan taklif
   const offered = online ? orders.find((o) => o.state === 'waiting' && o.offer?.to === me?.id && now < (o.offer?.until ?? 0) && !o.declined.includes(me.id)) : undefined;
@@ -403,7 +406,7 @@ export default function Haydovchi() {
           <div className="flex items-center gap-2">
             <button aria-label="Menyu" onClick={() => setMenu(true)} className="flex h-12 w-12 flex-none items-center justify-center rounded-[14px] bg-white shadow-md"><Icon name="menu" /></button>
             <button role="switch" aria-checked={online} disabled={online && jobs.length > 0} onClick={() => { if (online) goOffline(); setOnline(!online); }} className={`flex h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-[14px] px-4 shadow-md ${online ? 'bg-brand' : 'bg-white'}`}>
-              <span className="truncate text-base font-extrabold">{online ? (free ? `${free} joy bo‘sh` : 'Joy to‘ldi') : 'Ishga chiqish'}</span>
+              <span className="truncate text-base font-extrabold">{online ? (freeNow ? `${freeNow} joy bo‘sh` : 'Joy to‘ldi') : 'Ishga chiqish'}</span>
               <span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${online ? 'justify-end bg-[#0BA496]' : 'justify-start bg-navy-3'}`}><span className="h-6 w-6 rounded-full bg-[#fff]" /></span>
             </button>
             <NightButton className="h-12 w-12 shadow-md" />
@@ -421,11 +424,11 @@ export default function Haydovchi() {
           {line && (
             <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-white p-1 shadow-md">
               {([['toCity', 'Shaharga'], ['toMahalla', 'Mahallaga']] as const).map(([d, l]) => (
-                <button key={d} aria-pressed={dir === d} onClick={() => setDir(d)} className={`h-10 rounded-[11px] text-sm font-extrabold disabled:opacity-40 ${dir === d ? 'bg-brand text-ink' : 'text-ink-2'}`}>{l}</button>
+                <button key={d} disabled={oldTrip} aria-pressed={(oldTrip ? back : dir) === d} onClick={() => setDir(d)} className={`h-10 rounded-[11px] text-sm font-extrabold ${(oldTrip ? back : dir) === d ? 'bg-brand text-ink' : 'text-ink-2'}`}>{l}</button>
               ))}
             </div>
           )}
-          {lead != null && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yo‘lning yarmidan o‘tdingiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti.</div>}
+          {lead != null && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yo‘lning yarmidan o‘tdingiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti, {free} joy.</div>}
           {!only && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">Siz boshqa oynada ham ishdasiz. Yo‘lovchilar o‘sha oynadagi joyingizni ko‘radi.<button onClick={() => { setSimPos(null); setBoot(Math.max(Date.now(), live.bootOf(me.id) + 1)); }} className="ml-2 h-9 rounded-lg bg-brand px-3 font-extrabold text-ink">Shu yerda ishlash</button></div>}
           {status !== 'ulandi' && <div className="rounded-xl bg-red-700 px-3 py-2 text-center text-sm font-bold text-white" role="status">{status === 'ulanmoqda' ? 'Serverga ulanmoqda…' : 'Internet yo‘q. Buyurtmalar kelmaydi.'}</div>}
           {gps.error && !sim && <button onClick={() => setPlacing('car')} className="rounded-xl bg-gold-soft px-3 py-2 text-left text-sm font-semibold text-gold-ink">{gps.error} <u>Joyimni xaritada ko‘rsatish</u></button>}
@@ -450,16 +453,16 @@ export default function Haydovchi() {
         ) : (
           <>
             {!offered && (() => {
-              const inCar = jobs.filter((j) => j.state === 'riding'), wait = jobs.length - inCar.length, back0 = streetBy[back].length, n = inCar.reduce((a, j) => a + j.seats, 0) + street.length + back0;
-              const setN = (k: number) => setStreet((l) => (k > l.length ? giveSeats(l, k, taken.filter((x) => !l.includes(x)), capacity) : l.slice(0, k)));
+              const inCar = jobs.filter((j) => j.state === 'riding'), wait = jobs.length - inCar.length, back0 = streetBy[back].length, n = inside;
+              const setN = (k: number) => setStreet((l) => (k > l.length ? giveSeats(l, k, [...taken, ...takenNow].filter((x) => !l.includes(x)), capacity) : l.slice(0, k)));
               return (
                 <div className={`flex flex-none flex-col gap-2 rounded-2xl border-[1.5px] border-line p-3 ${target ? 'order-1' : ''}`}>
                   <button onClick={() => setSeatSheet(true)} className="flex items-center gap-3 text-left">
                     <span className={`flex h-11 w-11 flex-none items-center justify-center rounded-full text-xl font-extrabold ${n ? 'bg-navy text-white' : 'bg-soft text-ink-2'}`}>{n}</span>
-                    <span className="min-w-0 flex-1 leading-tight"><b className="block text-[16px]">{n ? `Mashinada ${n} kishi` : 'Mashina bo‘sh'}</b><span className="block text-[13px] text-ink-2">{free} joy bo‘sh{wait ? `, ${wait} ta buyurtma kutyapti` : ''}{inCar.length ? `. ${inCar.map((j) => `${j.forName ?? j.pname} (${j.seats})`).join(', ')}` : ''}</span></span>
+                    <span className="min-w-0 flex-1 leading-tight"><b className="block text-[16px]">{n ? `Mashinada ${n} kishi` : wait ? 'Hali hech kim o‘tirmagan' : 'Mashina bo‘sh'}</b><span className="block text-[13px] text-ink-2">{freeNow} joy bo‘sh{wait ? `, ${wait} ta buyurtma kutyapti` : ''}{inCar.length ? `. ${inCar.map((j) => `${j.forName ?? j.pname} (${j.seats})`).join(', ')}` : ''}</span></span>
                     <span className="flex-none text-sm font-extrabold text-brand-ink">Joylar</span>
                   </button>
-                  <div className="flex items-center justify-between gap-2 border-t border-hair pt-2"><span className="text-[15px] font-bold">Yo‘ldan o‘tirganlar</span><Stepper label="Yo‘ldan o‘tirganlar" value={street.length} min={0} max={street.length + free} onChange={setN} /></div>
+                  <div className="flex items-center justify-between gap-2 border-t border-hair pt-2"><span className="text-[15px] font-bold">Yo‘ldan o‘tirganlar</span><Stepper label="Yo‘ldan o‘tirganlar" value={street.length} min={0} max={street.length + Math.min(free, freeNow)} onChange={setN} /></div>
                   {back0 > 0 && <div className="flex items-center justify-between gap-2"><span className="text-[15px]">Oldingi tomondan {back0} kishi hali mashinada</span><button onClick={() => setStreetBy((x) => ({ ...x, [back]: [] }))} className="h-10 flex-none rounded-xl bg-brand-soft px-3 text-sm font-extrabold text-brand-ink">Tushdi</button></div>}
                 </div>
               );
@@ -545,8 +548,8 @@ export default function Haydovchi() {
             )}
             {!chosen && !jobs.length && (
               <>
-              {wantFirst && <button onClick={() => setPlansOpen(true)} className="flex min-h-14 flex-none items-center gap-3 rounded-2xl bg-brand-soft px-3 text-left"><span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand text-xl font-extrabold text-ink">{wantAt}</span><span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">{whenText(wantFirst.at, now)} ga {wantAt} yo‘lovchi bor</b><span className="block text-[13px] text-ink-2">{wantN > wantAt ? `Hammasi bo‘lib ${wantN} kishi vaqt belgilagan` : 'Ko‘rish va qabul qilish'}</span></span><Icon name="next" className="flex-none text-ink-3" /></button>}
-              <button onClick={() => setPlansOpen(true)} className="flex min-h-14 flex-none items-center gap-3 rounded-2xl border-[1.5px] border-line px-3 text-left">
+              {wantFirst && <button onClick={() => setPlansOpen(true)} className="flex min-h-14 flex-none items-center gap-3 rounded-2xl py-2 bg-brand-soft px-3 text-left"><span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand text-xl font-extrabold text-ink">{wantAt}</span><span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">{whenText(wantFirst.at, now)} ga {wantAt} yo‘lovchi bor</b><span className="block text-[13px] text-ink-2">{wantN > wantAt ? `Hammasi bo‘lib ${wantN} kishi vaqt belgilagan` : 'Ko‘rish va qabul qilish'}</span></span><Icon name="next" className="flex-none text-ink-3" /></button>}
+              <button onClick={() => setPlansOpen(true)} className="flex min-h-14 flex-none items-center gap-3 rounded-2xl py-2 border-[1.5px] border-line px-3 text-left">
                 <span className="min-w-0 flex-1 leading-tight"><span className="block text-[15px] font-bold">{myPlans[0] ? `Reja: ${whenText(myPlans[0].at, now)}` : 'Ketish vaqtini e’lon qilish'}</span><span className="text-[13px] text-ink-2">{myPlans[0] ? `${planSeats(myPlans[0], live.bookings(myPlans[0].id)).taken.length} joy band, ${planSeats(myPlans[0], live.bookings(myPlans[0].id)).free} bo‘sh${myPlans.length > 1 ? `. Yana ${myPlans.length - 1} ta reja` : ''}` : 'Masalan, ertalab 6:00. Yo‘lovchilar joy band qiladi'}</span></span>
                 <Icon name="clock" className="flex-none text-brand-ink" />
               </button>
@@ -571,10 +574,10 @@ export default function Haydovchi() {
       )}
       {chat && jobs.some((j) => j.id === chat) && <Chat orderId={chat} me={me.id} role="driver" title={jobs.find((j) => j.id === chat)!.pname} onClose={() => setChat(null)} />}
       {seatSheet && (
-        <Overlay title="Mashinadagi joylar" onClose={() => setSeatSheet(false)} footer={<button onClick={() => setSeatSheet(false)} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink">Tayyor, {free} joy bo‘sh</button>}>
+        <Overlay title="Mashinadagi joylar" onClose={() => setSeatSheet(false)} footer={<button onClick={() => setSeatSheet(false)} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink">Tayyor, {freeNow} joy bo‘sh</button>}>
           <p className="mb-3 text-center text-[15px] text-ink-2">Ilovasiz odam o‘tirsa, joyini bosing. Tushsa, yana bosing.</p>
           <SeatLegend mine="Yo‘ldan o‘tirgan" />
-          <div className="mt-3"><SeatMap vehicle={me.vehicle!} color={me.color} capacity={capacity} taken={taken.filter((x) => !street.includes(x))} mine={street} onTap={(n) => setStreet((l) => (l.includes(n) ? l.filter((x) => x !== n) : [...l, n].sort((a, b) => a - b)))} /></div>
+          <div className="mt-3"><SeatMap vehicle={me.vehicle!} color={me.color} capacity={capacity} taken={[...new Set([...taken, ...takenNow])].filter((x) => !street.includes(x))} mine={street} onTap={(n) => setStreet((l) => (l.includes(n) ? l.filter((x) => x !== n) : [...l, n].sort((a, b) => a - b)))} /></div>
           {jobs.length > 0 && <div className="mt-3 flex flex-col gap-1 text-[15px]">{jobs.map((j) => <span key={j.id}><b>{j.assign?.seatIds?.join(', ')}-joy</b>: {j.pname}</span>)}</div>}
         </Overlay>
       )}

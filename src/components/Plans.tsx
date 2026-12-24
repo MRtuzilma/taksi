@@ -210,7 +210,8 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
         {sent && myWants.length > 0 && <p role="status" className="text-[15px] font-bold text-brand-ink">Yozildingiz. Haydovchi qabul qilsa, xabar beramiz.</p>}
         <div role="tablist" className="grid grid-cols-2 gap-2">{([['vaqt', 'Vaqt belgilash', 'Haydovchi sizni topadi'], ['reys', 'Tayyor reyslar', list0 ? `${list0} ta reys bor` : 'Haydovchi e’lon qilgan']] as const).map(([k, t, x]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex min-h-[60px] flex-col items-center justify-center rounded-2xl border-2 leading-tight ${tab === k ? 'border-brand bg-brand-soft' : 'border-line'}`}><b className="text-[15px]">{t}</b><span className="text-[13px] text-ink-2">{x}</span></button>)}</div>
         <DirTabs dir={dir} onChange={setDir} />
-        {points}
+        {/* Joyi o'zi olinadi (turgan joyi va mahallasi). Faqat aniqlanmagan bo'lsa so'raladi */}
+        {(!a || !b) && points}
         {line ? <button onClick={() => setLineSheet(true)} className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border-[1.5px] border-line px-2.5 text-left"><LineNo no={line.no} color={lineColor(line)} /><b className="min-w-0 flex-1 truncate text-[15px]">{line.name}</b><span className="flex flex-none items-center gap-1 text-sm font-extrabold text-brand-ink">Yo‘nalishlar<Icon name="next" size={16} className="rotate-90" /></span></button>
           : <p className="rounded-2xl bg-gold-soft px-3.5 py-3 text-[15px] font-semibold text-gold-ink">{cfg.lines.length ? 'Bu joydan 1 km atrofda yo‘nalish o‘tmaydi. Xaritadan yo‘lga yaqinroq joyni belgilang.' : 'Admin hali yo‘nalish tuzmagan.'}</p>}
         {line && tab === 'vaqt' && (

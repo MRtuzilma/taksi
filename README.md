@@ -2,6 +2,12 @@
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
 
+## v0.21 da nima yangi
+- **Bo'sh joylar:** haydovchi belgisida `freeNow` va `inside` (hozir mashinada). `free` esa keyingi yo'nalish uchun: yarim yo'ldan keyin qaytish joylarini bildiradi.
+- **Mashina o'lchami** xarita masshtabiga qarab kichrayadi (`carScale`).
+- **Band qilish:** joylar ma'lum bo'lsa, "Qayerdan / Qayerda" kartalari chiqmaydi.
+- **Admin xaritasi:** tanlangan mashinaga ergashadi, yo'nalishi yarim yo'ldan keyin ham to'g'ri.
+
 ## v0.20 da nima yangi
 - **Mashina sakramaydi:** har haydovchi xabarida `boot` bor, bitta haydovchi ikki oynada ochilsa faqat oxirgisi hisoblanadi. Belgi yo'l bo'ylab siljiydi va burilishda buriladi (`LiveMap.tsx`).
 - **3D mashinalar:** `src/components/cars3d.ts`. **Binolar:** OSM + Microsoft, `bino.pmtiles`.

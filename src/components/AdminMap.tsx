@@ -52,7 +52,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
   const marks = useMemo<Mark[]>(() => {
     const m: Mark[] = [];
     if (line) { boardStops(line).forEach((s, i) => m.push({ id: 's' + i, lat: s.lat, lng: s.lng, kind: s.main ? 'main' : 'stop', label: s.label })); m.push({ id: 'city', lat: line.city.lat, lng: line.city.lng, kind: 'city', label: line.city.label }); }
-    for (const d of myCars) m.push({ id: d.id, lat: d.lat, lng: d.lng, kind: d.vehicle, color: d.color, label: String(d.free), onClick: () => setPick(d.id) });
+    for (const d of myCars) m.push({ id: d.id, lat: d.lat, lng: d.lng, kind: d.vehicle, color: d.color, label: String(d.freeNow ?? d.free), onClick: () => setPick(d.id) });
     for (const o of people) if (o.state !== 'riding') m.push({ id: o.id, lat: o.pickup.lat, lng: o.pickup.lng, kind: o.state === 'waiting' ? 'pass-green' : 'pass-yellow', label: String(o.seats), onClick: () => setPick(o.id) });
     if (man) m.push({ id: 'drop', lat: man.drop.lat, lng: man.drop.lng, kind: 'drop' });
     return m;
@@ -72,12 +72,15 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
     );
   };
   const nameOf = (id: string) => { const l = cfg.lines.find((x) => x.id === id); return l ? `${l.no}. ${l.name}` : 'yo‘nalishsiz'; };
+  /** Hozir qaysi tomonga ketyapti: yarim yo'ldan keyin ham mashinadagilar tushguncha eski tomon */
+  const heads = (d: DriverPresence) => (!d.dir ? '' : (d.dir === 'toCity') !== (d.lead != null) ? 'shaharga' : 'mahallaga');
+  const seatsText = (d: DriverPresence) => { const free = d.freeNow ?? d.free, held = Math.max(0, d.capacity - free - (d.inside ?? 0)); return [d.inside ? `Mashinada ${d.inside} kishi` : held ? 'Hali hech kim o‘tirmagan' : 'Mashina bo‘sh', held ? `${held} joy band qilingan` : '', `${free} joy bo‘sh`].filter(Boolean).join(', '); };
   const riders = (d: DriverPresence) => active.filter((o) => o.assign?.driverId === d.id);
 
   return (
     <div className="flex h-full min-h-0 flex-col lg:flex-row">
       <div className="relative min-h-0 flex-1">
-        <LiveMap marks={marks} net={net} onNet={sel === 'all' ? choose : undefined} fitKey={net.length ? 'n' + sel : null} centerOn={go} topPad={50} />
+        <LiveMap marks={marks} net={net} onNet={sel === 'all' ? choose : undefined} fitKey={net.length ? 'n' + sel : null} centerOn={go} follow={car ? { lat: car.lat, lng: car.lng } : null} followMoving topPad={50} />
         <div className="absolute left-3 right-3 top-3 z-[500] flex gap-2 overflow-x-auto pb-2">
           <button aria-expanded={open} onClick={() => { setQ(''); setOpen(!open); }} className="flex h-11 flex-none items-center gap-2 rounded-xl bg-navy pl-3 pr-2.5 text-sm font-extrabold text-white shadow-md">
             {line && <span style={{ background: lineColor(line) }} className="flex h-7 min-w-7 items-center justify-center rounded-lg px-1 tabular-nums ring-2 ring-white">{line.no}</span>}<span className="max-w-[150px] truncate">{line ? line.name : sel === 'none' ? 'Yo‘nalishsiz' : 'Yo‘nalishlar'}</span><Icon name="next" size={16} className={open ? '-rotate-90' : 'rotate-90'} />
@@ -109,7 +112,9 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
         {car && (
           <div className="rounded-2xl bg-brand-soft p-3.5">
             <div className="flex items-center gap-3"><span aria-hidden="true" className="block h-[42px] w-[72px] flex-none" dangerouslySetInnerHTML={{ __html: sideView(car.vehicle, car.color) }} /><span className="min-w-0 leading-tight"><b className="block text-lg">{car.plate}</b><span className="text-sm text-ink-2">{car.name}. {[colorName(car.vehicle, car.color), car.vehicle === 'damas' ? 'Damas' : 'yengil avto'].filter(Boolean).join(' ')}</span></span></div>
-            <p className="mt-2 text-sm font-semibold">{nameOf(lineOfCar(car))}{car.dir ? `, ${car.dir === 'toCity' ? 'shaharga' : 'mahallaga'}` : ''}. {car.free} joy bo‘sh.</p>
+            <p className="mt-2 text-sm font-semibold">{nameOf(lineOfCar(car))}{heads(car) ? `, ${heads(car)} ketyapti` : ''}.</p>
+            <p className="mt-0.5 text-[15px] font-extrabold">{seatsText(car)}</p>
+            {car.lead != null && <p className="text-[13px] text-ink-2">Yo‘lning yarmidan o‘tgan, qaytishga {car.free} joyga odam qidiryapti.</p>}
             {riders(car).map((o) => <button key={o.id} onClick={() => show1(o.id, where(o))} className="mt-1 block min-h-9 text-left text-sm font-bold text-brand-ink">{o.forName ?? o.pname}, {o.seats} kishi: {STATE[o.state].toLowerCase()}</button>)}
           </div>
         )}
@@ -137,8 +142,8 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
           {myCars.map((d) => (
             <button key={d.id} aria-pressed={pick === d.id} onClick={() => show1(d.id, d)} className="flex w-full items-center gap-3 border-b border-hair py-2 text-left">
               <span aria-hidden="true" className="block h-[28px] w-[48px] flex-none" dangerouslySetInnerHTML={{ __html: sideView(d.vehicle, d.color) }} />
-              <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-bold">{d.plate}</span><span className="block truncate text-[13px] text-ink-2">{d.name}. {sel === 'all' ? nameOf(lineOfCar(d)) : d.dir === 'toMahalla' ? 'Mahallaga' : 'Shaharga'}</span></span>
-              <b className="flex-none text-sm">{d.free} joy</b>
+              <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-bold">{d.plate}</span><span className="block truncate text-[13px] text-ink-2">{d.name}. {sel === 'all' ? nameOf(lineOfCar(d)) : `${heads(d) || 'yo‘nalishsiz'}${heads(d) ? ' ketyapti' : ''}`}</span></span>
+              <span className="flex-none text-right text-sm leading-tight"><b className="block">{d.freeNow ?? d.free} joy bo‘sh</b>{!!d.inside && <span className="text-[13px] text-ink-2">{d.inside} kishi bor</span>}</span>
             </button>
           ))}
           {!myCars.length && <p className="text-sm text-ink-2">Hozir ishda mashina yo‘q.</p>}

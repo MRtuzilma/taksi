@@ -26,7 +26,7 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
   const [q, setQ] = useState('');
   const all = useMemo<Row[]>(() => {
     const rows: Row[] = PLACES.filter((p) => p.kind !== 'city' && !inUrganch(p)).map((p) => ({ key: 'p' + p.name + p.lat, name: p.name, sub: districtAt(p)?.n ?? 'Xorazm viloyati', at: p, near: null }));
-    const short = (n: string) => norm(n).replace(/ (mfy|qfy)$/, '');
+    const short = (n: string) => norm(n).replace(/ (mfy|qfy|shfy)$/, '').replace(/\byer\b/, 'er'); // «Madaniy er» va «Madaniy yer» bitta joy
     const byName = new Map(rows.map((r) => [short(r.name) + r.sub, r]));
     for (const m of MAHALLAS) {
       const at = coordOf(m, extra);

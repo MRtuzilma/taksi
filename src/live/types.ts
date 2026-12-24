@@ -75,7 +75,11 @@ export interface DriverPresence extends LatLng {
   comfort?: boolean;
   plate: string;
   capacity: number;
+  /** Navbatdagi tomonga bo'sh joy: yo'lning yarmidan keyin bu qaytish safari uchun */
   free: number;
+  /** Mashinada hozir haqiqatda bo'sh joy va o'tirgan odamlar (admin shuni ko'radi) */
+  freeNow?: number;
+  inside?: number;
   /** Band o'rindiqlar raqami */
   taken?: number[];
   dir?: Direction;

@@ -119,6 +119,9 @@ function badge(no: number, color: string): ImageData {
   return g.getImageData(0, 0, w * 2, 68);
 }
 
+/** 16-masshtabda to'liq, uzoqlashgan sari kichrayadi */
+export const carScale = (z: number) => Math.max(0.42, Math.min(1, 0.92 * 2 ** ((z - 15.6) * 0.42)));
+
 export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#00A896', onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null }: Props) {
   const { mfyCoords, cfg } = useLive();
   const { dark, tilt } = useLook();
@@ -159,7 +162,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
       c.m.setLngLat([c.shown.lng, c.shown.lat]);
       if (f < 1) more = true; else { c.ms = 0; c.leg = null; }
     }
-    if (cut.current && carRef.current && t - cut.current.t > 180) { cut.current.t = t; drawRoute(hero()?.shown ?? carRef.current); }
+    if (cut.current && carRef.current && (!more || t - cut.current.t > 180)) { cut.current.t = t; drawRoute(hero()?.shown ?? carRef.current); }
     if (tiltRef.current) map.current?.triggerRepaint();
     if (more) glide.current = requestAnimationFrame(step);
   };
@@ -229,8 +232,9 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         });
         m.touchZoomRotate.disableRotation();
         m.on('click', (e) => clickRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }, 24 * 58700 / 2 ** m.getZoom()));
-        const far = () => box.current?.classList.toggle('ug-far', m.getZoom() < 11.5);
-        m.on('zoom', far);
+        // Mashina xarita bilan birga kichrayadi: uzoqdan qaralganda ko'chani to'sib qo'ymaydi
+        const far = () => { const z = m.getZoom(), k = carScale(z); box.current?.classList.toggle('ug-far', z < 11.5); box.current?.classList.toggle('ug-small', k < 0.62); box.current?.classList.toggle('ug-tiny', k < 0.46); box.current?.style.setProperty('--veh', String(k)); };
+        m.on('zoom', far); far();
         m.on('rotate', () => box.current?.style.setProperty('--bear', `${m.getBearing()}deg`));
         m.on('moveend', () => { setLift(false); tell(); });
         m.on('dragstart', () => { hold(); user.current = true; setLift(true); });
@@ -263,7 +267,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           m.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 11 } });
           m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': routeColor, 'line-width': 7 } });
-          m.addLayer(carLayer(() => (tiltRef.current && panelRef.current ? [...markers.current.values()].filter((c) => c.kind === 'damas' || c.kind === 'yengil').map((c) => ({ at: c.shown, deg: c.deg, v: c.kind as 'damas' | 'yengil', color: c.color })) : [])));
+          m.addLayer(carLayer(() => (tiltRef.current && panelRef.current ? [...markers.current.values()].filter((c) => c.kind === 'damas' || c.kind === 'yengil').map((c) => ({ at: c.shown, deg: c.deg, v: c.kind as 'damas' | 'yengil', color: c.color })) : []), carScale));
           m.moveLayer('walk', 'mashina3d'); // piyoda chizig'i mashina yo'li ustida ko'rinsin
           if (import.meta.env.DEV) (box.current as unknown as { map: unknown }).map = m;
           setLoaded(true);
@@ -503,10 +507,10 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     lastFit.current = Date.now();
     m.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
     const q = padRef.current;
-    const cam = m.cameraForBounds(b, { padding: { top: 60 + q.top, left: 50 + q.left, right: 86, bottom: 30 + q.bottom }, maxZoom: 16 });
+    const cam = m.cameraForBounds(b, { padding: { top: 60 + q.top, left: 78 + q.left, right: 86, bottom: 30 + q.bottom }, maxZoom: 16 });
     m.setPadding(q);
     // Ochiq qism o'rtasiga joylash: xarita to'ldirgichi (padding) markazni o'zi suradi
-    if (cam?.zoom != null) { const c = b.getCenter(); fly([c.lng, c.lat], cam.zoom, 1200, [-18, 15]); }
+    if (cam?.zoom != null) { const c = b.getCenter(); fly([c.lng, c.lat], cam.zoom, 1200, [-4, 15]); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey, loaded, !!route, fitPts?.length, base ? base.length : 0, net ? net.length : 0]);
 
