@@ -31,6 +31,9 @@ export interface Line {
   reach?: number;
   /** Xaritadagi rangi (bo'lmasa raqamiga qarab beriladi) */
   color?: string;
+  /** Saqlangan vaqti; del — o'chirilgan */
+  v?: number;
+  del?: boolean;
   /** Haydovchilar belgilagan bekatlar. Yo'nalish chizig'ini o'zgartirmaydi, sozlamada saqlanmaydi */
   extra?: ExtraStop[];
   /** Admin biriktirgan mahallalar (raqamlari): shu mahalladan odam oladi */
@@ -99,6 +102,10 @@ export interface Order {
   drop: Place;
   /** Minish joyigacha piyoda yo'l */
   walk?: Walk;
+  /** «Birga»: yo'nalishdan chiqib, uydan olib ketadi (yoki uygacha olib boradi). m — ichkariga masofa, fee — qo'shimcha haq */
+  door?: { m: number; fee: number };
+  /** Butun mashina: narx ichidagi kelish haqi */
+  come?: number;
   /** Boshqa odam uchun chaqirilgan bo'lsa — uning ismi */
   forName?: string;
   /** Yo'lovchi telefonining ochiq kaliti (raqam va qo'ng'iroqni shifrlash uchun) */
@@ -200,7 +207,7 @@ export interface Assign {
   ts: number;
 }
 
-export interface FootPath { id: string; pts: LatLng[] }
+export interface FootPath { id: string; pts: LatLng[]; v?: number; del?: boolean }
 
 export interface Config {
   lines: Line[];
@@ -211,6 +218,13 @@ export interface Config {
   tg?: string; // taksi parkining Telegram nomi (@siz)
   yengilPerKm: number;
   yengilMin: number;
+  /** Butun mashina yo'lovchi oldiga kelishi: 1 km narxi */
+  comePerKm: number;
+  /** «Birga»da uydan olib ketish: yo'nalishdan har homeStep metr ichkariga homeFee so'm */
+  homeStep: number;
+  homeFee: number;
+  /** Oxirgi o'zgartirilgan vaqti: yangisi eskisini almashtiradi */
+  v?: number;
   commissionPct: number;
   /** Admin chizgan piyodalar yo'laklari: odamlar doim shu yerdan kesib o'tadi */
   foot?: FootPath[];

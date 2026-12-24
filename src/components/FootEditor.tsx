@@ -8,7 +8,7 @@ import type { FootPath, LatLng } from '../live/types';
 import { onPath, pathLength, streetAt } from '../live/walk';
 import { LiveMap, type Mark, type NetLine } from './LiveMap';
 
-export function FootEditor({ onChange }: { onChange: (list: FootPath[], said: string) => void }) {
+export function FootEditor({ onSave, onDrop }: { onSave: (f: FootPath) => void; onDrop: (id: string) => void }) {
   const { cfg } = useLive();
   const list = cfg.foot ?? [];
   const [pts, setPts] = useState<LatLng[]>([]);
@@ -35,7 +35,7 @@ export function FootEditor({ onChange }: { onChange: (list: FootPath[], said: st
     // Uchlari yaqin ko'chaga ulanadi
     const a = await streetAt(pts[0], 25), b = await streetAt(pts[pts.length - 1], 25);
     if (!a || !b) return setErr(a || b ? 'Yo‘lakning ikkala uchi ham ko‘chaga yoki boshqa yo‘lakka tegib tursin.' : 'Yo‘lak ko‘chaga ulanmagan. Uchlarini ko‘cha ustidan boshlang.');
-    onChange([...list, { id: newId('f'), pts: [a, ...pts.slice(1, -1), b] }], 'Yo‘lak saqlandi. Yo‘lovchilar endi shu yerdan ham yuradi.');
+    onSave({ id: newId('f'), pts: [a, ...pts.slice(1, -1), b] });
     setPts([]);
   }
   const marks = useMemo<Mark[]>(() => pts.map((p, i) => ({ id: 'f' + i, ...p, kind: 'road' })), [pts]);
@@ -49,7 +49,7 @@ export function FootEditor({ onChange }: { onChange: (list: FootPath[], said: st
           <div className="flex gap-2">
             {chosen ? <>
               <button onClick={() => setSel(null)} className="h-12 flex-1 rounded-xl border-[1.5px] border-line text-[15px] font-extrabold">Yopish</button>
-              <button onClick={() => { onChange(list.filter((f) => f.id !== chosen.id), 'Yo‘lak o‘chirildi.'); setSel(null); }} className="h-12 flex-1 rounded-xl bg-red-700 text-[15px] font-extrabold text-white">Yo‘lakni o‘chirish</button>
+              <button onClick={() => { onDrop(chosen.id); setSel(null); }} className="h-12 flex-1 rounded-xl bg-red-700 text-[15px] font-extrabold text-white">Yo‘lakni o‘chirish</button>
             </> : pts.length ? <>
               <button onClick={() => { setErr(null); setPts(pts.slice(0, -1)); }} className="h-12 flex-1 rounded-xl border-[1.5px] border-line text-[15px] font-extrabold">Orqaga</button>
               <button disabled={pts.length < 2} onClick={save} className="h-12 flex-[1.6] rounded-xl bg-brand text-[15px] font-extrabold text-white disabled:bg-[#E6ECF5] disabled:text-ink-2">Yo‘lakni saqlash</button>

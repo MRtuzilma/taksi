@@ -50,5 +50,8 @@ export const DEFAULT_CONFIG: Config = {
   damasSeat: 8000, // sinov qiymati
   yengilPerKm: 2500, // sinov qiymati
   yengilMin: 10000, // sinov qiymati
+  comePerKm: 1000, // sinov qiymati
+  homeStep: 500,
+  homeFee: 2000, // sinov qiymati
   commissionPct: 5,
 };

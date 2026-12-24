@@ -1,6 +1,13 @@
-# SHAHARGA — sinov versiyasi (v0.16)
+# SHAHARGA — sinov versiyasi (v0.17)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.17 da nima yangi
+- **Yo'l topish qayta yasaldi:** `scripts/roads.mjs` tarmoqni xaritadan chorrahalari ulangan holda yig'adi (eskisida 112 ming kesishma ulanmagan edi). Mashina eng qisqa yo'ldan yuradi, katta yo'l ko'pi bilan 1,5 barobar afzal. Ko'cha o'rtasidan ham chiqadi.
+- **Yo'lovchi:** ko'cha bo'ylab eng yaqin yo'nalish tanlanadi. «Butun»: minish joyi, keyin boradigan joy belgilanadi, narx = kelishi + yo'li. «Birga»: Damasdagidek yo'lga chiqiladi yoki «Kelib, uydan olib ketsin» (`homeStep`, `homeFee`). Odatdagi bekatlar eslab qolinadi.
+- **Ovoz:** 200 m qolganda va yetganda (`src/live/voice.ts`, `src/assets/voice.json`).
+- **Haydovchi:** mashinadagilar soni doim ko'rinadi, «Yo'nalishdan chiqdim», «Manzilga yetib keldim», yakunda katta summa. Yo'lovchi ham «Yetib keldim, tushdim»ni bosa oladi.
+- **Adminlar:** har yo'nalish alohida yozuv (`lin/<id>`, `fot/<id>`), yangisi eskisini almashtiradi. Server yo'qotsa, admin sahifasi o'z nusxasidan tiklaydi.
 
 ## v0.16 da nima yangi
 - **Xarita:** odam surgan yoki kichraytirgan xarita o'zi qaytib ketmaydi. Mashina ortidan yurganda tezlikka qarab uzoqlashadi, to'xtaganda yaqinlashadi. Belgi surilganda ko'tariladi, qo'yilganda soyasi bilan tushadi. Ko'cha, kanal, maktab va mahalla nomlari ko'rinadi.
@@ -110,7 +117,7 @@
 
 ## Dasturchi uchun
 ```
-npm test              # tarqatish qoidalari testlari (72 ta)
+npm test              # tarqatish qoidalari testlari (79 ta)
 npm run build         # veb qismini yig'ish
 npm run demo          # serversiz demo sahifa (dist-demo): 3 ta telefon va admin bitta oynada
 npm run sinov-broker  # kompyuterda internetsiz sinov serveri (ws://localhost:8883)

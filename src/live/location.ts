@@ -61,13 +61,19 @@ export function useAwake(on: boolean) {
 }
 
 let sound: AudioContext | null = null;
+export function audio(): AudioContext {
+  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  sound ??= new Ctx();
+  if (sound.state === 'suspended') sound.resume();
+  return sound;
+}
+// Brauzer ovozga faqat ekranga tegilgandan keyin ruxsat beradi: birinchi tegishdayoq tayyorlab qo'yamiz
+if (typeof window !== 'undefined') addEventListener('pointerdown', () => { try { audio(); } catch { /* */ } }, { passive: true });
 /** Qisqa ovoz va tebranish — yangi buyurtma yoki "yetib keldim" xabari uchun. */
 export function alertBeep() {
   try { navigator.vibrate?.([300, 120, 300]); } catch { /* */ }
   try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = (sound ??= new Ctx());
-    if (ctx.state === 'suspended') ctx.resume();
+    const ctx = audio();
     [0, 0.25].forEach((t) => {
       const o = ctx.createOscillator();
       const g = ctx.createGain();

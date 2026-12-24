@@ -146,6 +146,18 @@ export function damasPrice(seats: number, perSeat: number): number {
 export function yengilPrice(roadMeters: number, perKm: number, min: number): number {
   return Math.ceil(Math.max(min, (roadMeters / 1000) * perKm) / 500) * 500;
 }
+/** Butun mashina yo'lovchi oldiga kelishi uchun haq (500 so'mgacha yaxlitlanadi) */
+export function comeFee(m: number, cfg: Pick<Config, 'comePerKm'>): number {
+  return Math.round(((m / 1000) * cfg.comePerKm) / 500) * 500;
+}
+/** Butun mashina narxi: kelishi + yo'l, eng kam narxdan past emas */
+export function wholePrice(tripM: number, comeM: number, cfg: Pick<Config, 'comePerKm' | 'yengilPerKm' | 'yengilMin'>): number {
+  return Math.max(cfg.yengilMin, comeFee(comeM, cfg) + yengilPrice(tripM, cfg.yengilPerKm, 0));
+}
+/** Yo'nalishdan ichkariga kirib olib ketish haqi: har homeStep metr uchun homeFee */
+export function doorFee(m: number, cfg: Pick<Config, 'homeStep' | 'homeFee'>): number {
+  return m <= 60 ? 0 : Math.ceil(m / Math.max(50, cfg.homeStep)) * cfg.homeFee;
+}
 export function commission(price: number, pct: number): number {
   return Math.round((price * pct) / 100);
 }

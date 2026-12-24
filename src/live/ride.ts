@@ -1,13 +1,15 @@
 // Safarning ikki uchi: yo'lovchi qayerda minadi, qayerda tushadi va qancha piyoda yuradi.
-import { meters } from './geo';
+import { meters, route } from './geo';
 import { boardStops, linePath } from './lines';
 import { describe } from './mahallas';
 import type { Direction, LatLng, Line, Place, VehicleType } from './types';
-import { AT_ROAD, walkToPath, walkToStops, type WalkResult } from './walk';
+import { AT_ROAD, onPath, walkToPath, walkToStops, type WalkResult } from './walk';
 
 /** Yo'lovchi chiqishi mumkin bo'lgan joy: bekat yoki yo'l bo'yidagi eng yaqin nuqta */
 export interface Option { key: string; at: Place; w: WalkResult; road?: boolean; main?: boolean }
-export interface Ends { pickup: Place; drop: Place; walk?: WalkResult; options?: Option[]; chosen?: string; liked?: boolean }
+export interface Ends { pickup: Place; drop: Place; walk?: WalkResult; options?: Option[]; chosen?: string; liked?: boolean;
+  /** Uydan olib ketish (yoki uygacha olib borish): yo'nalishdan ichkariga necha metr */
+  doorM?: number }
 
 /** Yo'lovchi ilgari o'zi tanlagan bekatlar: necha marta va oxirgi marta qachon */
 export type Habits = Record<string, { n: number; ts: number }>;
@@ -21,13 +23,13 @@ export function learn(h: Habits, k: string, ts: number): Habits {
 
 /**
  * Qaysi bekatga chiqadi: avval eng yaqin bekat. Ilgari o'zi tanlagan bekati undan ko'pi bilan 20 % (kamida 20 m) uzoq bo'lsa — o'sha.
- * Bekat yo'l bo'yidan 400 m dan ko'proq uzoqlashtirsa yoki yo'lovchi yo'lda turgan bo'lsa — turgan joyidagi yo'l bo'yi.
+ * Bekat yo'l bo'yidan 120 m dan ko'proq uzoqlashtirsa yoki yo'lovchi yo'lda turgan bo'lsa — turgan joyidagi yo'l bo'yi.
  */
 export function pickOption(list: Option[], liked: (key: string) => { n: number; ts: number } | undefined): { o: Option; liked: boolean } | null {
   if (!list.length) return null;
   const by = [...list].sort((a, b) => a.w.m - b.w.m);
   const road = by.find((o) => o.road), stop = by.find((o) => !o.road);
-  const base = !stop ? road! : !road ? stop : stop.w.m <= AT_ROAD ? stop : road.w.m <= AT_ROAD || stop.w.m > road.w.m + 400 ? road : stop;
+  const base = !stop ? road! : !road ? stop : stop.w.m <= AT_ROAD ? stop : road.w.m <= AT_ROAD || stop.w.m > road.w.m + 120 ? road : stop;
   const max = Math.max(base.w.m * 1.2, base.w.m + 20);
   const own = by.filter((o) => liked(o.key) && o.w.m <= max).sort((a, b) => liked(b.key)!.n - liked(a.key)!.n || liked(b.key)!.ts - liked(a.key)!.ts)[0];
   if (own) return { o: own, liked: true };
@@ -47,17 +49,20 @@ export async function boardOptions(l: Line, dir: Direction, p: LatLng, fixed?: P
 }
 const clean = (p: Place): Place => ({ lat: p.lat, lng: p.lng, label: p.label });
 
-export async function rideEnds(l: Line, dir: Direction, v: VehicleType, me: Place, dest: Place, habits: Habits = {}, want?: string | null): Promise<Ends> {
+export async function rideEnds(l: Line, dir: Direction, v: VehicleType, me: Place, dest: Place, habits: Habits = {}, want?: string | null, door = false): Promise<Ends> {
   // Shaharga ketayotganda ham yo'l bo'yidagi istalgan joyda tushsa bo'ladi
   const atCity = dir === 'toCity' && meters(dest, l.city) < 80;
   const dropAt = async () => (atCity ? l.city : pickOption(await boardOptions(l, 'toMahalla', dest), () => undefined)!.o.at);
-  if (v === 'yengil') return { pickup: me, drop: dir === 'toCity' ? await dropAt() : dest };
+  // Yengil avto («Birga») ham yo'nalish bo'ylab yuradi: yo'lovchi yo'lga chiqadi. door — haydovchi yo'ldan chiqib, uyidan oladi yoki uyigacha olib boradi.
+  const inside = async (p: LatLng) => { const n = onPath((await linePath(l)).points, p); return n.m < 30 ? 0 : (await route(n.at, p)).meters; };
+  if (v === 'yengil' && door && dir === 'toCity') return { pickup: me, drop: await dropAt(), doorM: await inside(me) };
   const list = await boardOptions(l, dir, me);
   const auto = pickOption(list, (k) => habits[habitKey(l.id, dir, k)])!;
   const own = want ? list.find((o) => o.key === want) : undefined;
   const o = own ?? auto.o;
-  const drop = await dropAt();
-  return { pickup: o.at, drop, walk: o.w, options: list, chosen: o.key, liked: !own && auto.liked };
+  const home = v === 'yengil' && door;
+  const drop = home ? dest : await dropAt();
+  return { ...(home ? { doorM: await inside(dest) } : {}), pickup: o.at, drop, walk: o.w, options: list, chosen: o.key, liked: !own && auto.liked };
 }
 
 /** Yo'lovchi yurayotgandagi o'lchov: har bir bekatgacha qolgan piyoda masofa */

@@ -1,4 +1,8 @@
-import { bookableCars, RETRY_AUTO, RETRY_REFUSED, WAIT_LIMIT, assignWins, canServe, etaSeconds, giveSeats, isLive, splitPlan, seatsTaken, mergeOrder, nextOfferTarget, nextTarget, seatPrice, yengilPrice, damasPrice, commission } from '../src/live/dispatch';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { findRoute, readGraph } from '../src/live/offlineRouter';
+import { nearStage } from '../src/live/voice';
+import { bookableCars, doorFee, wholePrice, RETRY_AUTO, RETRY_REFUSED, WAIT_LIMIT, assignWins, canServe, etaSeconds, giveSeats, isLive, splitPlan, seatsTaken, mergeOrder, nextOfferTarget, nextTarget, seatPrice, yengilPrice, damasPrice, commission } from '../src/live/dispatch';
 import { applyMessage } from '../src/live/LiveStore';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../src/live/config';
 import { MAHALLAS, describe, districtAt, guessMahalla, norm } from '../src/live/mahallas';
@@ -9,7 +13,7 @@ import { pickOption, turnTo, stepOf, learn, type Option, type Step } from '../sr
 import { zoomForSpeed } from '../src/live/geo';
 import { trimPath } from '../src/live/walk';
 import { seatList } from '../src/components/cars';
-import type { Assign, Booking, Plan, DriverPresence, Order, OrderView } from '../src/live/types';
+import type { LatLng, Assign, Booking, Plan, DriverPresence, Order, OrderView } from '../src/live/types';
 
 let ok = 0;
 const check = (name: string, c: boolean) => { if (!c) { console.error('XATO: ' + name); process.exit(1); } ok++; console.log('✓ ' + name); };
@@ -124,12 +128,45 @@ check('Bir yo‘ldagi yo‘nalishlar yonma-yon chiziladi', (() => { const a = Ar
   check('Admin yo‘lagi har 5 metrda bo‘linadi', ownFoot()[0].length === 12);
   setFoot(undefined);
 }
+{
+  const c = { ...DEFAULT_CONFIG, comePerKm: 1000, yengilPerKm: 2500, yengilMin: 10000, homeStep: 500, homeFee: 2000 };
+  check('Butun mashina: kelishi + yo‘li, eng kamidan past emas', wholePrice(10_000, 3000, c) === 28000 && wholePrice(1000, 1000, c) === 10000);
+  check('Uydan olib ketish: masofaga qarab', doorFee(40, c) === 0 && doorFee(400, c) === 2000 && doorFee(700, c) === 4000);
+  check('Ovoz: 200 m da bir marta, yetganda bir marta', nearStage(500, 0) === 0 && nearStage(180, 0) === 1 && nearStage(150, 1) === 1 && nearStage(40, 1) === 2 && nearStage(100, 2) === 2);
+  // Ikki admin: har biri alohida yozadi, eski yozuv yangisini bosib ketmaydi, o'chirilgani qaytmaydi
+  const E = { lin: {}, fot: {}, cfg: DEFAULT_CONFIG } as unknown as Parameters<typeof applyMessage>[0], ln = (id: string, v: number, x = {}) => ({ ...SAMPLE_LINES[0], id, v, ...x });
+  let r = applyMessage(E, ['lin', 'a'], ln('a', 5), false); r = applyMessage(r, ['lin', 'b'], ln('b', 6), false);
+  r = applyMessage(r, ['cfg'], { ...DEFAULT_CONFIG, lines: [], v: 9 }, false);
+  check('Ikkinchi admin sozlamani saqlasa, yo‘nalishlar yo‘qolmaydi', Object.keys(r.lin).length === 2);
+  r = applyMessage(r, ['lin', 'a'], ln('a', 7, { del: true }), false); r = applyMessage(r, ['lin', 'a'], ln('a', 5), true);
+  check('O‘chirilgan yo‘nalish eski nusxadan qaytmaydi', r.lin.a.del === true);
+}
 check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7, 8, 9].map((no) => lineColor({ no }))).size === 9);
 {
   const me = { lat: 41.47, lng: 60.79 }, y = (id: string, lat: number, x: Partial<DriverPresence>) => drv(id, lat, { lng: 60.79, vehicle: 'yengil', capacity: 4, free: 4, ...x });
   const l = [y('yol', 41.5, { lineId: 'l1', dir: 'toCity' }), y('teskari', 41.471, { lineId: 'l1', dir: 'toMahalla' }), y('erkin', 41.475, { lineId: undefined }), y('uzoq', 41.6, { lineId: undefined }), drv('d', 41.47, { lineId: 'l1', dir: 'toCity' })];
   check('Bron: yo‘nalishdagi va mahalladagi yo‘nalishsiz yengil avtolar', bookableCars('yengil', 'l1', 'toCity', me, l, now).map((d) => d.id).join() === 'erkin,yol');
   check('Bron: Damasda faqat shu yo‘nalishdagilar', bookableCars('damas', 'l1', 'toCity', me, l, now).map((d) => d.id).join() === 'd');
+}
+
+// YO'L TARMOG'I: rasmdagi xato qaytarilmasin (chorrahada burilmay, kvartalni aylanib o'tish)
+{
+  const f = gunzipSync(readFileSync('src/assets/map/roads.ugr')), g = readGraph(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer)!;
+  let seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const cut = (a: LatLng, b: LatLng, c: LatLng, d: LatLng) => { const x = (p: LatLng, q: LatLng, r: LatLng) => (q.lng - p.lng) * (r.lat - p.lat) - (q.lat - p.lat) * (r.lng - p.lng); return x(a, b, c) * x(a, b, d) < -1e-18 && x(c, d, a) * x(c, d, b) < -1e-18; };
+  let n = 0, loops = 0, long = 0, ms = 0;
+  for (let k = 0; k < 150; k++) {
+    const i = Math.floor(rnd() * g.n), a = { lat: g.lat[i] + 0.0003, lng: g.lng[i] + 0.0003 }, b = { lat: a.lat + (rnd() - 0.5) * 0.05, lng: a.lng + (rnd() - 0.5) * 0.06 };
+    const t = performance.now(), r = findRoute(g, a, b); ms = Math.max(ms, performance.now() - t);
+    if (!r || r.points.length < 5) continue;
+    n++;
+    const p = r.points.slice(1, -1);
+    if (p.some((_, x) => x > 1 && p.slice(0, x - 1).some((_, y) => y > 0 && cut(p[x - 1], p[x], p[y - 1], p[y])))) loops++;
+    const s = findRoute(g, a, b, true)!; if (r.meters > s.meters * 1.35 + 50) long++;
+  }
+  console.log(`  ${n} ta yo'l: ${loops} tasi o'zini kesib o'tdi, ${long} tasi eng qisqasidan ancha uzun, eng sekini ${Math.round(ms)} ms`);
+  check('Marshrut kvartalni aylanib, o‘zini kesib o‘tmaydi', n > 100 && loops === 0);
+  check('Marshrut eng qisqa yo‘ldan ko‘pi bilan 35 % uzun', long === 0);
 }
 
 console.log(`\nHammasi to‘g‘ri: ${ok} ta tekshiruv.`);

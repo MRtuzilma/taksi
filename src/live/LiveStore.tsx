@@ -17,6 +17,8 @@
 //   ROOT/sig/<buyurtmaId>/<kimga>/<kimdan>  qo'ng'iroq signali (shifrlangan, saqlanmaydi)
 //   ROOT/stp/<bekatId>              haydovchi belgilagan bekat
 //   ROOT/mst/<mahallaId>            mahallaning asosiy bekati (admin)
+//   ROOT/lin/<yo'nalishId>         yo'nalish (har biri alohida: bir admin boshqasinikini o'chirib yubormaydi)
+//   ROOT/fot/<yo'lakId>             piyodalar yo'lagi
 //   ROOT/cfg                        admin sozlamalari
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_CONFIG, TOPIC_ROOT } from './config';
@@ -27,7 +29,7 @@ import { getKeys, type Keys } from './contact';
 import { lineDistance } from './lines';
 import { planAlive } from './plans';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
-import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, LatLng, Msg, Offer, Order, OrderView, Place, Plan, Profile } from './types';
+import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, LatLng, Line, Msg, Offer, Order, OrderView, Place, Plan, Profile } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
@@ -44,10 +46,12 @@ interface Raw {
   stops: Record<string, ExtraStop>;
   mains: Record<string, Place>;
   locs: Record<string, string>;
+  lin: Record<string, Line>;
+  fot: Record<string, FootPath>;
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -63,6 +67,7 @@ export function readJson<T>(kv: Kv, k: string, d: T): T {
   try { return (JSON.parse(kv.get(k) || 'null') as T) ?? d; } catch { return d; }
 }
 
+const NET_KEY = 'ug-net'; // yo'nalishlar va narxlar nusxasi: internet kelguncha ham, server yo'qotib qo'ysa ham ishlaydi
 const PROFILE_KEY = 'urganchga-profile';
 const LAST_KEY = 'urganchga-last-'; // chiqib, qayta kirganda ism va mashina ma'lumoti saqlanib qoladi
 
@@ -73,7 +78,7 @@ export function newId(prefix: string) {
 export interface PhoneProps { connect?: Connect; kv?: Kv; fixedGps?: LatLng | null; demo?: boolean }
 
 function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, demo = false }: PhoneProps) {
-  const [raw, setRaw] = useState<Raw>(empty);
+  const [raw, setRaw] = useState<Raw>(() => { const c = readJson<Partial<Pick<Raw, 'lin' | 'fot' | 'mfy' | 'cfg'>>>(kv, NET_KEY, {}); return { ...empty, lin: c.lin ?? {}, fot: c.fot ?? {}, mfy: c.mfy ?? {}, cfg: { ...DEFAULT_CONFIG, ...c.cfg } }; });
   const [status, setStatus] = useState<Status>('ulanmoqda');
   const [profile, setProfileState] = useState<Profile | null>(() => readJson<Profile | null>(kv, PROFILE_KEY, null));
   const [now, setNow] = useState(Date.now());
@@ -85,6 +90,8 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
   const meRef = useRef(profile);
   meRef.current = profile;
 
+  const heard = useRef(new Set<string>()); // serverdan kelgan yozuvlar
+  const [ready, setReady] = useState(false); // serverdagi hamma yozuv kelib bo'ldi
   const apply = (path: string, val: unknown, retained: boolean) => {
     const parts = path.split('/');
     const next = applyMessage(rawRef.current, parts, val, retained);
@@ -98,12 +105,15 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
 
   useEffect(() => {
     let got: Set<string> | null = null; // qayta ulanganda kelgan yozuvlar
-    let sweep: ReturnType<typeof setTimeout> | undefined;
+    let sweep: ReturnType<typeof setTimeout> | undefined, calm: ReturnType<typeof setTimeout> | undefined;
     let first = true;
     const t = connect({
       onStatus: setStatus,
       onOpen: () => {
         clearTimeout(sweep);
+        // Qayta ulanganda ham tekshiriladi: server yozuvlarni yo'qotgan bo'lsa, admin sahifasi tiklaydi
+        heard.current.clear(); setReady(false);
+        clearTimeout(calm); calm = setTimeout(() => setReady(true), 3500);
         if (first) { first = false; return; }
         // Aloqa uzilgan paytda o'chirilgan yozuvlar qayta kelmaydi — ularni bu yerda ham olib tashlaymiz
         got = new Set();
@@ -119,7 +129,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
         }, 6000);
       },
       onMessage: (path, body, retained) => {
-        got?.add(path);
+        got?.add(path); heard.current.add(path);
         if (path.startsWith('sig/')) { const [, o, to, from] = path.split('/'); if (!retained && body) listeners.current.forEach((f) => f(o, to, from, body)); return; }
         let val: unknown = null;
         if (body) { try { val = JSON.parse(body); } catch { return; } }
@@ -131,10 +141,12 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
           return;
         }
         apply(path, val, retained);
+        // Serverda bizdagidan eski yozuv turibdi: admin tiklaganda yangisi yuborilsin
+        if ((kind === 'lin' || kind === 'fot') && val && ((val as Line).v ?? 0) < (rawRef.current[kind][id]?.v ?? 0)) heard.current.delete(path);
       },
     }, TOPIC_ROOT);
     tr.current = t;
-    return () => { clearTimeout(sweep); t.close(); };
+    return () => { clearTimeout(sweep); clearTimeout(calm); t.close(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -144,6 +156,17 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     tr.current?.publish(path, value == null ? '' : JSON.stringify(value), live);
   }
 
+  // Yo'nalish, yo'lak va narxlar nusxasi shu qurilmada saqlanadi
+  useEffect(() => { const t = setTimeout(() => kv.set(NET_KEY, JSON.stringify({ lin: raw.lin, fot: raw.fot, mfy: raw.mfy, cfg: { ...raw.cfg, splash: undefined } })), 500); return () => clearTimeout(t); }, [raw.lin, raw.fot, raw.mfy, raw.cfg]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** ADMIN ochilganda: serverda yo'qolgan yoki eskirgan yo'nalishlar shu nusxadan tiklanadi, eski ko'rinishdagilari yangisiga o'tkaziladi */
+  function heal() {
+    const r = rawRef.current;
+    for (const l of r.cfg.lines) if (!r.lin[l.id]) publish(`lin/${l.id}`, { ...l, v: 1 });
+    for (const f of r.cfg.foot ?? []) if (!r.fot[f.id]) publish(`fot/${f.id}`, { ...f, v: 1 });
+    for (const [k, m] of [['lin', r.lin], ['fot', r.fot], ['mfy', r.mfy]] as const) for (const [id, x] of Object.entries(m)) if (!heard.current.has(`${k}/${id}`)) publish(`${k}/${id}`, x);
+    if (r.cfg.lines.length || r.cfg.foot?.length || (r.cfg.v && !heard.current.has('cfg'))) publish('cfg', { ...r.cfg, lines: [], foot: undefined, v: r.cfg.v ?? 1 });
+  }
+
   const orders: OrderView[] = useMemo(() => Object.values(raw.orders)
     .filter((o) => now - o.ts < 6 * 3600_000)
     .map((o) => mergeOrder(o, raw.assigns[o.id], raw.offers[o.id], raw.declines[o.id] ?? {}, now))
@@ -151,15 +174,21 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
   const drivers = useMemo(() => Object.values(raw.drivers), [raw.drivers]);
 
   // Yo'nalishlarga haydovchilar belgilagan bekatlar qo'shiladi
+  // Yo'nalishlar: alohida saqlanganlari, ustiga eski ko'rinishda (sozlama ichida) turganlari
+  const net = useMemo<Config>(() => ({
+    ...raw.cfg,
+    lines: [...raw.cfg.lines.filter((l) => !raw.lin[l.id]), ...Object.values(raw.lin).filter((l) => !l.del)].sort((a, b) => a.no - b.no),
+    foot: [...(raw.cfg.foot ?? []).filter((f) => !raw.fot[f.id]), ...Object.values(raw.fot).filter((f) => !f.del)],
+  }), [raw.cfg, raw.lin, raw.fot]);
   const cfg = useMemo<Config>(() => {
     // Mahallaning asosiy bekati: biriktirilgan yoki yaqinidan o'tadigan yo'nalishlarga (yo'ldan uzoqda bo'lsa, boardStops chiqarib tashlaydi)
-    const mains = raw.cfg.lines.flatMap((l) => Object.entries(raw.mains).filter(([id, p]) => l.mfy?.includes(Number(id)) || lineDistance(l, p) < 3000).map(([id, p]): ExtraStop => ({ ...p, id: 'm' + id, lineId: l.id, by: 'admin', byName: 'Asosiy bekat', ts: 0, main: true })));
+    const mains = net.lines.flatMap((l) => Object.entries(raw.mains).filter(([id, p]) => l.mfy?.includes(Number(id)) || lineDistance(l, p) < 3000).map(([id, p]): ExtraStop => ({ ...p, id: 'm' + id, lineId: l.id, by: 'admin', byName: 'Asosiy bekat', ts: 0, main: true })));
     const by = [...Object.values(raw.stops), ...mains];
-    return by.length ? { ...raw.cfg, lines: raw.cfg.lines.map((l) => { const extra = by.filter((s) => s.lineId === l.id); return extra.length ? { ...l, extra } : l; }) } : raw.cfg;
-  }, [raw.cfg, raw.stops, raw.mains]);
+    return by.length ? { ...net, lines: net.lines.map((l) => { const extra = by.filter((s) => s.lineId === l.id); return extra.length ? { ...l, extra } : l; }) } : net;
+  }, [net, raw.stops, raw.mains]);
 
   setCustomMahallas(raw.cfg.mfyAdd);
-  setFoot(raw.cfg.foot);
+  setFoot(net.foot);
   const plans = useMemo(() => Object.values(raw.plans).filter((p) => planAlive(p, now)).sort((a, b) => a.at - b.at), [raw.plans, now]);
 
   const asks = useMemo(() => Object.values(raw.asks).filter((a) => a.at > now).sort((a, b) => a.at - b.at), [raw.asks, now]);
@@ -208,7 +237,15 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     publishDecline: (orderId: string, driverId: string, auto = false) => publish(`dec/${orderId}/${driverId}`, { ts: Date.now(), auto }),
     /** Haydovchi olgan buyurtmasidan voz kechdi: buyurtma yana qidiruvga qaytadi. */
     releaseOrder: (o: OrderView, driverId: string) => { if (rawRef.current.locs[o.id]) publish(`loc/${o.id}`, null); Object.keys(rawRef.current.tels[o.id] ?? {}).forEach((m) => publish(`tel/${o.id}/${m}`, null)); Object.keys(rawRef.current.msgs[o.id] ?? {}).forEach((m) => publish(`msg/${o.id}/${m}`, null)); publish(`dec/${o.id}/${driverId}`, { ts: Date.now() }); publish(`ofr/${o.id}`, null); publish(`asg/${o.id}`, null); },
-    publishConfig: (c: Config) => publish('cfg', { ...c, lines: c.lines.map(({ extra: _x, ...l }) => l) }),
+    /** Serverdagi yozuvlar kelib bo'ldimi: admin shundan keyin o'zgartira oladi */
+    ready: ready && status === 'ulandi',
+    heal,
+    /** Faqat berilgan qismi o'zgaradi: boshqa admin o'zgartirgani joyida qoladi */
+    patchConfig: (p: Partial<Config>) => { const { lines: _l, foot: _f, ...rest } = p; const r = rawRef.current.cfg; publish('cfg', { ...r, ...rest, v: Math.max(Date.now(), (r.v ?? 0) + 1) }); },
+    saveLine: ({ extra: _x, del: _d, ...l }: Line) => publish(`lin/${l.id}`, { ...l, v: Date.now() }),
+    dropLine: (id: string) => publish(`lin/${id}`, { id, no: 0, name: '', stops: [], city: { lat: 0, lng: 0, label: '' }, del: true, v: Date.now() } satisfies Line),
+    saveFoot: (f: FootPath) => publish(`fot/${f.id}`, { ...f, v: Date.now() }),
+    dropFoot: (id: string) => publish(`fot/${id}`, { id, pts: [], del: true, v: Date.now() } satisfies FootPath),
     /** Mahallalarning asosiy bekatlari */
     mains: raw.mains as Record<string, Place | undefined>,
     publishMain: (id: number, p: Place | null) => publish(`mst/${id}`, p && { lat: p.lat, lng: p.lng, label: p.label }),
@@ -261,7 +298,10 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
       if (val == null) delete n[Number(id)]; else n[Number(id)] = val as LatLng;
       return { ...r, mfy: n };
     }
-    case 'cfg': return { ...r, cfg: val ? { ...DEFAULT_CONFIG, ...(val as Config) } : DEFAULT_CONFIG };
+    // Yangisi eskisini almashtiradi; kechikib kelgan eski yozuv hisobga olinmaydi
+    case 'lin': return !val || ((val as Line).v ?? 0) < (r.lin[id]?.v ?? 0) ? r : { ...r, lin: put(r.lin) };
+    case 'fot': return !val || ((val as FootPath).v ?? 0) < (r.fot[id]?.v ?? 0) ? r : { ...r, fot: put(r.fot) };
+    case 'cfg': return !val || ((val as Config).v ?? 0) < (r.cfg.v ?? 0) ? r : { ...r, cfg: { ...DEFAULT_CONFIG, ...(val as Config) } };
     default: return r;
   }
 }
