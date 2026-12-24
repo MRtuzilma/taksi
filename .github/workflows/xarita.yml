@@ -1,0 +1,75 @@
+# XARITANI YANGILASH: yo'llar, ko'cha va qishloq nomlari, piyoda yo'laklari va binolar (OpenStreetMap + Microsoft).
+# Admin chizgan yo'nalish, bekat va yo'llar bu yerda emas, serverda turadi: ular o'zgarmaydi.
+# Boshlash: ilovada Admin → Boshqa → «Xaritani yangilash» (yoki Actions → Xaritani yangilash → Run workflow). 10 daqiqacha davom etadi.
+name: Xaritani yangilash
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [urganchga-apk]
+    paths: [scripts/buildings.py, scripts/footpaths.mjs, scripts/roads.mjs, scripts/xarita-sxema.yml, .github/workflows/xarita.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  xarita:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: urganchga-apk
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Yuklab olish
+        run: |
+          npm ci
+          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+          sudo apt-get install -y -q tippecanoe || (sudo apt-get install -y -q build-essential libsqlite3-dev zlib1g-dev && git clone -q --depth 1 https://github.com/felt/tippecanoe /tmp/tc && make -s -j4 -C /tmp/tc && sudo make -s -C /tmp/tc install)
+          for u in https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf https://download.openstreetmap.fr/extracts/asia/uzbekistan-latest.osm.pbf; do
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 20 -o /tmp/uz.osm.pbf "$u" && break
+          done
+          osmium extract -b 60.0,40.9,62.1,42.1 /tmp/uz.osm.pbf -o /tmp/xo.osm.pbf
+          curl -fsSL --retry 5 -o /tmp/planetiler.jar https://github.com/onthegomap/planetiler/releases/download/v0.11.2/planetiler.jar
+      - name: Xarita, yo'l tarmog'i va piyoda yo'llari
+        run: |
+          set -o pipefail
+          cp /tmp/xo.osm.pbf uzbekistan.osm.pbf
+          java -Xmx5g -jar /tmp/planetiler.jar generate-custom --schema=scripts/xarita-sxema.yml --area=uzbekistan --bounds=60,40.95,61.8,42.05 --output=/tmp/xorazm.pmtiles --force --download=false 2>&1 | tail -15
+          rm uzbekistan.osm.pbf
+          test $(stat -c %s /tmp/xorazm.pmtiles) -gt 3000000
+          cp /tmp/xorazm.pmtiles src/assets/map/xorazm.pmtiles
+          node scripts/roads.mjs
+          osmium tags-filter /tmp/xo.osm.pbf w/highway=footway,path,pedestrian,steps,track,service,cycleway,bridleway -o /tmp/foot.osm.pbf
+          osmium export /tmp/foot.osm.pbf --geometry-types=linestring -f geojsonseq -o /tmp/foot.geojsonseq
+          node scripts/footpaths.mjs /tmp/foot.geojsonseq
+      - name: Binolar
+        run: |
+          osmium tags-filter /tmp/xo.osm.pbf wr/building -o /tmp/bino.osm.pbf
+          osmium export /tmp/bino.osm.pbf --geometry-types=polygon -f geojsonseq -o /tmp/osm.geojsonseq
+          python3 scripts/buildings.py /tmp/osm.geojsonseq /tmp/bino.geojsonl
+          tippecanoe -q -Z14 -z14 -l bino -y h --no-feature-limit --no-tile-size-limit --simplification=2 -f -o /tmp/bino.pmtiles -P /tmp/bino.geojsonl
+          ls -la /tmp/bino.pmtiles; test $(stat -c %s /tmp/bino.pmtiles) -lt 20000000
+          cp /tmp/bino.pmtiles src/assets/map/bino.pmtiles
+          python3 -c "import json,datetime;d=json.load(open('/tmp/bino.json'));d['date']=datetime.date.today().isoformat();json.dump(d,open('src/assets/map/info.json','w'))"
+      - name: Tekshirish
+        run: npm test && npm run build
+      - name: Saqlash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/assets/map
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Xarita yangilandi: $(date +%F)"
+          git pull --rebase -q origin urganchga-apk
+          git push origin HEAD:urganchga-apk
+  sayt:
+    needs: xarita
+    uses: ./.github/workflows/sayt.yml
