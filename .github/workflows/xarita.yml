@@ -1,0 +1,42 @@
+# Piyodalar yo'llari va 3D binolar (OpenStreetMap). Bir marta olinadi va omborda turadi, sayt yig'ilishi internetga bog'liq bo'lmaydi.
+# Yangilash: Actions → Xarita ma'lumoti → Run workflow.
+name: Xarita ma'lumoti
+
+on:
+  push:
+    branches: [urganchga-apk]
+    paths: [scripts/buildings.mjs, scripts/footpaths.mjs, .github/workflows/xarita.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  xarita:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+          curl -fsSL --retry 12 --retry-all-errors --retry-delay 20 -o /tmp/uz.osm.pbf https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf
+          osmium extract -b 60.0,40.9,62.1,42.1 /tmp/uz.osm.pbf -o /tmp/xo.osm.pbf
+          osmium tags-filter /tmp/xo.osm.pbf w/highway=footway,path,pedestrian,steps,track,service,cycleway,bridleway -o /tmp/foot.osm.pbf
+          osmium export /tmp/foot.osm.pbf --geometry-types=linestring -f geojsonseq -o /tmp/foot.geojsonseq
+          node scripts/footpaths.mjs /tmp/foot.geojsonseq
+          osmium tags-filter /tmp/xo.osm.pbf wr/building -o /tmp/bino.osm.pbf
+          osmium export /tmp/bino.osm.pbf --geometry-types=polygon -f geojsonseq -o /tmp/bino.geojsonseq
+          node scripts/buildings.mjs /tmp/bino.geojsonseq public/bino
+          du -sh public/bino
+      - name: Saqlash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/assets/map/foot.json public/bino
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Xarita: piyoda yo'llari va binolar"
+          git pull --rebase -q origin urganchga-apk
+          git push origin HEAD:urganchga-apk

@@ -25,26 +25,6 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # Piyodalar uchun kichik yo'llar OpenStreetMap'dan olinadi. Internet xatosi bo'lsa, sayt ularsiz ham yig'iladi.
-      - name: Piyodalar yo'llari (OpenStreetMap)
-        continue-on-error: true
-        run: |
-          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
-          curl -fL --retry 3 -o /tmp/uz.osm.pbf https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf
-          osmium extract -b 60.0,40.9,62.1,42.1 /tmp/uz.osm.pbf -o /tmp/xo.osm.pbf
-          osmium tags-filter /tmp/xo.osm.pbf w/highway=footway,path,pedestrian,steps,track,service,cycleway,bridleway -o /tmp/foot.osm.pbf
-          osmium export /tmp/foot.osm.pbf --geometry-types=linestring -f geojsonseq -o /tmp/foot.geojsonseq
-          node scripts/footpaths.mjs /tmp/foot.geojsonseq
-          ls -la src/assets/map/foot.json
-
-      # Binolar (3D ko'rinish uchun). Internet xatosi bo'lsa, sayt binolarsiz yig'iladi.
-      - name: Binolar (OpenStreetMap)
-        continue-on-error: true
-        run: |
-          osmium tags-filter /tmp/xo.osm.pbf wr/building -o /tmp/bino.osm.pbf
-          osmium export /tmp/bino.osm.pbf --geometry-types=polygon -f geojsonseq -o /tmp/bino.geojsonseq
-          node scripts/buildings.mjs /tmp/bino.geojsonseq public/bino
-
       - run: npm test
       - run: npm run build
       - name: Saytni gh-pages tarmog'iga qo'yish
