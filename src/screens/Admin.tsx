@@ -9,7 +9,7 @@ import { MahallaList } from '../components/MahallaList';
 import { MAHALLAS, coordOf } from '../live/mahallas';
 import { lineColor } from '../live/lines';
 import { LineNo } from '../components/LinePicker';
-import { ConfirmButton, Icon, Wordmark } from '../components/ui';
+import { ConfirmButton, Icon, Logo, Wordmark } from '../components/ui';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../live/config';
 import { isLive, doorFee, wholePrice } from '../live/dispatch';
 import { som } from '../live/geo';
@@ -84,14 +84,14 @@ export default function Admin() {
   const blank = (all: Line[]): Line => ({ id: newId('l'), no: Math.max(0, ...all.map((l) => l.no)) + 1, name: '', stops: [], city: { lat: 41.5506, lng: 60.6317, label: '' } });
   const add = () => (live.ready ? setLine(blank(cfg.lines)) : say('Bir oz kuting: yo‘nalishlar serverdan yuklanmoqda.'));
   return (
-    <div className="flex h-full flex-col bg-[#F4F7FC] lg:flex-row">
-      <header className="flex flex-none flex-col bg-navy text-white lg:w-[210px]">
+    <div className="flex h-full flex-col bg-[#F5F7F6] lg:flex-row">
+      <header className="flex flex-none flex-col border-b border-line bg-white lg:w-[210px] lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between px-4 py-3 lg:flex-col lg:items-start lg:gap-1 lg:py-5">
-          <span className="text-lg"><Wordmark /> <span className="text-[13px] text-[#C9D6F2]">admin</span></span>
-          <span className="text-[13px] font-semibold text-[#C9D6F2]" role="status">{live.ready ? 'Serverga ulangan' : status === 'ulandi' ? 'Ma’lumot yuklanmoqda…' : 'Server ulanmagan'}</span>
+          <span className="text-lg"><Logo size={26} className="mr-2 inline-block align-[-6px]" /><Wordmark /> <span className="text-[13px] text-ink-3">admin</span></span>
+          <span className="text-[13px] font-semibold text-ink-3" role="status">{live.ready ? 'Serverga ulangan' : status === 'ulandi' ? 'Ma’lumot yuklanmoqda…' : 'Server ulanmagan'}</span>
         </div>
         <nav aria-label="Admin bo‘limlari" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col">
-          {TABS.map(([k, t, ic]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setLine(null); setMfy(false); }} className={`flex h-11 flex-none items-center gap-2.5 rounded-xl px-3 text-[15px] font-bold ${tab === k ? 'bg-white text-navy' : 'text-white hover:bg-navy-2'}`}><Icon name={ic} size={19} />{t}</button>)}
+          {TABS.map(([k, t, ic]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setLine(null); setMfy(false); }} className={`flex h-11 flex-none items-center gap-2.5 rounded-xl px-3 text-[15px] font-bold ${tab === k ? 'bg-brand-soft text-ink' : 'text-ink-2 hover:bg-gold-soft'}`}><Icon name={ic} size={19} />{t}</button>)}
         </nav>
         <Link to="/" className="mt-auto hidden px-5 py-4 text-sm font-bold underline lg:block">Chiqish</Link>
       </header>
@@ -109,11 +109,11 @@ export default function Admin() {
             <button key={l.id} onClick={() => setLine(l)} className="flex items-center gap-3 rounded-2xl border-[1.5px] border-line p-3 text-left">
               <LineNo no={l.no} color={lineColor(l)} />
               <span className="min-w-0 flex-1"><span className="block font-extrabold leading-tight">{l.name}</span><span className="block text-[13px] text-ink-2">{l.stops.length + (l.extra?.length ?? 0)} bekat, {l.mfy?.length ?? 0} mahalla. Damas {som(l.damas || cfg.damasSeat)}, yengil {som(l.yengil || cfg.yengilSeat)}. Hozir {drivers.filter((d) => isLive(d, now) && d.lineId === l.id).length} mashina</span></span>
-              <span className="flex-none text-sm font-extrabold text-brand">Tahrirlash</span>
+              <span className="flex-none text-sm font-extrabold text-brand-ink">Tahrirlash</span>
             </button>
           ))}</div>
-          {!cfg.lines.length && <p className="rounded-xl bg-[#F4F7FC] px-3 py-3 text-[15px]">Hali yo‘nalish yo‘q. Xaritada bosib, birinchi yo‘nalishni chizing.</p>}
-          <button onClick={add} className="h-12 rounded-xl bg-brand font-extrabold text-white">Yangi yo‘nalish chizish</button>
+          {!cfg.lines.length && <p className="rounded-xl bg-[#F5F7F6] px-3 py-3 text-[15px]">Hali yo‘nalish yo‘q. Xaritada bosib, birinchi yo‘nalishni chizing.</p>}
+          <button onClick={add} className="h-12 rounded-xl bg-brand font-extrabold text-ink">Yangi yo‘nalish chizish</button>
           {cfg.lines.length ? <ConfirmButton confirmText="Ha, hamma yo‘nalish o‘chirilsin" onConfirm={() => { cfg.lines.forEach((l) => live.dropLine(l.id)); done('Hamma yo‘nalish o‘chirildi. Noldan chizing.'); }} className="h-12 rounded-xl text-sm font-extrabold text-red-700">Hammasini o‘chirib, noldan tuzish</ConfirmButton>
             : <button onClick={() => { SAMPLE_LINES.forEach((l) => live.saveLine(l)); done('Namuna yo‘nalishlar yuklandi. Ular taxminiy.'); }} className="h-12 rounded-xl border-[1.5px] border-line text-sm font-extrabold">Sinash uchun 9 ta namuna yo‘nalishni yuklash</button>}
         </section>
@@ -147,7 +147,7 @@ export default function Admin() {
         </section>
 
         <div className="flex flex-wrap gap-3">
-          <button onClick={() => { const tg = (c.tg ?? '').trim().replace(/^(https?:\/\/)?(t\.me\/|telegram\.me\/)?@?/i, ''); if (tg && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(tg)) return say('Telegram nomi noto‘g‘ri. Namuna: @taksipark'); const n = { ...c, tg: tg || undefined, commissionPct: Math.min(100, c.commissionPct), splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd }; live.patchConfig({ damasSeat: n.damasSeat, yengilSeat: n.yengilSeat, yengilPerKm: n.yengilPerKm, yengilMin: n.yengilMin, comePerKm: n.comePerKm, homeStep: n.homeStep, homeFee: n.homeFee, commissionPct: n.commissionPct, tg: n.tg }); setC(n); touched.current = false; say('Sozlamalar saqlandi va barcha telefonlarga yuborildi.'); }} className="h-12 rounded-xl bg-brand px-6 font-extrabold text-white">Saqlash</button>
+          <button onClick={() => { const tg = (c.tg ?? '').trim().replace(/^(https?:\/\/)?(t\.me\/|telegram\.me\/)?@?/i, ''); if (tg && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(tg)) return say('Telegram nomi noto‘g‘ri. Namuna: @taksipark'); const n = { ...c, tg: tg || undefined, commissionPct: Math.min(100, c.commissionPct), splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd }; live.patchConfig({ damasSeat: n.damasSeat, yengilSeat: n.yengilSeat, yengilPerKm: n.yengilPerKm, yengilMin: n.yengilMin, comePerKm: n.comePerKm, homeStep: n.homeStep, homeFee: n.homeFee, commissionPct: n.commissionPct, tg: n.tg }); setC(n); touched.current = false; say('Sozlamalar saqlandi va barcha telefonlarga yuborildi.'); }} className="h-12 rounded-xl bg-brand px-6 font-extrabold text-ink">Saqlash</button>
           <button onClick={() => edit({ ...DEFAULT_CONFIG, splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd, foot: cfg.foot })} className="h-12 rounded-xl border-[1.5px] border-line px-4 font-extrabold">Standart qiymatlar</button>
         </div>
         </>}
@@ -156,12 +156,12 @@ export default function Admin() {
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
           <h2 className="text-lg font-extrabold">Kirish ekrani rasmi</h2>
           <div className="flex flex-wrap items-center gap-4">
-            <div className="flex h-[110px] w-[180px] items-center justify-center overflow-hidden rounded-xl bg-navy-2 text-xs font-bold text-[#C9D6F2]">
+            <div className="flex h-[110px] w-[180px] items-center justify-center overflow-hidden rounded-xl bg-navy-2 text-xs font-bold text-ink-3">
               {cfg.splash ? <img src={cfg.splash} alt="Joriy rasm" className="h-full w-full object-cover" /> : 'Standart rasm'}
             </div>
             <div className="flex flex-wrap gap-2">
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
-              <button onClick={() => fileRef.current?.click()} className="h-11 rounded-xl bg-brand px-4 font-extrabold text-white">Yangi rasm yuklash</button>
+              <button onClick={() => fileRef.current?.click()} className="h-11 rounded-xl bg-brand px-4 font-extrabold text-ink">Yangi rasm yuklash</button>
               <button disabled={!cfg.splash} onClick={() => { const n = { ...cfg, splash: undefined }; live.patchConfig({ splash: undefined }); setC(n); say('Standart rasmga qaytarildi.'); }} className="h-11 rounded-xl border-[1.5px] border-line px-4 font-extrabold disabled:opacity-40">Standart rasm</button>
             </div>
           </div>

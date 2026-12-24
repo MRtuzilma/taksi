@@ -46,10 +46,10 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
       .sort((a, b) => Number(norm(b.name).startsWith(nq)) - Number(norm(a.name).startsWith(nq)) || dist(a) - dist(b)).slice(0, 60);
   }, [q, all, from]);
 
-  const row = 'flex w-full items-center gap-3 border-b border-[#E6ECF5] py-3 text-left active:bg-brand-soft';
+  const row = 'flex w-full items-center gap-3 border-b border-[#E9EDEC] py-3 text-left active:bg-brand-soft';
   const item = (key: string, icon: string, name: string, sub: string, onClick: () => void, right = '') => (
     <button key={key} onClick={onClick} className={row}>
-      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon name={icon} size={20} /></span>
+      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon name={icon} size={20} /></span>
       <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[16px] font-bold">{name}</span><span className="truncate text-[13px] text-ink-3">{sub}</span></span>
       {right && <span className="flex-none text-[13px] font-semibold text-ink-3">{right}</span>}
     </button>
@@ -75,7 +75,7 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
       {q && !list.length && (
         <div className="py-8 text-center">
           <p className="text-[15px] text-ink-2">«{q}» topilmadi. Joyni xaritadan belgilang.</p>
-          <button onClick={() => onMap(null)} className="mt-3 h-12 rounded-xl bg-brand px-6 font-extrabold text-white">Xaritadan belgilash</button>
+          <button onClick={() => onMap(null)} className="mt-3 h-12 rounded-xl bg-brand px-6 font-extrabold text-ink">Xaritadan belgilash</button>
         </div>
       )}
     </Overlay>

@@ -11,23 +11,21 @@ export function Screen({ children, className = '' }: { children: ReactNode; clas
   );
 }
 
-export function LogoPin({ size = 96 }: { size?: number }) {
+/** Logotip: «S» harfi yo'l bo'lib, uydagi nuqtadan shaharga ketadi. `tile` — ilova belgisi ko'rinishida. */
+export function Logo({ size = 64, tile = false, className = '' }: { size?: number; tile?: boolean; className?: string }) {
   return (
-    <svg width={size} height={size * 1.25} viewBox="0 0 96 120" role="img" aria-label="SHAHARGA logotipi">
-      <path d="M48 4C24 4 6 22 6 45c0 30 42 70 42 70s42-40 42-70C90 22 72 4 48 4z" fill="#1E6BFF" />
-      <circle cx="48" cy="44" r="27" fill="#FFFFFF" />
-      <path d="M33 66 L44 22 L52 22 L63 66 Z" fill="#0B1F4D" />
-      <path d="M48 28v6M48 40v6M48 52v7" stroke="#F5B700" strokeWidth="3" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="Shaharga logotipi" className={`flex-none ${className}`}>
+      {tile && <rect width="100" height="100" rx="24" fill="#12CDBB" />}
+      <g transform={tile ? 'translate(16 16) scale(.68)' : undefined}>
+        <path d="M73 24H42.500a13 13 0 0 0 0 26H57.500a13 13 0 0 1 0 26H49" fill="none" stroke={tile ? '#101817' : '#12CDBB'} strokeWidth="16" strokeLinecap="round" />
+        <circle cx="27" cy="76" r="9" fill={tile ? '#FFFFFF' : '#101817'} />
+      </g>
     </svg>
   );
 }
 
 export function Wordmark({ className = '' }: { className?: string }) {
-  return (
-    <span className={`font-extrabold tracking-wide ${className}`}>
-      SHAHAR<span className="text-gold">GA</span>
-    </span>
-  );
+  return <span className={`font-extrabold tracking-[-0.03em] ${className}`}>Shaharga</span>;
 }
 
 export function DemoBadge({ children = 'DEMO' }: { children?: ReactNode }) {
@@ -42,7 +40,7 @@ export function BackButton({ to, light = false }: { to?: string; light?: boolean
     <button
       aria-label="Orqaga"
       onClick={() => (to ? nav(to) : nav(-1))}
-      className={`flex h-11 w-11 flex-none items-center justify-center rounded-[14px] ${light ? 'bg-white shadow-md' : 'bg-[#F1F5FC]'}`}
+      className={`flex h-11 w-11 flex-none items-center justify-center rounded-[14px] ${light ? 'bg-white shadow-md' : 'bg-[#F1F4F3]'}`}
     >
       <Icon name="back" />
     </button>
@@ -60,7 +58,7 @@ export function Header({ title, back }: { title: string; back?: string }) {
 
 export function PrimaryButton({ children, onClick, disabled, to }: { children: ReactNode; onClick?: () => void; disabled?: boolean; to?: string }) {
   const cls = `flex h-14 w-full items-center justify-center gap-2 rounded-xl2 text-base font-extrabold ${
-    disabled ? 'bg-[#E6ECF5] text-ink-2' : 'bg-brand text-white active:scale-[0.99]'
+    disabled ? 'bg-[#E9EDEC] text-ink-2' : 'bg-brand text-ink active:scale-[0.99]'
   }`;
   if (to && !disabled) return <Link to={to} className={cls}>{children}</Link>;
   return (
@@ -75,7 +73,7 @@ export function Chip({ active, children, onClick, className = '' }: { active: bo
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-[14px] border-2 font-bold text-ink ${active ? 'border-brand bg-brand-soft' : 'border-[#E6ECF5] bg-white'} ${className}`}
+      className={`rounded-[14px] border-2 font-bold text-ink ${active ? 'border-brand bg-brand-soft' : 'border-[#E9EDEC] bg-white'} ${className}`}
     >
       {children}
     </button>
@@ -87,7 +85,7 @@ export function Overlay({ title, onClose, children, footer }: { title: string; o
   return (
     <div role="dialog" aria-label={title} className="ovl absolute inset-0 z-[900] flex flex-col bg-white">
       <div className="flex flex-none items-center gap-3 px-4 pb-3 pt-4">
-        <button aria-label="Orqaga" onClick={onClose} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-[#F1F5FC]"><Icon name="back" /></button>
+        <button aria-label="Orqaga" onClick={onClose} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-[#F1F4F3]"><Icon name="back" /></button>
         <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold">{title}</h1>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">{children}</div>
@@ -130,7 +128,7 @@ export function Stepper({ value, min, max, onChange, label }: { value: number; m
     <span className="flex flex-none items-center gap-1" role="group" aria-label={label}>
       <button aria-label={`${label}: kamaytirish`} disabled={value <= min} onClick={() => onChange(value - 1)} className={`${b} border-[1.5px] border-line`}>−</button>
       <span className="w-8 text-center text-xl font-extrabold tabular-nums" aria-live="polite">{value}</span>
-      <button aria-label={`${label}: ko‘paytirish`} disabled={value >= max} onClick={() => onChange(value + 1)} className={`${b} bg-brand text-white`}>+</button>
+      <button aria-label={`${label}: ko‘paytirish`} disabled={value >= max} onClick={() => onChange(value + 1)} className={`${b} bg-brand text-ink`}>+</button>
     </span>
   );
 }
@@ -140,7 +138,7 @@ export function SectionLabel({ children }: { children: ReactNode }) {
 }
 
 export function Avatar({ initials, tone = 'navy', size = 48 }: { initials: string; tone?: 'navy' | 'gold' | 'soft'; size?: number }) {
-  const t = { navy: 'bg-navy text-white', gold: 'bg-gold text-navy', soft: 'bg-brand-soft text-brand' }[tone];
+  const t = { navy: 'bg-navy text-white', gold: 'bg-gold text-navy', soft: 'bg-brand-soft text-brand-ink' }[tone];
   return (
     <span style={{ width: size, height: size }} className={`flex flex-none items-center justify-center rounded-full text-base font-extrabold ${t}`}>
       {initials}

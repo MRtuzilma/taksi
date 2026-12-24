@@ -568,9 +568,9 @@ export default function Yolovchi() {
   const n = nearest(vehicle, need);
 
   return (
-    <div className="stage relative h-full w-full overflow-hidden bg-[#EAF0F7]">
+    <div className="stage relative h-full w-full overflow-hidden bg-[#EFF2F1]">
       <LiveMap panel marks={marks} net={needMahalla || editMfy || driverRoute ? undefined : net} onNet={homeMap ? (id) => setLineSel(id) : undefined}
-        walk={homeMap && walk && walk.m > 60 ? [walk.points] : walkNow && walkNow.id === walking?.id ? [walkNow.w.points] : null} car={active ? driver : null} route={active || whole ? shown?.points ?? null : null} routeColor={active ? '#15803D' : undefined} rough={!!shown && !shown.byRoad} fitKey={fitKey} topPad={mapPick ? 0 : homeMap ? (120) : 60} bottomPad={sheetH}
+        walk={homeMap && walk && walk.m > 60 ? [walk.points] : walkNow && walkNow.id === walking?.id ? [walkNow.w.points] : null} car={active ? driver : null} route={active || whole ? shown?.points ?? null : null} routeColor={active ? '#00A896' : undefined} rough={!!shown && !shown.byRoad} fitKey={fitKey} topPad={mapPick ? 0 : homeMap ? (120) : 60} bottomPad={sheetH}
         centerOn={centerOn} follow={active?.state === 'riding' && driver ? driver : null}
         onLocate={gps.pos || active ? () => { if (!active) setPickup(null); setJump(jump + 1); } : undefined}
         pinText={homeMap && n != null ? fmtMin(n) : null} pinLabel={toPick || mapPick?.side === 'drop' ? 'Shu yerga borasiz' : mapPick ? 'Shu yerdan ketasiz' : homeMap && whole ? 'Avtomobil shu yerga keladi' : null}
@@ -584,7 +584,7 @@ export default function Yolovchi() {
           <button onClick={() => (homeMap ? setSearch('pickup') : setMenu(true))} className="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-2xl bg-white px-3.5 text-left shadow-md">
             {homeMap ? <><span className="h-3.5 w-3.5 flex-none rounded-full border-[4px] border-brand" />
               <span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-semibold text-ink-3">{pickup && gps.pos && meters(pickup, gps.pos) > 50 ? `Qayerdan, sizdan ${fmtKm(meters(pickup, gps.pos))} narida` : gps.pos || pickup ? 'Qayerdan, turgan joyingiz' : 'Qayerdan'}</span><span className="block truncate text-[15px] font-extrabold">{point?.label ?? 'Joyni tanlang'}</span></span></>
-              : <><Icon name="home" size={18} className="flex-none text-brand" /><span className="truncate text-[15px] font-bold">{profile.mahalla ?? profile.name}</span></>}
+              : <><Icon name="home" size={18} className="flex-none text-brand-ink" /><span className="truncate text-[15px] font-bold">{profile.mahalla ?? profile.name}</span></>}
           </button>
         </div>
       )}
@@ -593,7 +593,7 @@ export default function Yolovchi() {
         {gps.error && !pickup && !active && !mapPick && !needMahalla && <div className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">{gps.error}</div>}
         {homeMap && (
           <div className="flex gap-2">
-            <button onClick={() => setPlansOpen(true)} className="pointer-events-auto flex h-11 flex-none items-center gap-2 rounded-full bg-navy px-4 text-sm font-extrabold text-white shadow-md"><Icon name="clock" size={18} />Band qilish{live.plans.length ? <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-gold px-1.5 text-[13px] text-navy">{live.plans.filter((p) => planSeats(p, live.bookings(p.id)).free > 0 || booked.includes(p)).length}</span> : null}</button>
+            <button onClick={() => setPlansOpen(true)} className="pointer-events-auto flex h-11 flex-none items-center gap-2 rounded-full bg-white px-4 text-sm font-extrabold shadow-md"><Icon name="clock" size={18} />Band qilish{live.plans.length ? <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-gold px-1.5 text-[13px] text-navy">{live.plans.filter((p) => planSeats(p, live.bookings(p.id)).free > 0 || booked.includes(p)).length}</span> : null}</button>
             <button onClick={() => setWhoSheet(true)} className={`pointer-events-auto flex h-11 min-w-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold shadow-md ${who.trim() ? 'bg-gold text-navy' : 'bg-white'}`}><Icon name="user" size={18} className="flex-none" /><span className="truncate">{who.trim() ? `${who.trim()} uchun` : 'O‘zim uchun'}</span></button>
           </div>
         )}
@@ -609,16 +609,16 @@ export default function Yolovchi() {
               <span className="block text-[15px] font-bold text-ink-2">{mapPick.side === 'pickup' ? 'Qayerdan ketasiz?' : 'Qayerga borasiz?'} Xaritani suring</span>
               <span className="block truncate text-xl font-extrabold">{mapPick.name ?? (center?.label ?? '…')}</span>
             </span>
-            {toPick && <div className="flex items-center gap-3 rounded-2xl bg-[#EDF2FA] px-3.5 py-2.5">
+            {toPick && <div className="flex items-center gap-3 rounded-2xl bg-[#F1F4F3] px-3.5 py-2.5">
               <span className="min-w-0 flex-1 leading-tight"><b className="block text-[26px] leading-none">{price != null ? som(price) : '…'}</b><span className="mt-1.5 block text-[13px] font-semibold text-ink-2">{preview ? `${fmtKm(preview.meters)}, ${fmtMin(preview.seconds)}${least ? '. Eng kam narx' : come ? `. Shundan kelishi ${som(come)}` : ''}` : tooClose || !center ? 'Xaritani boradigan joyingizga suring' : 'Hisoblanmoqda…'}</span></span>
               <button onClick={() => { setMapPick(null); setSearch('drop'); }} className="flex h-12 flex-none items-center gap-2 rounded-xl border-[1.5px] border-line px-3 text-sm font-extrabold"><Icon name="search" size={18} />Ro‘yxat</button>
             </div>}
             {toPick ? <div className="flex gap-2">
               <button onClick={() => setMapPick(null)} className="h-14 flex-1 rounded-xl2 border-[1.5px] border-line font-extrabold">Orqaga</button>
-              <button disabled={price == null || tooClose || status !== 'ulandi'} onClick={callCar} className="h-14 flex-[2] rounded-xl2 bg-brand text-lg font-extrabold text-white disabled:bg-[#E6ECF5] disabled:text-ink-2">{status !== 'ulandi' ? 'Internet kutilmoqda…' : 'Taksi chaqirish'}</button>
+              <button disabled={price == null || tooClose || status !== 'ulandi'} onClick={callCar} className="h-14 flex-[2] rounded-xl2 bg-brand text-lg font-extrabold text-ink disabled:bg-[#E9EDEC] disabled:text-ink-2">{status !== 'ulandi' ? 'Internet kutilmoqda…' : 'Taksi chaqirish'}</button>
             </div> : <div className="flex gap-2">
               <button onClick={() => setMapPick(null)} className="h-14 flex-1 rounded-xl2 border-[1.5px] border-line font-extrabold">Bekor</button>
-              <button disabled={!center} onClick={() => { if (center) pick(mapPick.side, { ...center, label: mapPick.name ?? center.label }); setMapPick(null); }} className="h-14 flex-[2] rounded-xl2 bg-brand text-base font-extrabold text-white disabled:opacity-50">Shu joyni tanlash</button>
+              <button disabled={!center} onClick={() => { if (center) pick(mapPick.side, { ...center, label: mapPick.name ?? center.label }); setMapPick(null); }} className="h-14 flex-[2] rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:opacity-50">Shu joyni tanlash</button>
             </div>}
           </div>
         ) : (needMahalla || editMfy) && !active ? (
@@ -633,7 +633,7 @@ export default function Yolovchi() {
         ) : active ? (
           <>
             {actives.length > 1 && (
-              <div className="mb-3 grid grid-cols-2 gap-1 rounded-[14px] bg-[#EDF2FA] p-1">
+              <div className="mb-3 grid grid-cols-2 gap-1 rounded-[14px] bg-[#F1F4F3] p-1">
                 {actives.map((a, i) => <button key={a.id} aria-pressed={a.id === active.id} onClick={() => setFocus(a.id)} className={`h-11 rounded-[11px] text-sm font-extrabold ${a.id === active.id ? 'bg-white shadow-sm' : 'text-ink-2'}`}>{i + 1}-mashina, {a.seats} kishi{unread(a.id) && a.id !== active.id ? ' •' : ''}</button>)}
               </div>
             )}
@@ -647,7 +647,7 @@ export default function Yolovchi() {
         ) : (
           <div className="flex flex-col gap-2.5">
             {expired && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Uzoq vaqt haydovchi topilmadi, buyurtma yopildi. Qayta chaqirib ko‘ring yoki boshqa mashina turini tanlang.</p>}
-            <div className="flex items-center rounded-2xl bg-[#EDF2FA]">
+            <div className="flex items-center rounded-2xl bg-[#F1F4F3]">
               <button onClick={() => (whole ? chooseTo() : setSearch('drop'))} className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 rounded-2xl px-3.5 text-left">
                 <span className="h-3.5 w-3.5 flex-none rounded-[4px] bg-navy" />
                 {whole && !drop ? <b className="flex-1 text-lg">Qayerga borasiz?</b>
@@ -662,7 +662,7 @@ export default function Yolovchi() {
                 return (
                   <button key={t} role="radio" aria-checked={on} onClick={() => { if (on) return; setVehicle(v); setPicked([]); setSeatsN(w ? CAPACITY.yengil : whole ? 1 : Math.min(seats, v === 'yengil' ? 3 : CAPACITY.damas)); }}
                     className={`flex flex-col items-start gap-0.5 rounded-2xl border-2 px-2.5 pb-2 pt-1.5 text-left leading-tight ${on ? 'border-brand bg-brand-soft' : 'border-line'}`}>
-                    <span className="flex w-full items-center justify-between gap-1"><Side v={v} w={50} c={w ? 'sariq' : undefined} /><span className={`whitespace-nowrap text-[13px] font-extrabold ${e != null ? 'text-green-700' : 'text-ink-3'}`}>{e != null ? fmtMin(e).replace('daqiqa', 'daq') : 'yo‘q'}</span></span>
+                    <span className="flex w-full items-center justify-between gap-1"><Side v={v} w={50} c={w ? 'feruza' : 'oq'} /><span className={`whitespace-nowrap text-[13px] font-extrabold ${e != null ? 'text-brand-ink' : 'text-ink-3'}`}>{e != null ? fmtMin(e).replace('daqiqa', 'daq') : 'yo‘q'}</span></span>
                     <span className="mt-0.5 block text-[14px] font-extrabold">{t}</span>
                     <span className="block whitespace-nowrap text-[13px] font-semibold text-ink-2">{cost || '—'}</span>
                   </button>
@@ -674,27 +674,27 @@ export default function Yolovchi() {
                 <button onClick={() => setLineSheet(true)} className="flex min-h-[50px] w-full min-w-0 items-center gap-2.5 px-2.5 text-left">
                   <LineNo no={line.no} color={lineColor(line)} />
                   <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-extrabold">{line.name}</span>{variants.length > 1 && <span className="block truncate text-[13px] text-ink-2">Yana {variants.length - 1} ta yo‘nalish bor</span>}</span>
-                  <span className="flex flex-none items-center gap-1 text-sm font-extrabold text-brand"><span className="[@media(max-height:699px)]:hidden">Yo‘nalishlar</span><Icon name="next" size={16} className="rotate-90" /></span>
+                  <span className="flex flex-none items-center gap-1 text-sm font-extrabold text-brand-ink"><span className="[@media(max-height:699px)]:hidden">Yo‘nalishlar</span><Icon name="next" size={16} className="rotate-90" /></span>
                 </button>
                 {!(byDoor && dir === 'toCity') && (
                   <button disabled={!ends} onClick={() => setStopSheet(true)} className="flex min-h-[50px] w-full min-w-0 items-center gap-2.5 border-t border-line px-2.5 text-left [@media(max-height:699px)]:border-l [@media(max-height:699px)]:border-t-0">
-                    <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand [@media(max-height:699px)]:hidden"><Icon name="pin" size={20} /></span>
+                    <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink [@media(max-height:699px)]:hidden"><Icon name="pin" size={20} /></span>
                     <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-extrabold">{!ends || !walk ? 'Bekat aniqlanmoqda…' : ends.chosen === ROAD ? (walk.m <= AT_ROAD ? 'Yo‘l bo‘yidasiz, shu yerda kuting' : 'Eng yaqin yo‘l bo‘yi') : ends.pickup.label}</span>
                       {walk && <span className="block truncate text-[13px] text-ink-2">{walk.m <= 30 ? 'Shu yerda' : `${fmtKm(walk.m)}, ${Math.max(1, Math.round(walk.sec / 60))} daqiqa piyoda`}{ends?.liked ? ', odatdagi bekatingiz' : ''}</span>}</span>
-                    <span className="flex-none text-sm font-extrabold text-brand [@media(max-height:699px)]:hidden">Bekatlar</span>
+                    <span className="flex-none text-sm font-extrabold text-brand-ink [@media(max-height:699px)]:hidden">Bekatlar</span>
                   </button>
                 )}
               </div>
             )}
             {!whole && line && n == null && (() => {
               const o = variants.map((l) => ({ l, d: carsFor({ vehicle, lineId: l.id, dir, pickup: point ?? undefined }, drivers, now, 1)[0] })).find((x) => x.d && x.l.id !== line.id);
-              return o && <button onClick={() => setLineSel(o.l.id)} className="flex min-h-[48px] items-center gap-2.5 rounded-2xl bg-gold-soft px-2.5 py-1.5 text-left"><LineNo no={o.l.no} color={lineColor(o.l)} /><span className="min-w-0 flex-1 text-sm font-bold leading-tight text-gold-ink">{o.l.no}-yo‘nalishda mashina bor{feet[o.l.id] ? `, yo‘liga ${fmtKm(feet[o.l.id])}` : ''}</span><span className="flex-none text-sm font-extrabold text-brand">Tanlash</span></button>;
+              return o && <button onClick={() => setLineSel(o.l.id)} className="flex min-h-[48px] items-center gap-2.5 rounded-2xl bg-gold-soft px-2.5 py-1.5 text-left"><LineNo no={o.l.no} color={lineColor(o.l)} /><span className="min-w-0 flex-1 text-sm font-bold leading-tight text-gold-ink">{o.l.no}-yo‘nalishda mashina bor{feet[o.l.id] ? `, yo‘liga ${fmtKm(feet[o.l.id])}` : ''}</span><span className="flex-none text-sm font-extrabold text-brand-ink">Tanlash</span></button>;
             })()}
             {!whole && !damas && line && (
               <button role="switch" aria-checked={door} onClick={() => { setDoor(!door); setStopSel(null); }} className={`flex min-h-[52px] items-center gap-3 rounded-2xl border-2 px-3 text-left ${door ? 'border-brand bg-brand-soft' : 'border-line'}`}>
-                <Icon name="home" className="flex-none text-brand" />
+                <Icon name="home" className="flex-none text-brand-ink" />
                 <span className="min-w-0 flex-1 leading-tight"><span className="block text-[15px] font-extrabold">{dir === 'toCity' ? 'Kelib, uydan olib ketsin' : 'Uyimgacha olib borsin'}</span><span className="block text-[13px] text-ink-2">{door ? (byDoor ? (byDoor.fee ? `+${som(byDoor.fee)}, yo‘ldan ${fmtKm(byDoor.m)} ichkarida` : 'Yo‘l bo‘yidasiz, qo‘shimcha haq yo‘q') : 'Hisoblanmoqda…') : `Har ${fmtKm(cfg.homeStep)} uchun +${som(cfg.homeFee)}`}</span></span>
-                <span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${door ? 'justify-end bg-brand' : 'justify-start bg-[#B4C0D6]'}`}><span className="h-6 w-6 rounded-full bg-white shadow" /></span>
+                <span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${door ? 'justify-end bg-brand' : 'justify-start bg-[#BCC7C4]'}`}><span className="h-6 w-6 rounded-full bg-white shadow" /></span>
               </button>
             )}
             {!whole && !line && ready > 0 && cfg.lines.length > 0 && <div className="flex items-center gap-3 rounded-2xl bg-gold-soft px-3 py-2"><p className="min-w-0 flex-1 text-sm font-semibold text-gold-ink">1 km atrofda yo‘nalish yo‘q. Eng yaqinini tanlang yoki «Butun»ni chaqiring.</p><button onClick={() => setLineSheet(true)} className="h-11 flex-none rounded-xl bg-navy px-3 text-sm font-extrabold text-white">Yo‘nalishlar</button></div>}
@@ -702,10 +702,10 @@ export default function Yolovchi() {
             <div className="flex items-center gap-2.5">
               <button onClick={() => setSeatSheet(true)} aria-label={`${seats} kishi, ${mySeats.join(', ')}-joy. O‘rinlarni tanlash`} className="flex h-14 flex-none items-center gap-2 rounded-xl2 border-2 border-brand px-2.5 text-left">
                 <MiniSeats v={vehicle} cap={carCap} mine={mySeats} taken={car?.taken ?? []} />
-                <span className="leading-tight"><span className="block text-[15px] font-extrabold">{whole ? '4 joy' : `${seats} kishi`}</span><span className="block text-[13px] font-bold text-brand">{whole ? 'Hammasi' : 'Joylar'}</span></span>
+                <span className="leading-tight"><span className="block text-[15px] font-extrabold">{whole ? '4 joy' : `${seats} kishi`}</span><span className="block text-[13px] font-bold text-brand-ink">{whole ? 'Hammasi' : 'Joylar'}</span></span>
               </button>
               <button onClick={() => (!point ? setSearch('pickup') : whole && !drop ? chooseTo() : callCar())} disabled={!!point && !(whole && !drop) && (price == null || !effPickup || !effDrop || status !== 'ulandi' || tooClose)}
-                className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center rounded-xl2 bg-brand px-2 leading-tight text-white disabled:bg-[#E6ECF5] disabled:text-ink-2">
+                className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center rounded-xl2 bg-brand px-2 leading-tight text-ink disabled:bg-[#E9EDEC] disabled:text-ink-2">
                 {!point ? <b className="text-base">Qayerdan ketasiz?</b> : whole && !drop ? <b className="text-lg">Qayerga borasiz?</b>
                   : !whole && !line ? <b className="text-sm">Yo‘nalish yo‘q</b>
                   : status !== 'ulandi' ? <b className="text-sm">Internet kutilmoqda…</b>
@@ -740,9 +740,9 @@ export default function Yolovchi() {
       <CallScreen c={contacts} />
       {plansOpen && <PassengerPlans habits={habits} onLearn={learnStop} me={profile} point={point} gps={gps.pos} inCity={inCity} village={village} line={line} vehicle={vehicle} onClose={() => setPlansOpen(false)} />}
       {whoSheet && (
-        <Overlay title="Kim ketadi?" onClose={() => setWhoSheet(false)} footer={<button onClick={() => { setWhoSheet(false); if (who.trim()) flash('Xaritani suring va belgini o‘sha odam turgan joyga qo‘ying.'); }} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-white">Tayyor</button>}>
+        <Overlay title="Kim ketadi?" onClose={() => setWhoSheet(false)} footer={<button onClick={() => { setWhoSheet(false); if (who.trim()) flash('Xaritani suring va belgini o‘sha odam turgan joyga qo‘ying.'); }} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink">Tayyor</button>}>
           <div className="flex flex-col gap-3">
-            <button aria-pressed={!who} onClick={() => { setWho(''); setPickup(null); setJump(jump + 1); setWhoSheet(false); }} className={`flex h-14 items-center gap-3 rounded-2xl border-2 px-4 text-left text-base font-extrabold ${who ? 'border-line' : 'border-brand bg-brand-soft'}`}><Icon name="user" className="text-brand" />O‘zim</button>
+            <button aria-pressed={!who} onClick={() => { setWho(''); setPickup(null); setJump(jump + 1); setWhoSheet(false); }} className={`flex h-14 items-center gap-3 rounded-2xl border-2 px-4 text-left text-base font-extrabold ${who ? 'border-line' : 'border-brand bg-brand-soft'}`}><Icon name="user" className="text-brand-ink" />O‘zim</button>
             <label className="flex flex-col gap-1.5"><span className="text-[15px] font-bold">Boshqa odam</span>
               <input value={who} maxLength={40} onChange={(e) => setWho(e.target.value)} placeholder="Ismi, masalan: Karim aka" className="h-14 rounded-2xl border-2 border-line px-4 text-base font-semibold outline-none focus:border-brand" /></label>
             <label className="flex flex-col gap-1.5"><span className="text-[15px] font-bold">Uning telefoni (ixtiyoriy)</span>
@@ -757,7 +757,7 @@ export default function Yolovchi() {
           <div role="alertdialog" aria-label="Siz boshqa joydasiz" onClick={(e) => e.stopPropagation()} className="flex w-full max-w-[480px] flex-col gap-3 rounded-t-[26px] bg-white p-5 sm:rounded-[26px]">
             <h2 className="text-xl font-extrabold">Siz hozir u yerda emassiz</h2>
             <p className="text-[15px] text-ink-2">Belgi sizdan {fmtKm(meters(pickup, gps.pos))} narida turibdi. Mashina borganda sizni topa olmaydi. {inCity ? 'Shahardan mahallaga ketish uchun shaharga borganingizda chaqiring.' : 'Mashinani o‘sha yerga borganingizda chaqiring.'}</p>
-            <button onClick={() => { setPickup(null); setDrop(null); setLineSel(null); setJump(jump + 1); setWarn(false); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">Turgan joyimdan ketaman</button>
+            <button onClick={() => { setPickup(null); setDrop(null); setLineSel(null); setJump(jump + 1); setWarn(false); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink">Turgan joyimdan ketaman</button>
             <button onClick={() => { setWarn(false); setPlansOpen(true); }} className="h-12 rounded-xl2 border-[1.5px] border-line text-[15px] font-extrabold">Keyinga band qilish</button>
             <button onClick={() => { setWarn(false); setWhoSheet(true); }} className="h-12 rounded-xl2 border-[1.5px] border-line text-[15px] font-extrabold">Boshqa odam ketadi</button>
           </div>
@@ -767,13 +767,13 @@ export default function Yolovchi() {
         <Overlay title="Qayerda o‘tirasiz?" onClose={() => setSeatSheet(false)} footer={(
           <div className="flex items-center gap-3">
             <Stepper label="Necha kishi" value={seats} min={1} max={CAPACITY[vehicle]} onChange={setSeats} />
-            <button onClick={() => setSeatSheet(false)} className="h-14 min-w-0 flex-1 rounded-xl2 bg-brand px-2 text-base font-extrabold text-white">Tayyor{!whole && line ? `, ${som(damasPrice(seats, one))}` : ''}</button>
+            <button onClick={() => setSeatSheet(false)} className="h-14 min-w-0 flex-1 rounded-xl2 bg-brand px-2 text-base font-extrabold text-ink">Tayyor{!whole && line ? `, ${som(damasPrice(seats, one))}` : ''}</button>
           </div>
         )}>
           <p className="mb-3 text-center text-[15px] text-ink-2">{car ? `Eng yaqin mashina: ${car.plate}. Bo‘sh joylarni bosing.` : fits(vehicle, 1).length ? `${seats} kishi sig‘adigan mashina hozir yo‘q. Joylarni oldindan belgilab qo‘ying.` : 'Hozir mashina yo‘q. Joylarni oldindan belgilab qo‘ying.'}</p>
           <SeatLegend mine="Sizniki" />
           <div className="mt-3"><SeatMap vehicle={vehicle} color={car?.color} capacity={carCap} taken={car?.taken ?? []} mine={mySeats} onTap={tapSeat} /></div>
-          {!damas && <p className={`mt-3 rounded-xl px-3 py-2.5 text-center text-sm font-semibold ${whole ? 'bg-green-50 text-green-800' : 'bg-gold-soft text-gold-ink'}`}>{whole ? 'Hamma joy sizniki: xohlagan manzilingizga ketasiz.' : 'Hamma joyni olsangiz, xohlagan manzilingizga ketasiz. Aks holda mashina shahar bekatigacha boradi.'}</p>}
+          {!damas && <p className={`mt-3 rounded-xl px-3 py-2.5 text-center text-sm font-semibold ${whole ? 'bg-brand-soft text-brand-ink' : 'bg-gold-soft text-gold-ink'}`}>{whole ? 'Hamma joy sizniki: xohlagan manzilingizga ketasiz.' : 'Hamma joyni olsangiz, xohlagan manzilingizga ketasiz. Aks holda mashina shahar bekatigacha boradi.'}</p>}
         </Overlay>
       )}
       {chat && active && <Chat orderId={active.id} me={profile.id} role="passenger" title={active.assign?.driverName ?? 'Haydovchi'} onClose={() => setChat(false)} />}
@@ -782,22 +782,22 @@ export default function Yolovchi() {
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3 rounded-2xl bg-bg p-4">
               <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold text-ink-3">Mening mahallam</span><span className="block truncate text-base font-extrabold">{profile.mahalla ?? 'Tanlanmagan'}</span><span className="text-[13px] text-ink-2">{districtName(profile.districtId)}</span></span>
-              <button disabled={!!active} onClick={() => { setMenu(false); setEditMfy(true); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand disabled:opacity-40">O‘zgartirish</button>
+              <button disabled={!!active} onClick={() => { setMenu(false); setEditMfy(true); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand-ink disabled:opacity-40">O‘zgartirish</button>
             </div>
             <div className="rounded-2xl bg-bg p-4">
               <span className="block text-[13px] font-bold text-ink-3">Uy manzilim</span>
               <span className="block text-base font-extrabold">{home ? home.label.replace(/^Uy: /, '') : 'Kiritilmagan'}</span>
               <div className="mt-3 flex flex-wrap gap-2">
-                {gps.pos && <button onClick={() => { saveHome(gps.pos!); flash('Uy manzili saqlandi.'); setMenu(false); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand">Hozir turgan joyim — uyim</button>}
-                {pickup && <button onClick={() => { saveHome(pickup); flash('Uy manzili saqlandi.'); setMenu(false); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand">Tanlangan minish joyi — uyim</button>}
+                {gps.pos && <button onClick={() => { saveHome(gps.pos!); flash('Uy manzili saqlandi.'); setMenu(false); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand-ink">Hozir turgan joyim — uyim</button>}
+                {pickup && <button onClick={() => { saveHome(pickup); flash('Uy manzili saqlandi.'); setMenu(false); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand-ink">Tanlangan minish joyi — uyim</button>}
                 {home && <button onClick={() => { setHome(null); kv.set(HOME, null); }} className="h-11 rounded-xl px-3 text-sm font-bold text-red-700">O‘chirish</button>}
               </div>
             </div>
-            <button disabled={!!active} onClick={() => nav('/kirish/passenger')} className="flex items-center gap-3 rounded-2xl bg-bg p-4 text-left disabled:opacity-60"><span className="min-w-0 flex-1"><span className="block text-[13px] font-bold text-ink-3">Telefon raqamim</span><span className="block text-base font-extrabold">{profile.phone ? showPhone(profile.phone) : 'Kiritilmagan'}</span></span><span className="flex-none text-sm font-extrabold text-brand">O‘zgartirish</span></button>
+            <button disabled={!!active} onClick={() => nav('/kirish/passenger')} className="flex items-center gap-3 rounded-2xl bg-bg p-4 text-left disabled:opacity-60"><span className="min-w-0 flex-1"><span className="block text-[13px] font-bold text-ink-3">Telefon raqamim</span><span className="block text-base font-extrabold">{profile.phone ? showPhone(profile.phone) : 'Kiritilmagan'}</span></span><span className="flex-none text-sm font-extrabold text-brand-ink">O‘zgartirish</span></button>
             <h2 className="mt-2 text-lg font-extrabold">Safarlarim</h2>
             {!history.length && <p className="text-[15px] text-ink-3">Hali safar qilmagansiz. Tugagan safarlar shu yerda turadi.</p>}
             {history.map((h) => (
-              <div key={h.id} className="border-b border-[#E6ECF5] pb-3">
+              <div key={h.id} className="border-b border-[#E9EDEC] pb-3">
                 <div className="flex justify-between gap-3 text-[15px] font-extrabold"><span>{day(h.ts)}</span><span>{som(h.price)}</span></div>
                 <div className="text-sm text-ink-2">{h.from} → {h.to}</div>
                 <div className="text-[13px] text-ink-3">{h.vehicle === 'damas' ? 'Damas' : 'Yengil avto'}{h.driver ? `, ${h.driver}` : ''}</div>
@@ -823,8 +823,8 @@ const Side = ({ v, w, c }: { v: VehicleType; w: number; c?: string }) => <span c
 function MiniSeats({ v, cap, mine, taken }: { v: VehicleType; cap: number; mine: number[]; taken: number[] }) {
   const rows = v === 'damas' ? [[0, 1], [2, 3, 4], [5, 6]] : [[0, 1], [2, 3, 4]];
   return (
-    <span aria-hidden="true" className="flex h-11 w-8 flex-col items-center justify-center gap-[3px] rounded-lg bg-[#EDF2FA]">
-      {rows.map((r, i) => <span key={i} className="flex gap-[2px]">{r.map((n) => <span key={n} className={`h-[7px] w-[7px] rounded-[2px] ${n === 0 ? 'bg-navy' : mine.includes(n) ? 'bg-brand' : taken.includes(n) || n > cap ? 'bg-[#B4C0D6]' : 'border border-brand bg-white'}`} />)}</span>)}
+    <span aria-hidden="true" className="flex h-11 w-8 flex-col items-center justify-center gap-[3px] rounded-lg bg-[#F1F4F3]">
+      {rows.map((r, i) => <span key={i} className="flex gap-[2px]">{r.map((n) => <span key={n} className={`h-[7px] w-[7px] rounded-[2px] ${n === 0 ? 'bg-navy' : mine.includes(n) ? 'bg-brand' : taken.includes(n) || n > cap ? 'bg-[#BCC7C4]' : 'border border-brand bg-white'}`} />)}</span>)}
     </span>
   );
 }
@@ -849,11 +849,11 @@ function Active({ o, line, split, onSplit, walkNow, onStop, now, eta, lead, rati
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <div className="flex items-baseline justify-between gap-3"><h2 className={`text-[22px] font-extrabold leading-tight ${o.state === 'arrived' ? 'text-green-700' : ''}`} role="status">{t}</h2>
+        <div className="flex items-baseline justify-between gap-3"><h2 className={`text-[22px] font-extrabold leading-tight ${o.state === 'arrived' ? 'text-brand-ink' : ''}`} role="status">{t}</h2>
           {o.state === 'waiting' && <span className="text-base font-bold tabular-nums text-ink-3">{Math.floor(wait / 60)}:{String(wait % 60).padStart(2, '0')}</span>}</div>
         <p className="mt-1 text-[15px] text-ink-2">{stale ? 'Haydovchi bilan aloqa vaqtincha uzildi. U ulanishi bilan xaritada ko‘rinadi.' : split ? 'Hammangiz sig‘adigan mashina kutilmoqda.' : d}</p>
       </div>
-      <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className={`h-1.5 rounded-full ${i < step ? 'bg-brand' : i === step ? 'animate-pulse bg-brand' : 'bg-[#E6ECF5]'}`} />)}</div>
+      <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className={`h-1.5 rounded-full ${i < step ? 'bg-brand' : i === step ? 'animate-pulse bg-brand' : 'bg-[#E9EDEC]'}`} />)}</div>
       {o.assign ? (
         <div className="flex items-center gap-3 rounded-2xl bg-bg p-3">
           <span className="flex-none" aria-hidden="true"><Side v={o.assign.vehicle} c={o.assign.color} w={62} /></span>
@@ -864,7 +864,7 @@ function Active({ o, line, split, onSplit, walkNow, onStop, now, eta, lead, rati
       ) : (
         <p className="text-sm font-semibold text-ink-2">{line ? `${lineTitle(line)}. ` : ''}{o.pickup.label} → {o.drop.label}</p>
       )}
-      {left && (o.state === 'waiting' || o.state === 'taken' || (o.state === 'arrived' && walkNow && walkNow.m > 40)) && <button disabled={o.state === 'arrived'} onClick={onStop} className="flex min-h-12 items-center gap-2 rounded-xl bg-brand-soft px-3 py-2 text-left text-[15px] font-bold text-brand"><Icon name="pin" size={18} className="flex-none" /><span className="min-w-0 flex-1 leading-snug">{left.m <= 40 ? `Shu yerda kuting: ${o.pickup.label}` : `${o.pickup.label}ga chiqing: ${fmtKm(left.m)}, ${Math.max(1, Math.round(left.sec / 60))} daqiqa piyoda`}</span>{o.state !== 'arrived' && <span className="flex-none text-sm font-extrabold">O‘zgartirish</span>}</button>}
+      {left && (o.state === 'waiting' || o.state === 'taken' || (o.state === 'arrived' && walkNow && walkNow.m > 40)) && <button disabled={o.state === 'arrived'} onClick={onStop} className="flex min-h-12 items-center gap-2 rounded-xl bg-brand-soft px-3 py-2 text-left text-[15px] font-bold text-brand-ink"><Icon name="pin" size={18} className="flex-none" /><span className="min-w-0 flex-1 leading-snug">{left.m <= 40 ? `Shu yerda kuting: ${o.pickup.label}` : `${o.pickup.label}ga chiqing: ${fmtKm(left.m)}, ${Math.max(1, Math.round(left.sec / 60))} daqiqa piyoda`}</span>{o.state !== 'arrived' && <span className="flex-none text-sm font-extrabold">O‘zgartirish</span>}</button>}
       {split && (
         <div className="flex flex-col gap-2.5 rounded-2xl bg-gold-soft p-3.5">
           <p className="text-[15px] font-bold text-gold-ink">{o.seats} kishi birga sig‘adigan mashina hozir yo‘q. {split.n} ta joyi bor mashina {fmtMin(split.eta)} narida. {split.n} kishi shunda ketsin, qolgan {split.rest} kishiga boshqa mashina qidiramizmi?</p>
@@ -873,25 +873,25 @@ function Active({ o, line, split, onSplit, walkNow, onStop, now, eta, lead, rati
         </div>
       )}
       {o.state !== 'done' && <div className="flex justify-between text-[15px]"><span className="text-ink-2">{o.seats} kishi{(o.assign?.seatIds ?? o.seatIds)?.length ? `, ${(o.assign?.seatIds ?? o.seatIds)!.join(', ')}-joy` : ''}, naqd</span><b>{som(o.price)}</b></div>}
-      {o.state === 'arrived' && <button onClick={onGo} className="h-[58px] rounded-xl2 bg-brand text-lg font-extrabold text-white">Ketdik</button>}
+      {o.state === 'arrived' && <button onClick={onGo} className="h-[58px] rounded-xl2 bg-brand text-lg font-extrabold text-ink">Ketdik</button>}
       {o.state === 'riding' && (endM != null && endM < 300
-        ? <button onClick={onDone} className="h-[58px] rounded-xl2 bg-[#15803D] text-lg font-extrabold text-white">Yetib keldim, tushdim</button>
+        ? <button onClick={onDone} className="h-[58px] rounded-xl2 bg-brand text-lg font-extrabold text-ink">Yetib keldim, tushdim</button>
         : <ConfirmButton confirmText="Ha, tushdim" onConfirm={onDone} className="h-12 rounded-xl border-[1.5px] border-line text-[15px] font-extrabold">Yetib keldim, tushdim</ConfirmButton>)}
       {(o.door || o.come) && o.state !== 'done' && <p className="-mt-1 text-[13px] text-ink-2">{o.door ? `Shundan ${som(o.door.fee)} ${o.dir === 'toMahalla' ? 'uyingizgacha olib borgani' : 'uydan olib ketgani'} uchun.` : `Shundan ${som(o.come!)} mashina kelishi uchun.`}</p>}
       {o.state === 'done' && (
         <>
-          <div className="rounded-2xl bg-green-50 py-4 text-center text-green-800"><span className="block text-[15px] font-bold">To‘laysiz</span><b className="block text-[42px] leading-tight">{som(o.price)}</b></div>
+          <div className="rounded-2xl bg-brand-soft py-4 text-center text-brand-ink"><span className="block text-[15px] font-bold">To‘laysiz</span><b className="block text-[42px] leading-tight">{som(o.price)}</b></div>
           <div className="flex items-center justify-between rounded-2xl bg-bg px-3 py-2">
             <span className="text-[15px] font-bold">{o.assign?.rating ? 'Rahmat!' : 'Haydovchini baholang'}</span>
             <span className="flex">
               {[1, 2, 3, 4, 5].map((r) => (
                 <button key={r} aria-label={`${r} yulduz`} onClick={() => onRate(r)} className="flex h-11 w-10 items-center justify-center">
-                  <svg width="30" height="30" viewBox="0 0 24 24" fill={(o.assign?.rating ?? 0) >= r ? '#F5B700' : '#D3DCEB'} aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill={(o.assign?.rating ?? 0) >= r ? '#12CDBB' : '#DDE4E2'} aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
                 </button>
               ))}
             </span>
           </div>
-          <button onClick={onNew} className="h-[58px] rounded-xl2 bg-brand text-base font-extrabold text-white">Tayyor</button>
+          <button onClick={onNew} className="h-[58px] rounded-xl2 bg-brand text-base font-extrabold text-ink">Tayyor</button>
         </>
       )}
       {(o.state === 'waiting' || o.state === 'taken' || o.state === 'arrived') && <ConfirmButton confirmText="Ha, bekor qilinsin" onConfirm={onCancel} className="h-12 w-full rounded-xl text-sm font-extrabold text-red-700">Buyurtmani bekor qilish</ConfirmButton>}

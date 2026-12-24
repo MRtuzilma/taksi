@@ -39,24 +39,24 @@ function render(el: HTMLElement, kind: MarkKind, label: string, color?: string) 
     case 'me': el.className = 'ug-me'; el.innerHTML = '<span class="halo"></span><span class="core"></span>'; break;
     case 'pass-green': case 'pass-yellow': case 'pass-blue':
       el.className = `ug-pass ug-${kind.slice(5)}`;
-      el.innerHTML = `<span class="ring2"></span>${PERSON(kind === 'pass-green' ? '#16A34A' : kind === 'pass-yellow' ? '#F5B700' : '#1E6BFF', kind === 'pass-yellow' ? '#0B1F4D' : '#fff')}<b>${esc}</b>`;
+      el.innerHTML = `<span class="ring2"></span>${PERSON(kind === 'pass-green' ? '#12CDBB' : kind === 'pass-yellow' ? '#FFFFFF' : '#101817', kind === 'pass-blue' ? '#fff' : '#101817')}<b>${esc}</b>`;
       break;
-    case 'pickup': el.className = 'ug-pin'; el.innerHTML = PIN('#1E6BFF', '<circle cx="17" cy="17" r="6" fill="#fff"/>'); break;
-    case 'drop': el.className = 'ug-pin'; el.innerHTML = PIN('#0B1F4D', '<rect x="11" y="11" width="12" height="12" rx="2" fill="#F5B700"/>'); break;
+    case 'pickup': el.className = 'ug-pin'; el.innerHTML = PIN('#12CDBB', '<circle cx="17" cy="17" r="6" fill="#101817"/>'); break;
+    case 'drop': el.className = 'ug-pin'; el.innerHTML = PIN('#101817', '<rect x="11" y="11" width="12" height="12" rx="2" fill="#12CDBB"/>'); break;
     case 'stop': case 'main': el.className = `ug-stop${kind === 'main' ? ' ug-main' : ''}`; el.innerHTML = `<span>${kind === 'main' ? STAR : ''}</span><b>${esc}<u>Tanlash</u></b>`; break;
     case 'walker': el.className = 'ug-stop ug-walker'; el.innerHTML = `<span><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><circle cx="13" cy="4" r="2.300"/><path d="M9.800 8.900 7 23h2.100l1.800-8 2.100 2v6h2v-7.500l-2.100-2 .6-3A7.300 7.300 0 0 0 19 13v-2a5 5 0 0 1-4.300-2.400l-1-1.600a2 2 0 0 0-2.500-.8L6 8.300V13h2V9.600z"/></svg></span><b>${esc}</b>`; break;
     case 'hail': el.className = 'ug-hail'; el.innerHTML = `${HAIL}${esc ? `<b>${esc}</b>` : ''}`; break;
     case 'road': el.className = 'ug-stop ug-road'; el.innerHTML = `<span></span><b>${esc}</b>`; break;
-    case 'city': el.className = 'ug-stop ug-city'; el.innerHTML = `<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#F5B700"><path d="M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.700V21h-3v-2H7v2H4v-2.300A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zm0 3v6h14V6zm2 8.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b>${esc}</b>`; break;
+    case 'city': el.className = 'ug-stop ug-city'; el.innerHTML = `<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#12CDBB"><path d="M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.700V21h-3v-2H7v2H4v-2.300A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zm0 3v6h14V6zm2 8.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b>${esc}</b>`; break;
   }
 }
 /** Mashina to'xtatayotgan odam: qo'lini ko'targan */
 const HAIL = '<i>🙋‍♂️</i>';
-const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#0B1F4D"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.900z"/></svg>';
+const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#101817"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.900z"/></svg>';
 /** Nomi bosilganda chiqadigan belgilar */
 const NAMED = (k: MarkKind) => k === 'stop' || k === 'main' || k === 'walker' || k === 'road' || k === 'city';
 const SIZE: Record<MarkKind, [number, number]> = {
-  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [34, 44], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [46, 54],
+  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [34, 44], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [38, 46],
 };
 
 interface Props {
@@ -115,7 +115,7 @@ function badge(no: number, color: string): ImageData {
   return g.getImageData(0, 0, w * 2, 68);
 }
 
-export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#1E6BFF', onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null }: Props) {
+export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#00A896', onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null }: Props) {
   const { mfyCoords, cfg } = useLive();
   const [wide, setWide] = useState(false);
   const [tall, setTall] = useState(600);
@@ -195,7 +195,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         m.setPadding(padRef.current);
         m.on('load', () => {
           m.addSource('base', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          m.addLayer({ id: 'base', type: 'line', source: 'base', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0B1F4D', 'line-width': 5, 'line-opacity': 0.35 } });
+          m.addLayer({ id: 'base', type: 'line', source: 'base', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#101817', 'line-width': 5, 'line-opacity': 0.35 } });
           m.addSource('net', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           // Bitta yo'ldan o'tgan yo'nalishlar ustma-ust tushmasin: har biri sal yonga suriladi
           const side = (k: number): maplibregl.ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'off'], k * 0.75], 14, ['*', ['get', 'off'], k * 1.3]];
@@ -210,9 +210,9 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           m.addSource('mfy', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'mfy', type: 'symbol', source: 'mfy', minzoom: 12, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Medium'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11, 16, 15], 'text-max-width': 8, 'text-padding': 6 }, paint: { 'text-color': '#6A5BA6', 'text-halo-color': '#fff', 'text-halo-width': 2 } }, 'place-village');
           m.addSource('walk', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          m.addLayer({ id: 'walk', type: 'line', source: 'walk', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#1E6BFF', 'line-width': 5, 'line-dasharray': [0, 2, 2] } });
+          m.addLayer({ id: 'walk', type: 'line', source: 'walk', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#47524F', 'line-width': 5, 'line-dasharray': [0, 2, 2] } });
           m.addSource('foot', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          m.addLayer({ id: 'foot', type: 'line', source: 'foot', minzoom: 12.5, paint: { 'line-color': ['case', ['get', 'own'], '#0E7490', '#A08F76'], 'line-width': ['case', ['get', 'own'], 3.5, 1.6], 'line-dasharray': [2, 1.3] } }, 'walk');
+          m.addLayer({ id: 'foot', type: 'line', source: 'foot', minzoom: 12.5, paint: { 'line-color': ['case', ['get', 'own'], '#00897D', '#98A5A2'], 'line-width': ['case', ['get', 'own'], 3.5, 1.6], 'line-dasharray': [2, 1.3] } }, 'walk');
           m.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 11 } });
           m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': routeColor, 'line-width': 7 } });
@@ -347,7 +347,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     if (!m || !loaded) return;
     const list = (net ?? []).filter((l) => l.pts.length > 1), lane = lanes(list.map((l) => l.pts));
     (m.getSource('net') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: list.map((l, i) => {
-      const color = l.color ?? '#1E6BFF', img = l.no != null ? `no${l.no}${color}` : undefined;
+      const color = l.color ?? '#00A896', img = l.no != null ? `no${l.no}${color}` : undefined;
       if (img && !m.hasImage(img)) m.addImage(img, badge(l.no!, color), { pixelRatio: 2 });
       return { l, f: { type: 'Feature' as const, properties: { id: l.id, color, dim: !!l.dim, off: lane[i], ...(img ? { img } : {}) }, geometry: { type: 'LineString' as const, coordinates: l.pts.map((p) => [p.lng, p.lat]) } } };
     }).sort((a, b) => Number(!!b.l.dim) - Number(!!a.l.dim)).map((x) => x.f) });
@@ -478,7 +478,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           <button aria-label="Kattalashtirish" onClick={() => zoom(1)} className={`${ctl} border-b border-line text-2xl font-bold`}>+</button>
           <button aria-label="Kichiklashtirish" onClick={() => zoom(-1)} className={`${ctl} text-2xl font-bold`}>−</button>
         </div>
-        {onLocate && <button aria-label="Mening joylashuvim" onClick={onLocate} className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-md ${free ? 'bg-brand text-white' : 'bg-white text-brand'}`}><Icon name="arrow" /></button>}
+        {onLocate && <button aria-label="Mening joylashuvim" onClick={onLocate} className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-md ${free ? 'bg-brand text-ink' : 'bg-white text-brand-ink'}`}><Icon name="arrow" /></button>}
       </div>
       {err && (
         <div className="absolute left-3 right-3 top-[120px] z-[450] rounded-xl bg-white/95 px-3 py-2 text-center text-xs font-bold text-red-700 shadow">Xarita ochilmadi: {err}</div>

@@ -4,12 +4,13 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: { DEFAULT: '#0B1F4D', 2: '#16306E', 3: '#2D4C93' },
-        brand: { DEFAULT: '#1E6BFF', soft: '#E8F0FF' },
-        gold: { DEFAULT: '#F5B700', soft: '#FFF6D6', ink: '#5C4300' },
-        ink: { DEFAULT: '#0B1F4D', 2: '#3A4A6B', 3: '#5A6785' },
-        line: '#D3DCEB',
-        bg: '#F7F9FD',
+        // Uch rang: feruza (asosiy), qora (yozuv), kulrang (fon). Qizil faqat bekor qilish uchun.
+        navy: { DEFAULT: '#101817', 2: '#EEF2F1', 3: '#98A5A2' },
+        brand: { DEFAULT: '#12CDBB', soft: '#E4F9F6', ink: '#00796F' },
+        gold: { DEFAULT: '#12CDBB', soft: '#F1F4F3', ink: '#101817' },
+        ink: { DEFAULT: '#101817', 2: '#47524F', 3: '#66716E' },
+        line: '#DDE4E2',
+        bg: '#F7F9F8',
       },
       fontFamily: { sans: ['Manrope Variable', 'Manrope', 'system-ui', 'sans-serif'] },
       borderRadius: { xl2: '18px' },

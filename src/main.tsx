@@ -14,3 +14,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </HashRouter>
   ),
 );
+
+// Kirish oynasi: logotip kamida 1,3 soniya ko'rinadi, keyin ohista yo'qoladi
+setTimeout(() => {
+  const s = document.getElementById('splash');
+  s?.classList.add('off');
+  setTimeout(() => s?.remove(), 400);
+}, Math.max(300, 1300 - performance.now()));

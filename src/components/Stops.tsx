@@ -78,14 +78,14 @@ export function DriverStops({ me, line, pos, onClose }: { me: Profile; line: Lin
         </div>
         <label className="flex flex-col gap-1.5"><span className="text-[13px] font-bold">Bekat nomi</span>
           <input value={name} onChange={(e) => { setTyped(true); setName(e.target.value); }} maxLength={40} className="h-[52px] rounded-[14px] border-[1.5px] border-line px-4 text-base font-semibold outline-none focus:border-brand" /></label>
-        {said ? <p role="status" className="rounded-xl bg-green-50 px-3 py-3.5 text-center text-[15px] font-bold text-green-800">{said}</p>
-          : <button disabled={!!bad} onClick={add} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white disabled:bg-[#E6ECF5] disabled:text-ink-2">{bad ?? 'Bekat qo‘shish'}</button>}
+        {said ? <p role="status" className="rounded-xl bg-brand-soft px-3 py-3.5 text-center text-[15px] font-bold text-brand-ink">{said}</p>
+          : <button disabled={!!bad} onClick={add} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:bg-[#E9EDEC] disabled:text-ink-2">{bad ?? 'Bekat qo‘shish'}</button>}
         <h3 className="mt-1 text-base font-extrabold">{lineTitle(line)}: {all.length} ta bekat</h3>
         <div className="-mt-2">{all.map((s, i) => {
           const own = mine.find((x) => x.lat === s.lat && x.lng === s.lng);
           return (
-            <div key={i} className="flex min-h-[56px] items-center gap-2 border-b border-[#E6ECF5] py-1.5">
-              <button onClick={() => setGo({ lat: s.lat, lng: s.lng, key: String(Date.now()) })} className="flex min-w-0 flex-1 items-center gap-3 text-left"><Icon name="pin" size={18} className="flex-none text-brand" /><span className="min-w-0 truncate text-[15px] font-bold">{s.label}</span></button>
+            <div key={i} className="flex min-h-[56px] items-center gap-2 border-b border-[#E9EDEC] py-1.5">
+              <button onClick={() => setGo({ lat: s.lat, lng: s.lng, key: String(Date.now()) })} className="flex min-w-0 flex-1 items-center gap-3 text-left"><Icon name="pin" size={18} className="flex-none text-brand-ink" /><span className="min-w-0 truncate text-[15px] font-bold">{s.label}</span></button>
               {own && <ConfirmButton confirmText="Ha, o‘chirilsin" onConfirm={() => live.clearStop(own.id)} className="h-10 flex-none px-2 text-sm font-bold text-red-700">O‘chirish</ConfirmButton>}
             </div>
           );

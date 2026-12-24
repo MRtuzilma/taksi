@@ -12,7 +12,7 @@ body {
   margin: 0;
   overscroll-behavior: none;
   font-family: 'Manrope Variable', Manrope, system-ui, sans-serif;
-  color: #0b1f4d;
+  color: #101817;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -24,34 +24,34 @@ button:disabled {
 }
 
 /* ---------- Xarita belgilari ---------- */
-button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #1e6bff; outline-offset: 2px; }
-.ug-veh { filter: drop-shadow(0 2px 3px rgba(11, 31, 77, 0.35)); }
-.ug-me .core { position: absolute; left: 10px; top: 10px; width: 16px; height: 16px; border-radius: 50%; background: #1e6bff; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); box-sizing: border-box; }
-.ug-me .halo { position: absolute; inset: 0; border-radius: 50%; background: rgba(30, 107, 255, 0.18); animation: ug-pulse 2s ease-out infinite; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #12cdbb; outline-offset: 2px; }
+.ug-veh { filter: drop-shadow(0 2px 3px rgba(16, 24, 23, 0.35)); }
+.ug-me .core { position: absolute; left: 10px; top: 10px; width: 16px; height: 16px; border-radius: 50%; background: #12cdbb; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); box-sizing: border-box; }
+.ug-me .halo { position: absolute; inset: 0; border-radius: 50%; background: rgba(18, 205, 187, 0.18); animation: ug-pulse 2s ease-out infinite; }
 
 /* Mashina: yurgan tomoniga burilib turadi */
 .ug-veh .turn { width: 100%; height: 100%; transition: transform 0.6s ease; }
 .ug-veh b { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 3px; border: 1.5px solid; border-radius: 10px; font: 800 13px/17px 'Manrope Variable', Manrope, sans-serif; text-align: center; }
 
 /* Kutayotgan yo'lovchi: odam belgisi va nechta kishi ekani */
-.ug-pass { filter: drop-shadow(0 2px 3px rgba(11, 31, 77, 0.35)); }
+.ug-pass { filter: drop-shadow(0 2px 3px rgba(16, 24, 23, 0.35)); }
 .ug-pass svg { position: relative; display: block; }
-.ug-pass b { position: absolute; right: -7px; top: -6px; min-width: 23px; height: 23px; box-sizing: border-box; border-radius: 12px; background: #0b1f4d; color: #fff; border: 2px solid #fff; font: 800 12px/19px 'Manrope Variable', Manrope, sans-serif; text-align: center; }
+.ug-pass b { position: absolute; right: -7px; top: -6px; min-width: 23px; height: 23px; box-sizing: border-box; border-radius: 12px; background: #101817; color: #fff; border: 2px solid #fff; font: 800 12px/19px 'Manrope Variable', Manrope, sans-serif; text-align: center; }
 .ug-pass .ring2 { position: absolute; left: 3px; bottom: -14px; width: 36px; height: 28px; border-radius: 50%; animation: ug-pulse 1.8s ease-out infinite; }
-.ug-green .ring2 { background: rgba(22, 163, 74, 0.35); } .ug-yellow .ring2 { background: rgba(245, 183, 0, 0.4); } .ug-blue .ring2 { background: rgba(30, 107, 255, 0.35); }
+.ug-green .ring2 { background: rgba(18, 205, 187, 0.35); } .ug-yellow .ring2 { background: rgba(16, 24, 23, 0.4); } .ug-blue .ring2 { background: rgba(18, 205, 187, 0.35); }
 
 /* Bekatlar */
-.ug-stop span { position: absolute; inset: 0; border-radius: 50%; background: #fff; border: 5px solid #0b1f4d; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
-.ug-stop b { position: absolute; left: 24px; top: -1px; white-space: nowrap; font: 800 12px 'Manrope Variable', Manrope, sans-serif; color: #0b1f4d; background: rgba(255,255,255,.92); padding: 2px 6px; border-radius: 6px; }
-.ug-city span { border-radius: 9px; background: #0b1f4d; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; }
-.ug-road span { border-color: #1e6bff; } .ug-road b { left: 50%; top: 24px; transform: translateX(-50%); background: #1e6bff; color: #fff; border-radius: 9px; padding: 3px 8px; }
+.ug-stop span { position: absolute; inset: 0; border-radius: 50%; background: #fff; border: 5px solid #101817; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.ug-stop b { position: absolute; left: 24px; top: -1px; white-space: nowrap; font: 800 12px 'Manrope Variable', Manrope, sans-serif; color: #101817; background: rgba(255,255,255,.92); padding: 2px 6px; border-radius: 6px; }
+.ug-city span { border-radius: 9px; background: #101817; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; }
+.ug-road span { border-color: #12cdbb; } .ug-road b { left: 50%; top: 24px; transform: translateX(-50%); background: #12cdbb; color: #fff; border-radius: 9px; padding: 3px 8px; }
 .ug-city b { left: 34px; top: 5px; }
 .ug-stop::before { content: ''; position: absolute; inset: -12px; }
 .ug-stop b { display: none; align-items: center; gap: 8px; }
-.ug-stop.open b { display: flex; font-size: 14px; background: #fff; color: #0b1f4d; padding: 7px 10px; border-radius: 10px; box-shadow: 0 2px 10px rgba(11, 31, 77, .3); left: 50%; top: calc(100% + 6px); bottom: auto; transform: translateX(-50%); }
-.ug-stop u { display: none; } .ug-stop.pick u { display: inline-block; margin: -2px -4px -2px 0; padding: 6px 10px; border-radius: 8px; background: #1e6bff; color: #fff; text-decoration: none; }
-.ug-walker span { background: #1e6bff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; }
-.ug-main span { background: #f5b700; border: 2px solid #0b1f4d; display: flex; align-items: center; justify-content: center; }
+.ug-stop.open b { display: flex; font-size: 14px; background: #fff; color: #101817; padding: 7px 10px; border-radius: 10px; box-shadow: 0 2px 10px rgba(16, 24, 23, .3); left: 50%; top: calc(100% + 6px); bottom: auto; transform: translateX(-50%); }
+.ug-stop u { display: none; } .ug-stop.pick u { display: inline-block; margin: -2px -4px -2px 0; padding: 6px 10px; border-radius: 8px; background: #12cdbb; color: #fff; text-decoration: none; }
+.ug-walker span { background: #12cdbb; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; }
+.ug-main span { background: #12cdbb; border: 2px solid #101817; display: flex; align-items: center; justify-content: center; }
 
 @keyframes ug-pulse { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ug-pick .stick { animation: none !important; } .ug-pass .ring2, .ug-me .halo { animation: none; } .ug-veh .turn { transition: none; } }
@@ -61,39 +61,36 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 
 /* ---------- Joy tanlash belgisi: surilganda ko'tariladi, qo'yib yuborilganda tushadi ---------- */
 .ug-pick { position: absolute; z-index: 460; width: 0; height: 0; pointer-events: none; }
-.ug-pick .ground { position: absolute; left: -7px; top: -4px; width: 14px; height: 8px; border-radius: 50%; background: rgba(11, 31, 77, .45); filter: blur(1px); transition: transform .18s ease, opacity .18s ease; }
-.ug-pick .stick { position: absolute; left: -2px; bottom: 0; width: 4px; height: 26px; border-radius: 0 0 3px 3px; background: linear-gradient(180deg, #0b1f4d, #2d4c93); transition: transform .18s ease; animation: ug-drop .32s ease-out; }
-.ug-pick .head { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); min-width: 54px; height: 54px; padding: 0 6px; box-sizing: border-box; border-radius: 27px; border: 3px solid #fff; background: linear-gradient(160deg, #4b8bff, #1e6bff 45%, #0f51d6); color: #fff; box-shadow: 0 8px 18px rgba(11, 31, 77, .38), inset 0 2px 3px rgba(255, 255, 255, .45), inset 0 -4px 6px rgba(6, 34, 110, .35); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
-.ug-pick .head b { font-size: 20px; font-weight: 800; } .ug-pick .head i { font-style: normal; font-size: 12px; font-weight: 700; margin-top: 1px; }
-.ug-pick .head u { width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: inset 0 -2px 3px rgba(11, 31, 77, .25); }
+.ug-pick .ground { position: absolute; left: -7px; top: -4px; width: 14px; height: 8px; border-radius: 50%; background: rgba(16, 24, 23, .45); filter: blur(1px); transition: transform .18s ease, opacity .18s ease; }
+.ug-pick .stick { position: absolute; left: -1.5px; bottom: 0; width: 3px; height: 26px; border-radius: 0 0 3px 3px; background: linear-gradient(180deg, #101817, #101817); transition: transform .18s ease; animation: ug-drop .32s ease-out; }
+.ug-pick .head { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); min-width: 38px; height: 38px; padding: 0 4px; box-sizing: border-box; border-radius: 19px; border: 2.5px solid #fff; background: #12cdbb; color: #101817; box-shadow: 0 6px 16px rgba(16, 24, 23, .26); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.ug-pick .head b { font-size: 14px; font-weight: 800; } .ug-pick .head i { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 0; }
+.ug-pick .head u { width: 10px; height: 10px; border-radius: 50%; background: #101817; }
 .ug-pick.up .stick { transform: translateY(-18px); animation: none; }
 .ug-pick.up .ground { transform: scale(1.7); opacity: .55; }
 @keyframes ug-drop { 0% { transform: translateY(-18px); } 60% { transform: translateY(2px); } 80% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
 
 /* Belgi va minish joyi izohi */
-.ug-pick .say { position: absolute; bottom: 84px; left: 0; transform: translateX(-50%); white-space: nowrap; }
-.ug-hail { filter: drop-shadow(0 3px 4px rgba(11, 31, 77, .35)); }
-.ug-hail i { position: absolute; left: 0; top: 0; width: 46px; height: 46px; box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; background: linear-gradient(160deg, #ffd34d, #f5b700); font: normal 26px/40px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; text-align: center; }
-.ug-hail::after { content: ''; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); border: 6px solid transparent; border-top: 10px solid #f5b700; border-bottom: 0; }
+.ug-pick .say { position: absolute; bottom: 67px; left: 0; transform: translateX(-50%); white-space: nowrap; }
+.ug-hail { filter: drop-shadow(0 3px 4px rgba(16, 24, 23, .35)); }
+.ug-hail i { position: absolute; left: 0; top: 0; width: 38px; height: 38px; box-sizing: border-box; border: 2.5px solid #fff; border-radius: 50%; background: #12cdbb; font: normal 21px/33px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; text-align: center; }
+.ug-hail::after { content: ''; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); border: 6px solid transparent; border-top: 10px solid #12cdbb; border-bottom: 0; }
 .ug-hail b { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; }
-.ug-pick .say, .ug-hail b { font: 800 13px/1 'Manrope Variable', Manrope, sans-serif; background: #0b1f4d; color: #fff; padding: 7px 11px; border-radius: 12px; box-shadow: 0 3px 10px rgba(11, 31, 77, .3); }
+.ug-pick .say, .ug-hail b { font: 800 13px/1 'Manrope Variable', Manrope, sans-serif; background: #101817; color: #fff; padding: 7px 11px; border-radius: 12px; box-shadow: 0 3px 10px rgba(16, 24, 23, .3); }
 
-/* ---------- Hajmli tugmalar ---------- */
+/* ---------- Tugmalar: tekis, yengil soya ---------- */
 button { transition: transform .08s ease, box-shadow .12s ease, background-color .15s ease; }
-:is(button, a):is(.bg-brand, .bg-navy, .bg-gold, .bg-red-700, .bg-\[\#15803D\]):not(:disabled) { background-image: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 60%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 -3px 0 rgba(4, 18, 60, .28), 0 5px 12px -3px rgba(11, 31, 77, .42); }
-button.border-line:not(:disabled), button.border-\[1\.5px\]:not(:disabled) { background-color: #fff; box-shadow: inset 0 -2px 0 #e6ecf5, 0 3px 8px -3px rgba(11, 31, 77, .22); }
-button.border-brand, button.border-brand:not(:disabled) { box-shadow: inset 0 -2px 0 rgba(30, 107, 255, .25), 0 4px 10px -3px rgba(30, 107, 255, .4); }
-button.bg-brand-soft:not(.border-brand):not(:disabled), button.bg-\[\#F1F5FC\]:not(:disabled) { box-shadow: inset 0 -2px 0 rgba(30, 107, 255, .16), 0 2px 5px -2px rgba(11, 31, 77, .18); }
-button.shadow-md:is(.bg-white):not(:disabled) { box-shadow: inset 0 -2px 0 #e3e9f4, 0 5px 14px -2px rgba(11, 31, 77, .28); }
-:is(button, a):is(.bg-brand, .bg-navy, .bg-gold, .bg-red-700, .bg-\[\#15803D\], .border-line, .bg-brand-soft, .shadow-md):not(:disabled):active { transform: translateY(2px); box-shadow: inset 0 1px 2px rgba(4, 18, 60, .25), 0 1px 3px rgba(11, 31, 77, .3); }
+:is(button, a):is(.bg-brand, .bg-navy, .bg-red-700, .border-line, .bg-brand-soft, .shadow-md):not(:disabled):active { transform: scale(.98); }
+button.bg-brand:not(:disabled):hover { background-color: #0fc0af; }
+.shadow-md { box-shadow: 0 1px 2px rgba(16, 24, 23, .08), 0 6px 18px -4px rgba(16, 24, 23, .18) !important; }
 
 /* ---------- Ekran: telefonda pastki panel, keng oynada chapdagi panel ---------- */
 .stage { container: stage / inline-size; }
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 600; margin: 0 auto; max-width: 560px; overflow-y: auto; border-radius: 26px 26px 0 0; background: #fff; box-shadow: 0 -8px 28px rgba(11, 31, 77, .18); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 600; margin: 0 auto; max-width: 560px; overflow-y: auto; border-radius: 26px 26px 0 0; background: #fff; box-shadow: 0 -8px 28px rgba(16, 24, 23, .18); }
 .topbar { left: 12px; right: 12px; margin: 0 auto; max-width: 536px; }
 @container stage (min-width: 900px) {
-  .sheet { left: 16px; right: auto; bottom: 16px; margin: 0; width: 400px; max-height: calc(100% - 196px); border-radius: 26px; box-shadow: 0 12px 36px rgba(11, 31, 77, .24); }
+  .sheet { left: 16px; right: auto; bottom: 16px; margin: 0; width: 400px; max-height: calc(100% - 196px); border-radius: 26px; box-shadow: 0 12px 36px rgba(16, 24, 23, .24); }
   .sheet.low { max-height: calc(100% - 300px); }
   .topbar { left: 16px; right: auto; margin: 0; width: 400px; }
-  .ovl { right: auto; width: 432px; box-shadow: 8px 0 32px rgba(11, 31, 77, .22); }
+  .ovl { right: auto; width: 432px; box-shadow: 8px 0 32px rgba(16, 24, 23, .22); }
 }

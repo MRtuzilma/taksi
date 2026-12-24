@@ -42,12 +42,12 @@ export default function Demo() {
   const [admin, setAdmin] = useState(false);
   const [dot, setDot] = useState<Record<string, boolean>>({});
   return (
-    <div className="flex h-full flex-col bg-navy">
+    <div className="flex h-full flex-col bg-[#E9EDEC]">
       <div role="tablist" className="grid flex-none grid-cols-4 gap-1 p-1.5 lg:hidden">
-        {TABS.map((x) => <button key={x.k} role="tab" aria-selected={tab === x.k} onClick={() => { setTab(x.k); if (x.k === 'a') setAdmin(true); }} className={`relative h-11 rounded-xl text-sm font-extrabold ${tab === x.k ? 'bg-white text-navy' : 'text-white'}`}>{x.t}{dot[x.k] && tab !== x.k && <span className="absolute right-2 top-1.5 h-3 w-3 animate-pulse rounded-full bg-gold" />}</button>)}
+        {TABS.map((x) => <button key={x.k} role="tab" aria-selected={tab === x.k} onClick={() => { setTab(x.k); if (x.k === 'a') setAdmin(true); }} className={`relative h-11 rounded-xl text-sm font-extrabold ${tab === x.k ? 'bg-white text-navy' : 'text-ink-2'}`}>{x.t}{dot[x.k] && tab !== x.k && <span className="absolute right-2 top-1.5 h-3 w-3 animate-pulse rounded-full bg-gold" />}</button>)}
       </div>
       <div role="tablist" className="hidden flex-none gap-1 p-2 pb-0 lg:flex">
-        {([['y', 'Telefonlar'], ['a', 'Admin paneli']] as const).map(([k, t]) => <button key={k} role="tab" aria-selected={(tab === 'a') === (k === 'a')} onClick={() => { setTab(k); if (k === 'a') setAdmin(true); }} className={`h-10 rounded-xl px-5 text-sm font-extrabold ${(tab === 'a') === (k === 'a') ? 'bg-white text-navy' : 'text-white'}`}>{t}</button>)}
+        {([['y', 'Telefonlar'], ['a', 'Admin paneli']] as const).map(([k, t]) => <button key={k} role="tab" aria-selected={(tab === 'a') === (k === 'a')} onClick={() => { setTab(k); if (k === 'a') setAdmin(true); }} className={`h-10 rounded-xl px-5 text-sm font-extrabold ${(tab === 'a') === (k === 'a') ? 'bg-white text-navy' : 'text-ink-2'}`}>{t}</button>)}
       </div>
       {/* Telefonda bittasi ko'rinadi, kompyuterda uchtasi yonma-yon */}
       <div className="relative min-h-0 flex-1 lg:grid lg:grid-cols-3 lg:gap-3 lg:p-3">

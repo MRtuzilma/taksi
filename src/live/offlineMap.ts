@@ -52,7 +52,7 @@ const F = { reg: ['Noto Sans Regular'], med: ['Noto Sans Medium'] };
 export function offlineStyle(): StyleSpecification {
   const src = 'uz';
   const roadColor: maplibregl.ExpressionSpecification = ['match', ['get', 'kind'],
-    ['motorway', 'trunk'], '#FFCF5C', 'primary', '#FFE08F', 'secondary', '#FFFFFF', 'tertiary', '#FFFFFF', '#FFFFFF'];
+    ['motorway', 'trunk'], '#F5E3B3', 'primary', '#FAF0D2', 'secondary', '#FFFFFF', 'tertiary', '#FFFFFF', '#FFFFFF'];
   const width = (add: number): maplibregl.ExpressionSpecification => ['interpolate', ['exponential', 1.6], ['zoom'],
     8, ['match', ['get', 'kind'], ['motorway', 'trunk'], 2 + add, 'primary', 1.6 + add, 'secondary', 1.1 + add, 0.4 + add / 2],
     12, ['match', ['get', 'kind'], ['motorway', 'trunk'], 5 + add, 'primary', 4 + add, 'secondary', 3.2 + add, 'tertiary', 2.4 + add, 1.2 + add],
@@ -63,32 +63,32 @@ export function offlineStyle(): StyleSpecification {
     glyphs: 'ugfont://{fontstack}/{range}.pbf',
     sources: { [src]: { type: 'vector', url: `pmtiles://${MAP_KEY}`, attribution: '© OpenStreetMap' } },
     layers: [
-      { id: 'bg', type: 'background', paint: { 'background-color': '#F6F4EF' } },
+      { id: 'bg', type: 'background', paint: { 'background-color': '#F4F6F5' } },
       { id: 'landuse', type: 'fill', source: src, 'source-layer': 'landuse', paint: {
-        'fill-color': ['match', ['get', 'kind'], ['park', 'forest', 'wood', 'grass', 'meadow'], '#CFE9BE', 'cemetery', '#DDE5D5', 'industrial', '#E7E3EE', ['retail', 'commercial'], '#F5E6DF', 'residential', '#EFECE5', '#EFECE5'],
+        'fill-color': ['match', ['get', 'kind'], ['park', 'forest', 'wood', 'grass', 'meadow'], '#DCEBD8', 'cemetery', '#DDE5D5', 'industrial', '#ECEEED', ['retail', 'commercial'], '#F0F1EF', 'residential', '#EFF1F0', '#EFF1F0'],
       } },
-      { id: 'place-area', type: 'fill', source: src, 'source-layer': 'place_area', paint: { 'fill-color': '#EFECE5' } },
-      { id: 'water', type: 'fill', source: src, 'source-layer': 'water', paint: { 'fill-color': '#A5D3F7' } },
-      { id: 'waterway', type: 'line', source: src, 'source-layer': 'waterway', paint: { 'line-color': '#8EC8F0', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.6, 14, 2.5, 16, 4] } },
-      { id: 'boundary', type: 'line', source: src, 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 6], paint: { 'line-color': '#9B8FB5', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 12, 1.6], 'line-dasharray': [3, 2] } },
+      { id: 'place-area', type: 'fill', source: src, 'source-layer': 'place_area', paint: { 'fill-color': '#EFF1F0' } },
+      { id: 'water', type: 'fill', source: src, 'source-layer': 'water', paint: { 'fill-color': '#C3DFEA' } },
+      { id: 'waterway', type: 'line', source: src, 'source-layer': 'waterway', paint: { 'line-color': '#AFD3E2', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.6, 14, 2.5, 16, 4] } },
+      { id: 'boundary', type: 'line', source: src, 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 6], paint: { 'line-color': '#B7BFBD', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 12, 1.6], 'line-dasharray': [3, 2] } },
       { id: 'rail', type: 'line', source: src, 'source-layer': 'roads', filter: ['==', ['get', 'kind'], 'rail'], paint: { 'line-color': '#A9A9B3', 'line-width': 1.4, 'line-dasharray': [3, 2] } },
       { id: 'road-case', type: 'line', source: src, 'source-layer': 'roads', filter: ['!=', ['get', 'kind'], 'rail'], minzoom: 10, layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': ['match', ['get', 'kind'], ['motorway', 'trunk', 'primary'], '#E3AE3C', '#D3CCBF'], 'line-width': width(2) } },
+        paint: { 'line-color': ['match', ['get', 'kind'], ['motorway', 'trunk', 'primary'], '#DCCB9E', '#D9DEDC'], 'line-width': width(2) } },
       { id: 'road', type: 'line', source: src, 'source-layer': 'roads', filter: ['!=', ['get', 'kind'], 'rail'], layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': roadColor, 'line-width': roadWidth } },
       { id: 'road-name', type: 'symbol', source: src, 'source-layer': 'roads', minzoom: 13, filter: ['all', ['has', 'name'], ['!=', ['get', 'kind'], 'rail']],
         layout: { 'symbol-placement': 'line', 'symbol-spacing': 220, 'text-field': ['get', 'name'], 'text-font': F.med, 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10.5, 15, 12.5, 18, 16] },
-        paint: { 'text-color': '#4A4D5C', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.8 } },
+        paint: { 'text-color': '#5A6562', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.8 } },
       { id: 'water-name', type: 'symbol', source: src, 'source-layer': 'waterway', minzoom: 12, filter: ['has', 'name'],
-        layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': F.reg, 'text-size': 12 }, paint: { 'text-color': '#2F7DB8', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 } },
+        layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': F.reg, 'text-size': 12 }, paint: { 'text-color': '#5E8FA3', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 } },
       { id: 'edu-name', type: 'symbol', source: src, 'source-layer': 'edu', minzoom: 14.5, filter: ['has', 'name'],
-        layout: { 'text-field': ['get', 'name'], 'text-font': F.reg, 'text-size': 12, 'text-max-width': 9, 'text-padding': 8 }, paint: { 'text-color': '#9A5B1E', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 } },
+        layout: { 'text-field': ['get', 'name'], 'text-font': F.reg, 'text-size': 12, 'text-max-width': 9, 'text-padding': 8 }, paint: { 'text-color': '#7C8784', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 } },
       { id: 'place-village', type: 'symbol', source: src, 'source-layer': 'place', filter: ['match', ['get', 'kind'], ['village', 'hamlet', 'suburb', 'neighbourhood', 'quarter'], true, false], minzoom: 10,
         layout: { 'text-field': ['get', 'name'], 'text-font': F.med, 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 11, 14, 15], 'text-max-width': 8 },
-        paint: { 'text-color': '#3A3F55', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 } },
+        paint: { 'text-color': '#36413E', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 } },
       { id: 'place-town', type: 'symbol', source: src, 'source-layer': 'place', filter: ['match', ['get', 'kind'], ['town', 'city'], true, false],
         layout: { 'text-field': ['get', 'name'], 'text-font': F.med, 'text-size': ['interpolate', ['linear'], ['zoom'], 7, 12, 12, 18, 15, 22] },
-        paint: { 'text-color': '#0B1F4D', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2.5 } },
+        paint: { 'text-color': '#101817', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2.5 } },
     ],
   };
 }

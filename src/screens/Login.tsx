@@ -83,7 +83,7 @@ export default function Login() {
               <div role="radiogroup" aria-label="Avtomobil rangi" className="grid grid-cols-5 gap-2">
                 {COLORS.map((x) => (
                   <button key={x.id} type="button" role="radio" aria-checked={color === x.id} onClick={() => setColor(x.id)} className={`flex min-h-[68px] flex-col items-center justify-center gap-1 rounded-xl border-2 ${color === x.id ? 'border-brand bg-brand-soft' : 'border-line'}`}>
-                    <span className="h-7 w-7 rounded-full border border-[#94A3BF]" style={{ background: x.c[1] }} /><span className="text-xs font-bold">{x.name}</span>
+                    <span className="h-7 w-7 rounded-full border border-[#98A5A2]" style={{ background: x.c[1] }} /><span className="text-xs font-bold">{x.name}</span>
                   </button>
                 ))}
               </div>
@@ -92,16 +92,16 @@ export default function Login() {
           )}
           <SectionLabel>MAHALLANGIZ</SectionLabel>
           <button onClick={() => setMfyOpen(true)} className="flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] border-line px-3 py-2 text-left">
-            <Icon name="home" className="flex-none text-brand" />
+            <Icon name="home" className="flex-none text-brand-ink" />
             <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{mfy?.n ?? 'Mahallangizni tanlang'}</span>
-            <span className="flex-none text-sm font-extrabold text-brand">{mfy ? 'Almashtirish' : 'Tanlash'}</span>
+            <span className="flex-none text-sm font-extrabold text-brand-ink">{mfy ? 'Almashtirish' : 'Tanlash'}</span>
           </button>
           <p className="-mt-2 text-[13px] text-ink-2">Shu mahalladan yoki yonidan o‘tadigan yo‘nalishlar taklif qilinadi.</p>
           <SectionLabel>YO‘NALISH</SectionLabel>
           <button onClick={() => setPicking(true)} className="flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] border-line px-3 py-2 text-left">
             {line && <LineNo no={line.no} color={lineColor(line)} />}
             <span className="min-w-0 flex-1 text-[15px] font-extrabold">{line ? line.name : cfg.lines.length ? 'Yo‘nalish raqamini tanlang' : 'Admin hali yo‘nalish tuzmagan'}</span>
-            <span className="flex-none text-sm font-extrabold text-brand">{line ? 'Almashtirish' : 'Tanlash'}</span>
+            <span className="flex-none text-sm font-extrabold text-brand-ink">{line ? 'Almashtirish' : 'Tanlash'}</span>
           </button>
           {vehicle === 'yengil' && <p className="-mt-2 text-[13px] text-ink-2">Birga ketadigan yo‘lovchilar shu yo‘nalish bo‘yicha keladi. Butun mashinani olganlar esa istalgan manzilga chaqiradi.</p>}
           <div className="flex items-center justify-between">
@@ -109,7 +109,7 @@ export default function Login() {
             <span className="flex items-center gap-3">
               <button aria-label="Kamaytirish" onClick={() => setCap(Math.max(1, cap - 1))} className="h-11 w-11 rounded-[14px] border-[1.5px] border-line text-xl font-bold">−</button>
               <span className="w-6 text-center text-xl font-extrabold">{cap}</span>
-              <button aria-label="Ko‘paytirish" onClick={() => setCap(Math.min(vehicle === 'damas' ? 8 : 5, cap + 1))} className="h-11 w-11 rounded-[14px] bg-brand text-xl font-bold text-white">+</button>
+              <button aria-label="Ko‘paytirish" onClick={() => setCap(Math.min(vehicle === 'damas' ? 8 : 5, cap + 1))} className="h-11 w-11 rounded-[14px] bg-brand text-xl font-bold text-ink">+</button>
             </span>
           </div>
         </>

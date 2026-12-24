@@ -28,7 +28,7 @@ export function useUnread(orderIds: string[], me: string, openId: string | null)
 
 export function ChatButton({ n, onClick, className = '' }: { n: number; onClick: () => void; className?: string }) {
   return (
-    <button onClick={onClick} aria-label={n ? `Yozish, ${n} ta yangi xabar` : 'Yozish'} className={`relative flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand ${className}`}>
+    <button onClick={onClick} aria-label={n ? `Yozish, ${n} ta yangi xabar` : 'Yozish'} className={`relative flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink ${className}`}>
       <Icon name="chat" size={20} />
       {n > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-red-600 px-1 text-xs text-white">{n}</span>}
     </button>
@@ -50,14 +50,14 @@ export function Chat({ orderId, me, role, title, onClose }: { orderId: string; m
         </div>
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); send(t); }}>
           <input value={t} onChange={(e) => setT(e.target.value)} maxLength={300} placeholder="Xabar yozing" aria-label="Xabar" className="h-12 min-w-0 flex-1 rounded-xl border-[1.5px] border-line px-4 text-base outline-none focus:border-brand" />
-          <button aria-label="Yuborish" disabled={!t.trim()} className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-brand text-white disabled:opacity-40"><Icon name="send" /></button>
+          <button aria-label="Yuborish" disabled={!t.trim()} className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-brand text-ink disabled:opacity-40"><Icon name="send" /></button>
         </form>
       </div>
     )}>
       {!list.length && <p className="py-10 text-center text-[15px] text-ink-3">Hali xabar yo‘q. Pastdagi tayyor javobni bossangiz, darhol yuboriladi.</p>}
       <div className="flex flex-col gap-2">
         {list.map((m) => (
-          <div key={m.id} className={`max-w-[80%] break-words rounded-2xl px-4 py-2.5 text-base ${m.from === me ? 'self-end bg-brand text-white' : 'self-start bg-[#EDF2FA]'}`}>{m.text}</div>
+          <div key={m.id} className={`max-w-[80%] break-words rounded-2xl px-4 py-2.5 text-base ${m.from === me ? 'self-end bg-brand text-ink' : 'self-start bg-[#F1F4F3]'}`}>{m.text}</div>
         ))}
         <div ref={end} />
       </div>

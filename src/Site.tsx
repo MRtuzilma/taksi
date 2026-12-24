@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 import Demo from './Demo';
 import { sideView } from './components/cars';
-import { Icon, LogoPin, Wordmark } from './components/ui';
+import { Icon, Logo, Wordmark } from './components/ui';
 import { cloudConnect, hasCloud, useRoom } from './live/cloud';
 import { LiveProvider, newId, useLive, type Kv } from './live/LiveStore';
 import type { Profile } from './live/types';
@@ -43,17 +43,17 @@ export default function Site() {
   const [part, setPart] = useState(fromHash);
   useEffect(() => { const f = () => setPart(fromHash()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   const go = (p: Part | 'hammasi' | null) => { setPart(p); try { if (p) location.hash = p; else history.replaceState(null, '', location.pathname + location.search); } catch { /* */ } };
-  if (part === 'hammasi') return <div className="flex h-full flex-col bg-navy"><Bar title="Hammasi bitta oynada" onBack={() => go(null)} /><div className="min-h-0 flex-1"><Demo /></div></div>;
+  if (part === 'hammasi') return <div className="flex h-full flex-col bg-white"><Bar title="Hammasi bitta oynada" onBack={() => go(null)} /><div className="min-h-0 flex-1"><Demo /></div></div>;
   if (part) return <One key={part} part={part} onBack={() => go(null)} onAll={() => go('hammasi')} />;
   return <Choose onPick={go} />;
 }
 
 function Bar({ title, onBack, right }: { title: string; onBack: () => void; right?: React.ReactNode }) {
   return (
-    <div className="flex h-11 flex-none items-center gap-2 bg-navy pl-1 pr-3 text-white">
+    <div className="flex h-11 flex-none items-center gap-2 border-b border-line bg-white pl-1 pr-3">
       <button onClick={onBack} className="flex h-11 items-center gap-1 rounded-lg px-2 text-sm font-bold"><Icon name="back" size={18} />Bo‘limlar</button>
       <b className="min-w-0 flex-1 truncate text-center text-sm">{title}</b>
-      <span className="min-w-[72px] text-right text-[13px] font-semibold text-[#C9D6F2]">{right}</span>
+      <span className="min-w-[72px] text-right text-[13px] font-semibold text-ink-2">{right}</span>
     </div>
   );
 }
@@ -62,24 +62,24 @@ function Choose({ onPick }: { onPick: (p: Part | 'hammasi') => void }) {
   const [cloud, setCloud] = useState(true);
   useEffect(() => { const t = setTimeout(() => setCloud(hasCloud()), 1500); return () => clearTimeout(t); }, []);
   return (
-    <div className="h-full overflow-y-auto bg-navy text-white">
+    <div className="h-full overflow-y-auto bg-white">
       <div className="mx-auto flex min-h-full max-w-[920px] flex-col justify-center gap-6 px-4 py-6">
-        <div className="flex items-center gap-4"><LogoPin size={60} /><div><h1 className="text-[34px] leading-none"><Wordmark /></h1><p className="mt-1.5 text-[15px] text-[#C9D6F2]">Qaysi bo‘limni ochasiz?</p></div></div>
+        <div className="flex items-center gap-4"><Logo size={64} /><div><h1 className="text-[34px] leading-none"><Wordmark /></h1><p className="mt-1.5 text-[15px] text-ink-2">Qaysi bo‘limni ochasiz?</p></div></div>
         <div className="grid gap-3 sm:grid-cols-2">
           {PARTS.map((p) => (
-            <button key={p.k} onClick={() => onPick(p.k)} className="flex min-h-[92px] items-center gap-4 rounded-[20px] bg-white p-4 text-left text-ink hover:bg-brand-soft">
-              <span className="flex h-[60px] w-[84px] flex-none items-center justify-center rounded-2xl bg-[#EDF2FA] text-brand">
-                {p.k === 'damas' || p.k === 'yengil' ? <span aria-hidden="true" className="block h-[42px] w-[72px]" dangerouslySetInnerHTML={{ __html: sideView(p.k, p.k === 'yengil' ? 'sariq' : 'oq') }} /> : <Icon name={p.k === 'admin' ? 'map' : 'user'} size={32} />}
+            <button key={p.k} onClick={() => onPick(p.k)} className="flex min-h-[92px] items-center gap-4 rounded-[20px] bg-gold-soft p-4 text-left hover:bg-brand-soft">
+              <span className="flex h-[60px] w-[84px] flex-none items-center justify-center rounded-2xl bg-white">
+                {p.k === 'damas' || p.k === 'yengil' ? <span aria-hidden="true" className="block h-[42px] w-[72px]" dangerouslySetInnerHTML={{ __html: sideView(p.k, p.k === 'yengil' ? 'feruza' : 'oq') }} /> : <Icon name={p.k === 'admin' ? 'map' : 'user'} size={32} />}
               </span>
               <span className="min-w-0 flex-1 leading-tight"><b className="block text-lg">{p.t}</b><span className="mt-1 block text-sm text-ink-2">{p.sub}</span></span>
               <Icon name="next" className="flex-none text-ink-3" />
             </button>
           ))}
         </div>
-        <p className="text-[15px] leading-relaxed text-[#C9D6F2]">{cloud
+        <p className="text-[15px] leading-relaxed text-ink-2">{cloud
           ? 'Shu sahifani telefonda ham, kompyuterda ham oching va har birida boshqa bo‘limni tanlang. Masalan, telefonda yo‘lovchi, kompyuterda Damas haydovchisi. Ular bir-birini ko‘radi.'
           : 'Umumiy xotira ulanmadi. Quyidagi tugma orqali hammasini bitta oynada sinab ko‘ring.'}</p>
-        <button onClick={() => onPick('hammasi')} className="h-14 rounded-2xl border-2 border-white/30 px-5 text-base font-extrabold">Hammasini bitta oynada ko‘rish</button>
+        <button onClick={() => onPick('hammasi')} className="h-14 rounded-2xl border-[1.5px] border-line px-5 text-base font-extrabold">Hammasini bitta oynada ko‘rish</button>
       </div>
     </div>
   );

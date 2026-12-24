@@ -41,7 +41,7 @@ export function MahallaList({ title, extra, start, picked, onPicked, onPlace, on
       <Overlay title={edit.n} onClose={() => setEdit(null)} footer={(
         <div className="flex flex-col gap-2">
           {wrong && <p className="text-center text-sm font-semibold text-red-700">Belgi {districtName(edit.d)} chegarasidan tashqarida.</p>}
-          <button disabled={!center || wrong} onClick={() => { if (center) onPlace(edit.id, center); setEdit(null); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white disabled:opacity-40">Mahalla shu yerda</button>
+          <button disabled={!center || wrong} onClick={() => { if (center) onPlace(edit.id, center); setEdit(null); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:opacity-40">Mahalla shu yerda</button>
         </div>
       )}>
         <p className="mb-2 text-[15px] text-ink-2">Xaritani surib, belgini mahalla o‘rtasiga keltiring.</p>
@@ -53,7 +53,7 @@ export function MahallaList({ title, extra, start, picked, onPicked, onPlace, on
     );
   }
   return (
-    <Overlay title={title} onClose={onClose} footer={onPicked && picked ? <button onClick={onClose} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-white">Tayyor, {picked.length} ta mahalla</button> : undefined}>
+    <Overlay title={title} onClose={onClose} footer={onPicked && picked ? <button onClick={onClose} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink">Tayyor, {picked.length} ta mahalla</button> : undefined}>
       <div className="mx-auto flex max-w-[900px] flex-col gap-3">
         <label className="flex h-[52px] items-center gap-2.5 rounded-[14px] border-2 border-line px-3.5 focus-within:border-brand">
           <Icon name="search" size={20} className="flex-none text-ink-3" />
@@ -61,23 +61,23 @@ export function MahallaList({ title, extra, start, picked, onPicked, onPlace, on
         </label>
         {!nq && (
           <div className="relative flex gap-2 overflow-x-auto pb-1">
-            {DISTRICTS.map((x) => <button key={x.id} ref={x.id === d ? chip : undefined} aria-pressed={x.id === d} onClick={() => setD(x.id)} className={`h-10 flex-none rounded-full px-3.5 text-sm font-bold ${x.id === d ? 'bg-navy text-white' : 'bg-[#F1F5FC]'}`}>{x.n.replace(/ tumani$/, '')}</button>)}
+            {DISTRICTS.map((x) => <button key={x.id} ref={x.id === d ? chip : undefined} aria-pressed={x.id === d} onClick={() => setD(x.id)} className={`h-10 flex-none rounded-full px-3.5 text-sm font-bold ${x.id === d ? 'bg-navy text-white' : 'bg-[#F1F4F3]'}`}>{x.n.replace(/ tumani$/, '')}</button>)}
           </div>
         )}
         <div className="flex items-center justify-between gap-3">
           <span className="text-[13px] font-semibold text-ink-2">{nq ? `${list.length} ta topildi` : `${mahallasOf(d).length} ta mahalla`}. Jami {MAHALLAS.length} tadan {known} tasining joyi ma’lum</span>
-          <button aria-pressed={only} onClick={() => setOnly(!only)} className={`h-10 flex-none rounded-full px-3.5 text-sm font-bold ${only ? 'bg-gold-soft text-gold-ink' : 'bg-[#F1F5FC]'}`}>Joyi yo‘qlari</button>
+          <button aria-pressed={only} onClick={() => setOnly(!only)} className={`h-10 flex-none rounded-full px-3.5 text-sm font-bold ${only ? 'bg-gold-soft text-gold-ink' : 'bg-[#F1F4F3]'}`}>Joyi yo‘qlari</button>
         </div>
         {list.map((m) => {
           const c = coordOf(m, extra), on = picked?.includes(m.id);
           return (
-            <div key={m.id} className="flex items-center gap-2 border-b border-[#E6ECF5] pb-2">
+            <div key={m.id} className="flex items-center gap-2 border-b border-[#E9EDEC] pb-2">
               <button onClick={() => (onPicked && picked ? onPicked(on ? picked.filter((x) => x !== m.id) : [...picked, m.id]) : setEdit(m))} aria-pressed={onPicked ? on : undefined} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left">
-                {onPicked && <span className={`flex h-6 w-6 flex-none items-center justify-center rounded-lg border-2 ${on ? 'border-brand bg-brand text-white' : 'border-line'}`}>{on && <Icon name="check" size={16} />}</span>}
+                {onPicked && <span className={`flex h-6 w-6 flex-none items-center justify-center rounded-lg border-2 ${on ? 'border-brand bg-brand text-ink' : 'border-line'}`}>{on && <Icon name="check" size={16} />}</span>}
                 <span className="min-w-0"><span className="block truncate text-[15px] font-bold">{m.n}</span>{nq && <span className="block text-[13px] text-ink-3">{districtName(m.d)}</span>}</span>
               </button>
-              <button onClick={() => setEdit(m)} className={`h-10 flex-none rounded-lg px-3 text-sm font-bold ${c ? 'bg-[#F1F5FC]' : 'bg-gold-soft text-gold-ink'}`}>{c ? 'Joyi' : 'Joyi yo‘q'}</button>
-              <button onClick={() => setBekat(m)} aria-label={`${m.n}: asosiy bekat`} className={`flex h-10 flex-none items-center gap-1 rounded-lg px-3 text-sm font-bold ${live.mains[m.id] ? 'bg-green-50 text-green-800' : 'bg-[#F1F5FC]'}`}>{live.mains[m.id] ? <><Icon name="check" size={15} />Bekat</> : 'Bekat'}</button>
+              <button onClick={() => setEdit(m)} className={`h-10 flex-none rounded-lg px-3 text-sm font-bold ${c ? 'bg-[#F1F4F3]' : 'bg-gold-soft text-gold-ink'}`}>{c ? 'Joyi' : 'Joyi yo‘q'}</button>
+              <button onClick={() => setBekat(m)} aria-label={`${m.n}: asosiy bekat`} className={`flex h-10 flex-none items-center gap-1 rounded-lg px-3 text-sm font-bold ${live.mains[m.id] ? 'bg-brand-soft text-brand-ink' : 'bg-[#F1F4F3]'}`}>{live.mains[m.id] ? <><Icon name="check" size={15} />Bekat</> : 'Bekat'}</button>
             </div>
           );
         })}
@@ -109,12 +109,12 @@ function MainStop({ m, at, onClose }: { m: Mahalla; at: LatLng | null; onClose: 
     onClose();
   }
   return (
-    <Overlay title={`${short}: asosiy bekat`} onClose={onClose} footer={<button disabled={!ok} onClick={save} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-white disabled:bg-[#E6ECF5] disabled:text-ink-2">Asosiy bekat shu yerda</button>}>
+    <Overlay title={`${short}: asosiy bekat`} onClose={onClose} footer={<button disabled={!ok} onClick={save} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:bg-[#E9EDEC] disabled:text-ink-2">Asosiy bekat shu yerda</button>}>
       <p className="mb-2 text-[15px] text-ink-2">Belgini odamlar mashina kutadigan joyga, yo‘l yoniga keltiring.</p>
       <div className="relative h-[min(46vh,380px)] lg:h-[62vh] overflow-hidden rounded-2xl">
         <LiveMap marks={live.cfg.lines.flatMap((l) => l.stops.map((s, i) => ({ id: l.id + i, lat: s.lat, lng: s.lng, kind: 'stop' as const, label: `${l.no}: ${s.label}` })))} base={near[0]?.pts ?? null} onCenter={(p) => setCenter(p)} centerOn={go ? { ...go, zoom: 16 } : { ...from, key: m.id, zoom: was ? 16 : at ? 14.5 : 12.5 }} />
       </div>
-      <p role="status" className={`mt-2 text-[15px] font-bold ${pass.length ? 'text-green-800' : 'text-red-700'}`}>{!near.length ? 'Yo‘nalishlar hisoblanmoqda…' : pass.length ? `Shu yerdan o‘tadi: ${pass.map((x) => `${x.no}-yo‘nalish`).join(', ')}` : `Bu yerdan yo‘nalish o‘tmaydi. Eng yaqini ${near[0].no}-yo‘nalish, ${fmtKm(near[0].on.m)}.`}</p>
+      <p role="status" className={`mt-2 text-[15px] font-bold ${pass.length ? 'text-brand-ink' : 'text-red-700'}`}>{!near.length ? 'Yo‘nalishlar hisoblanmoqda…' : pass.length ? `Shu yerdan o‘tadi: ${pass.map((x) => `${x.no}-yo‘nalish`).join(', ')}` : `Bu yerdan yo‘nalish o‘tmaydi. Eng yaqini ${near[0].no}-yo‘nalish, ${fmtKm(near[0].on.m)}.`}</p>
       {near.length > 0 && !pass.length && <>
         <button onClick={() => setGo({ ...near[0].on.at, key: String(Date.now()) })} className="mt-2 h-12 w-full rounded-xl bg-navy text-[15px] font-extrabold text-white">Belgini eng yaqin yo‘lga qo‘yish</button>
         <p className="mt-2 text-[13px] text-ink-2">Mashinalar mahalla ichiga kirsa, avval «Yo‘nalishlar» bo‘limida yo‘lni shu yerdan o‘tkazing.</p>

@@ -3,14 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0B1F4D" />
+    <meta name="theme-color" content="#FFFFFF" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <title>SHAHARGA — Har bir yo‘lda siz bilan!</title>
+    <title>Shaharga — har bir yo‘lda siz bilan</title>
     <meta name="claude:search" content="SHAHARGA taksi ilovasining sinov sayti. To‘rtta bo‘lim bor: yo‘lovchi, Damas haydovchisi, yengil taksi haydovchisi va admin paneli. Har birini telefonda yoki kompyuterda alohida ochsa bo‘ladi, ular bir-birini ko‘radi. Yo‘lovchi xaritada joyini tanlab mashina chaqiradi, haydovchi qabul qiladi, admin hammasini Xorazm xaritasida ko‘radi.">
   </head>
   <body>
-    <div id="root"><p style="margin:0;padding:40vh 24px;text-align:center;font:700 18px system-ui;background:#0B1F4D;color:#fff;height:100%;box-sizing:border-box">SHAHARGA ochilmoqda…</p></div>
+    <style>
+      #splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #12cdbb; color: #101817; font: 800 38px/1 'Manrope Variable', Manrope, system-ui, sans-serif; letter-spacing: -.03em; transition: opacity .35s ease; }
+      #splash svg { width: 132px; height: 132px; animation: sp-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+      #splash .road { stroke-dasharray: 100 200; animation: sp-road .8s .1s ease-out both; }
+      #splash.off { opacity: 0; pointer-events: none; }
+      @keyframes sp-in { from { transform: scale(.8); opacity: 0; } }
+      @keyframes sp-road { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+      @media (prefers-reduced-motion: reduce) { #splash svg, #splash .road { animation: none; } }
+    </style>
+    <div id="splash" role="status" aria-label="Shaharga ochilmoqda">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path class="road" d="M49 76H57.500a13 13 0 0 0 0-26H42.500a13 13 0 0 1 0-26H73" fill="none" stroke="#101817" stroke-width="16" stroke-linecap="round" pathLength="100"/><circle cx="27" cy="76" r="9" fill="#fff"/></svg>
+      <span>Shaharga</span>
+    </div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -150,7 +150,7 @@ export function useContacts(peers: Peer[], phoneFor: (orderId: string) => string
 export type Contacts = ReturnType<typeof useContacts>;
 
 export function CallButton({ onClick, className = '' }: { onClick: () => void; className?: string }) {
-  return <button onClick={onClick} aria-label="Qo‘ng‘iroq" className={`flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#15803D] text-white ${className}`}><Icon name="phone" size={20} /></button>;
+  return <button onClick={onClick} aria-label="Qo‘ng‘iroq" className={`flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand text-ink ${className}`}><Icon name="phone" size={20} /></button>;
 }
 
 /** "Qo'ng'iroq" bosilganda: internet orqali yoki telefon raqami bilan. */
@@ -160,9 +160,9 @@ export function CallSheet({ peer, c, onClose }: { peer: Peer; c: Contacts; onClo
   return (
     <Overlay title={peer.name} onClose={onClose}>
       <div className="flex flex-col gap-3">
-        <button onClick={() => { c.start(peer.orderId); onClose(); }} className="flex min-h-16 items-center gap-3 rounded-2xl bg-[#15803D] px-4 text-left text-white"><Icon name="phone" /><span className="leading-tight"><b className="block text-[17px]">Internet orqali qo‘ng‘iroq</b><span className="text-sm">Bepul, dastur ichida</span></span></button>
+        <button onClick={() => { c.start(peer.orderId); onClose(); }} className="flex min-h-16 items-center gap-3 rounded-2xl bg-brand px-4 text-left text-ink"><Icon name="phone" /><span className="leading-tight"><b className="block text-[17px]">Internet orqali qo‘ng‘iroq</b><span className="text-sm">Bepul, dastur ichida</span></span></button>
         {phone ? (
-          <a href={`tel:${phone}`} className="flex min-h-16 items-center gap-3 rounded-2xl border-2 border-brand px-4 text-left"><Icon name="phone" className="text-brand" /><span className="leading-tight"><b className="block text-xl tracking-wide">{showPhone(phone)}</b><span className="text-sm text-ink-2">Bossangiz, telefon raqam yozilgan holda ochiladi</span></span></a>
+          <a href={`tel:${phone}`} className="flex min-h-16 items-center gap-3 rounded-2xl border-2 border-brand px-4 text-left"><Icon name="phone" className="text-brand-ink" /><span className="leading-tight"><b className="block text-xl tracking-wide">{showPhone(phone)}</b><span className="text-sm text-ink-2">Bossangiz, telefon raqam yozilgan holda ochiladi</span></span></a>
         ) : <p className="rounded-2xl bg-bg px-4 py-3.5 text-[15px] text-ink-2">{peer.name} telefon raqamini kiritmagan.</p>}
         {demo && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Sinov sahifasida qo‘ng‘iroq oynasi ko‘rinadi, lekin ovoz o‘tmaydi. Ovoz faqat ilovaning o‘zida ishlaydi.</p>}
       </div>
@@ -183,12 +183,12 @@ export function CallScreen({ c }: { c: Contacts }) {
       <div className="flex flex-col items-center gap-4 text-center">
         <span className="flex h-28 w-28 items-center justify-center rounded-full bg-navy-3"><Icon name="user" size={56} /></span>
         <b className="text-[26px] leading-tight">{k.peer.name}</b>
-        <span className="text-lg tabular-nums text-[#C9D6F2]" role="status">{text}</span>
-        {demo && k.phase === 'talk' && <span className="text-sm text-[#C9D6F2]">Sinov sahifasida ovoz o‘tmaydi</span>}
+        <span className="text-lg tabular-nums text-[#AEBBB8]" role="status">{text}</span>
+        {demo && k.phase === 'talk' && <span className="text-sm text-[#AEBBB8]">Sinov sahifasida ovoz o‘tmaydi</span>}
       </div>
       {k.phase === 'over' ? (phone ? <a href={`tel:${phone}`} className="flex h-14 items-center gap-2 rounded-full bg-white px-6 text-lg font-extrabold text-navy"><Icon name="phone" />{showPhone(phone)}</a> : <span />) : (
         <div className="flex items-start justify-center gap-10 text-center text-sm font-bold">
-          {k.phase === 'ring' && !k.out && <span className="flex flex-col items-center gap-2"><button aria-label="Javob berish" onClick={c.accept} className={`${round} animate-pulse bg-[#16A34A]`}><Icon name="phone" size={32} /></button>Javob berish</span>}
+          {k.phase === 'ring' && !k.out && <span className="flex flex-col items-center gap-2"><button aria-label="Javob berish" onClick={c.accept} className={`${round} animate-pulse bg-brand`}><Icon name="phone" size={32} /></button>Javob berish</span>}
           {k.phase === 'talk' && <span className="flex flex-col items-center gap-2"><button aria-pressed={c.muted} aria-label="Ovozimni o‘chirish" onClick={c.toggleMute} className={`${round} ${c.muted ? 'bg-white text-navy' : 'bg-navy-3'}`}><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />{c.muted && <path d="M4 4l16 16" />}</svg></button>{c.muted ? 'Ovozim o‘chiq' : 'Ovozim yoniq'}</span>}
           <span className="flex flex-col items-center gap-2"><button aria-label={k.phase === 'ring' && !k.out ? 'Rad etish' : 'Tugatish'} onClick={c.hang} className={`${round} bg-red-600`}><span className="rotate-[135deg]"><Icon name="phone" size={32} /></span></button>{k.phase === 'ring' && !k.out ? 'Rad etish' : 'Tugatish'}</span>
         </div>

@@ -27,7 +27,7 @@ export function MahallaPicker({ gpsError, gps, extra, title = 'Mahallangizni tan
   const btn = 'flex w-full items-center justify-between rounded-xl bg-bg px-3.5 py-3 text-left text-[15px] font-bold active:bg-brand-soft';
   const head = (t: string, back?: () => void) => (
     <div className="flex items-center gap-2">
-      {back && <button onClick={back} aria-label="Orqaga" className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F1F5FC]"><Icon name="back" size={18} /></button>}
+      {back && <button onClick={back} aria-label="Orqaga" className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F1F4F3]"><Icon name="back" size={18} /></button>}
       <span className="text-lg font-extrabold">{t}</span>
     </div>
   );
@@ -37,7 +37,7 @@ export function MahallaPicker({ gpsError, gps, extra, title = 'Mahallangizni tan
       <div className="flex flex-col gap-3">
         {head(ask.m.n, () => setAsk(null))}
         <p className="text-[15px] text-ink-2">Hozir shu mahallada turibsizmi? «Ha» desangiz, mahallani xaritada to‘g‘ri ko‘rsatamiz.</p>
-        <button onClick={() => onPick(ask.d, ask.m, true)} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">Ha, shu yerdaman</button>
+        <button onClick={() => onPick(ask.d, ask.m, true)} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink">Ha, shu yerdaman</button>
         <button onClick={() => onPick(ask.d, ask.m, false)} className="h-12 rounded-xl2 border-[1.5px] border-line text-sm font-extrabold">Yo‘q, boshqa joydaman</button>
       </div>
     );
@@ -51,20 +51,20 @@ export function MahallaPicker({ gpsError, gps, extra, title = 'Mahallangizni tan
           <>
             <p className="text-sm text-ink-2">Lokatsiyangiz bo‘yicha:</p>
             <div className="flex items-center gap-3 rounded-2xl bg-brand-soft px-4 py-3">
-              <Icon name="pin" className="flex-none text-brand" />
+              <Icon name="pin" className="flex-none text-brand-ink" />
               <span className="flex flex-col"><span className="text-xs font-bold text-ink-2">{ACTIVE_REGION}, {guess.district.n}</span><span className="text-lg font-extrabold">{guess.mahalla?.n ?? 'Mahallani ro‘yxatdan tanlang'}</span></span>
             </div>
             {guess.mahalla ? (
-              <button onClick={() => onPick(guess.district, guess.mahalla!, false)} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">Ha, mening mahallam shu</button>
+              <button onClick={() => onPick(guess.district, guess.mahalla!, false)} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink">Ha, mening mahallam shu</button>
             ) : (
-              <button onClick={() => { setDistrict(guess.district); setStep('mahalla'); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">{guess.district.n} mahallalarini ko‘rish</button>
+              <button onClick={() => { setDistrict(guess.district); setStep('mahalla'); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink">{guess.district.n} mahallalarini ko‘rish</button>
             )}
             <button onClick={() => setStep('district')} className="h-12 rounded-xl2 border-[1.5px] border-line text-sm font-extrabold">Boshqa tuman yoki mahalla</button>
           </>
         ) : (
           <>
             <p className="text-sm text-ink-2">{gpsError ?? 'Lokatsiya aniqlanmoqda… GPS yoqilmagan bo‘lsa, ro‘yxatdan tanlang.'}</p>
-            <button onClick={() => setStep('district')} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white">Ro‘yxatdan tanlash</button>
+            <button onClick={() => setStep('district')} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink">Ro‘yxatdan tanlash</button>
           </>
         )}
       </div>

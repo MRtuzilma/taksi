@@ -93,8 +93,13 @@ export const REACH = 1000;
 /** Ekranda bir vaqtda ko'pi bilan shuncha yo'nalish ko'rsatiladi */
 export const LINES_MAX = 3;
 /** Bir-biridan yaxshi farqlanadigan ranglar: yo'nalish raqami bo'yicha beriladi */
-export const LINE_COLORS = ['#1E6BFF', '#D91E48', '#15803D', '#9333EA', '#D9480F', '#0E7490', '#BE185D', '#7A4B0C', '#3730A3', '#4D7C0F', '#991B1B', '#475569'];
-export const lineColor = (l: { no: number; color?: string }) => l.color ?? LINE_COLORS[(Math.max(1, l.no) - 1) % LINE_COLORS.length];
+export const LINE_COLORS = ['#00897D', '#D4574E', '#4A6BC8', '#8A5DB8', '#B8701F', '#3D8556', '#B84A7E', '#7A5C42', '#4A5A9E', '#71802A', '#9E443D', '#536168'];
+/** v0.17 gacha saqlangan to'q ranglar: o'rniga yangi yumshoq rang ko'rsatiladi */
+const OLD_COLORS = ['#1E6BFF', '#D91E48', '#15803D', '#9333EA', '#D9480F', '#0E7490', '#BE185D', '#7A4B0C', '#3730A3', '#4D7C0F', '#991B1B', '#475569'];
+export const lineColor = (l: { no: number; color?: string }) => {
+  const old = l.color ? OLD_COLORS.indexOf(l.color.toUpperCase()) : -1;
+  return old >= 0 ? LINE_COLORS[old] : l.color ?? LINE_COLORS[(Math.max(1, l.no) - 1) % LINE_COLORS.length];
+};
 /** Mahalladan (yoki belgilangan joydan) o'tadigan hamma yo'nalishlar */
 export const linesHere = (list: ReturnType<typeof linesNear>) => list.filter((x) => x.mine || x.m < (x.line.reach ?? REACH));
 

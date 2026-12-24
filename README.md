@@ -1,6 +1,10 @@
-# SHAHARGA — sinov versiyasi (v0.17)
+# SHAHARGA — sinov versiyasi (v0.18)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.18 da nima yangi
+- **Yangi ko'rinish:** feruza (`brand`), qora va kulrang. Qizil faqat bekor qilishda. Ranglar `tailwind.config.js` da, xarita ranglari `src/live/offlineMap.ts` da, yo'nalish ranglari `LINE_COLORS` da.
+- **Logotip:** `Logo` (`src/components/ui.tsx`), `public/icon*.png|svg`. Kirishda ko'rinadigan oyna `index.html` dagi `#splash`.
 
 ## v0.17 da nima yangi
 - **Yo'l topish qayta yasaldi:** `scripts/roads.mjs` tarmoqni xaritadan chorrahalari ulangan holda yig'adi (eskisida 112 ming kesishma ulanmagan edi). Mashina eng qisqa yo'ldan yuradi, katta yo'l ko'pi bilan 1,5 barobar afzal. Ko'cha o'rtasidan ham chiqadi.

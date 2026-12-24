@@ -19,7 +19,7 @@ const Pic = ({ v, c }: { v: Plan['vehicle']; c?: string }) => <span aria-hidden=
 const dirText = (d: Direction) => (d === 'toCity' ? 'Shaharga' : 'Mahallaga');
 function DirTabs({ dir, onChange }: { dir: Direction; onChange: (d: Direction) => void }) {
   return (
-    <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-[#EDF2FA] p-1">
+    <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-[#F1F4F3] p-1">
       {(['toCity', 'toMahalla'] as const).map((d) => <button key={d} aria-pressed={dir === d} onClick={() => onChange(d)} className={`h-11 rounded-[11px] text-[15px] font-extrabold ${dir === d ? 'bg-white shadow-sm' : 'text-ink-2'}`}>{dirText(d)}</button>)}
     </div>
   );
@@ -47,7 +47,7 @@ function PointPick({ title, at, gps, line, onPick, onClose }: { title: string; a
   const marks = useMemo<Mark[]>(() => (gps ? [{ id: 'me', ...gps, kind: 'me' }] : []), [gps?.lat, gps?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="absolute inset-0 z-[960]">
-      <Overlay title={title} onClose={onClose} footer={<div className="flex flex-col gap-2.5"><b className="truncate text-lg">{c?.label ?? '…'}</b><button disabled={!c} onClick={() => c && onPick(c)} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white disabled:opacity-50">Shu joyni tanlash</button></div>}>
+      <Overlay title={title} onClose={onClose} footer={<div className="flex flex-col gap-2.5"><b className="truncate text-lg">{c?.label ?? '…'}</b><button disabled={!c} onClick={() => c && onPick(c)} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:opacity-50">Shu joyni tanlash</button></div>}>
         <div className="relative -mx-4 -mb-6 h-[calc(100%+24px)] min-h-[260px] overflow-hidden">
           <LiveMap marks={marks} net={net} centerOn={{ ...(n && gps ? gps : at), key: 'p' + n, zoom: 16 }} onLocate={gps ? () => setN(n + 1) : undefined}
             onCenter={(p, street) => setC({ ...p, label: [street, describe(p)].filter(Boolean).join(', ') })} />
@@ -100,12 +100,12 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
   const car = cars.find((d) => d.id === carId) ?? drivers.find((d) => d.id === carId) ?? null;
 
   const card = ({ p, i, l }: (typeof rows)[number]) => (
-    <button key={p.id} onClick={() => { setOpen(p.id); setWant([]); setStop(null); }} className={`flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left ${i.mine ? 'border-green-700 bg-green-50' : 'border-line'}`}>
+    <button key={p.id} onClick={() => { setOpen(p.id); setWant([]); setStop(null); }} className={`flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left ${i.mine ? 'border-brand bg-brand-soft' : 'border-line'}`}>
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block text-[19px] font-extrabold">{whenText(p.at, now)}</span>
         <span className="mt-1 block truncate text-[15px] font-bold">{l!.no}-yo‘nalish, {dirText(p.dir).toLowerCase()}</span>
         <span className="block truncate text-[13px] text-ink-2">{p.driverName}, {p.plate}</span>
-        {i.mine && <span className="mt-1 block text-[13px] font-extrabold text-green-800">Sizniki: {i.mine.seats.join(', ')}-joy</span>}
+        {i.mine && <span className="mt-1 block text-[13px] font-extrabold text-brand-ink">Sizniki: {i.mine.seats.join(', ')}-joy</span>}
       </span>
       <span className="flex flex-none flex-col items-end gap-1"><Pic v={p.vehicle} c={p.color} /><span className="text-[13px] font-extrabold">{i.free ? `${i.free} joy bo‘sh` : 'To‘ldi'}</span><span className="text-[13px] text-ink-2">{som(seatPrice(cfg, p.vehicle, l))}</span></span>
     </button>
@@ -117,13 +117,13 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
         <button key={k} onClick={() => setPick(k)} className={`flex min-h-[56px] w-full items-center gap-3 px-3.5 text-left ${i ? 'border-t border-line' : ''}`}>
           <span className={`h-3.5 w-3.5 flex-none ${i ? 'rounded-[4px] bg-navy' : 'rounded-full border-[4px] border-brand'}`} />
           <span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-semibold text-ink-3">{t}</span><span className="block truncate text-[15px] font-extrabold">{p?.label ?? 'Xaritadan belgilang'}</span></span>
-          <span className="flex flex-none items-center gap-1 text-sm font-extrabold text-brand"><Icon name="map" size={18} />Xarita</span>
+          <span className="flex flex-none items-center gap-1 text-sm font-extrabold text-brand-ink"><Icon name="map" size={18} />Xarita</span>
         </button>
       ))}
     </div>
   );
   const board = ends && ends.walk ? (
-    <button onClick={() => setStopSheet(true)} className="mt-3 flex min-h-[52px] w-full items-center gap-3 rounded-2xl bg-brand-soft px-3.5 py-2 text-left"><Icon name="pin" size={20} className="flex-none text-brand" /><span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-extrabold">{ends.pickup.label}</span><span className="text-[13px] text-ink-2">Shu yerda minasiz: {fmtKm(ends.walk.m)}, {walkText(ends.walk.m, ends.walk.sec)}</span></span><span className="flex-none text-sm font-extrabold text-brand">Bekatlar</span></button>
+    <button onClick={() => setStopSheet(true)} className="mt-3 flex min-h-[52px] w-full items-center gap-3 rounded-2xl bg-brand-soft px-3.5 py-2 text-left"><Icon name="pin" size={20} className="flex-none text-brand-ink" /><span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-extrabold">{ends.pickup.label}</span><span className="text-[13px] text-ink-2">Shu yerda minasiz: {fmtKm(ends.walk.m)}, {walkText(ends.walk.m, ends.walk.sec)}</span></span><span className="flex-none text-sm font-extrabold text-brand-ink">Bekatlar</span></button>
   ) : null;
   const sheets = (
     <>
@@ -138,7 +138,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
     return (<>
       <Overlay title={whenText(open.at, now)} onClose={() => setOpen(null)} footer={i.mine
         ? <ConfirmButton confirmText="Ha, joyimni bo‘shataman" onConfirm={() => { live.clearBooking(open.id, me.id); setOpen(null); }} className="h-14 w-full rounded-xl2 border-[1.5px] border-line text-[15px] font-extrabold text-red-700">Bormayman, joyimni bo‘shatish</ConfirmButton>
-        : <button disabled={!seats.length || !ends || live.status !== 'ulandi'} onClick={() => { if (!ends) return; live.publishBooking({ planId: open.id, pid: me.id, name: me.name, pk: live.pub, seatIds: seats, pickup: ends.pickup, drop: ends.drop, walk: ends.walk && { m: ends.walk.m, sec: ends.walk.sec }, price: one * seats.length, ts: Date.now() }); if (stop) onLearn(oLine.id, open.dir, stop); setOpen(null); }} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-white disabled:bg-[#E6ECF5] disabled:text-ink-2">{!a || !b ? 'Chiqadigan joyni belgilang' : seats.length ? `${seats.length} joyni band qilish, ${som(one * seats.length)}` : 'Joyni tanlang'}</button>}>
+        : <button disabled={!seats.length || !ends || live.status !== 'ulandi'} onClick={() => { if (!ends) return; live.publishBooking({ planId: open.id, pid: me.id, name: me.name, pk: live.pub, seatIds: seats, pickup: ends.pickup, drop: ends.drop, walk: ends.walk && { m: ends.walk.m, sec: ends.walk.sec }, price: one * seats.length, ts: Date.now() }); if (stop) onLearn(oLine.id, open.dir, stop); setOpen(null); }} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:bg-[#E9EDEC] disabled:text-ink-2">{!a || !b ? 'Chiqadigan joyni belgilang' : seats.length ? `${seats.length} joyni band qilish, ${som(one * seats.length)}` : 'Joyni tanlang'}</button>}>
         <div className="mb-3 flex items-center gap-3 rounded-2xl bg-bg p-3"><LineNo no={oLine.no} color={lineColor(oLine)} /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-base">{oLine.name}, {dirText(open.dir).toLowerCase()}</b><span className="text-[13px] text-ink-2">{open.driverName}, {open.plate}</span></span><Pic v={open.vehicle} c={open.color} /></div>
         {i.mine ? <p className="text-[15px] text-ink-2">Chiqadigan joyingiz: <b className="text-ink">{i.mine.pickup.label}</b>. Tushadigan joyingiz: <b className="text-ink">{i.mine.drop.label}</b>.</p> : <>{points}{board}</>}
         <div className="my-3"><SeatLegend mine="Sizniki" /></div>
@@ -154,7 +154,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
         if (bad || !ends) return;
         live.publishAsk({ id: newId('a'), pid: me.id, pname: me.name, pk: live.pub, driverId: car.id, driverName: car.name, plate: car.plate, vehicle, color: car.color, lineId: line.id, dir, seats: n, pickup: ends.pickup, drop: ends.drop, walk: ends.walk && { m: ends.walk.m, sec: ends.walk.sec }, price: one * n, at, state: 'sent', ts: Date.now() });
         setCar(null);
-      }} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-white disabled:bg-[#E6ECF5] disabled:text-ink-2">{bad ?? `Haydovchidan so‘rash, ${som(one * n)}`}</button>}>
+      }} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:bg-[#E9EDEC] disabled:text-ink-2">{bad ?? `Haydovchidan so‘rash, ${som(one * n)}`}</button>}>
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3 rounded-2xl bg-bg p-3"><Pic v={car.vehicle} c={car.color} /><span className="min-w-0 flex-1 leading-tight"><b className="block text-lg">{car.plate}</b><span className="text-[13px] text-ink-2">{car.name}{car.rating ? `, ★ ${car.rating.toFixed(1).replace('.', ',')}` : ''}. {line.no}-yo‘nalish, {dirText(dir).toLowerCase()}</span></span></div>
           <h2 className="text-lg font-extrabold">Qachon ketasiz?</h2>
@@ -179,7 +179,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
         ))}
         <DirTabs dir={dir} onChange={setDir} />
         {points}
-        {line ? <button onClick={() => setLineSheet(true)} className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border-[1.5px] border-line px-2.5 text-left"><LineNo no={line.no} color={lineColor(line)} /><b className="min-w-0 flex-1 truncate text-[15px]">{line.name}</b><span className="flex flex-none items-center gap-1 text-sm font-extrabold text-brand">Yo‘nalishlar<Icon name="next" size={16} className="rotate-90" /></span></button>
+        {line ? <button onClick={() => setLineSheet(true)} className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border-[1.5px] border-line px-2.5 text-left"><LineNo no={line.no} color={lineColor(line)} /><b className="min-w-0 flex-1 truncate text-[15px]">{line.name}</b><span className="flex flex-none items-center gap-1 text-sm font-extrabold text-brand-ink">Yo‘nalishlar<Icon name="next" size={16} className="rotate-90" /></span></button>
           : <p className="rounded-2xl bg-gold-soft px-3.5 py-3 text-[15px] font-semibold text-gold-ink">{cfg.lines.length ? 'Bu joydan 1 km atrofda yo‘nalish o‘tmaydi. Xaritadan yo‘lga yaqinroq joyni belgilang.' : 'Admin hali yo‘nalish tuzmagan.'}</p>}
         <div role="radiogroup" aria-label="Mashina turi" className="grid grid-cols-2 gap-2">
           {(['damas', 'yengil'] as const).map((v) => <button key={v} role="radio" aria-checked={vehicle === v} onClick={() => setVehicle(v)} className={`flex min-h-[56px] items-center gap-2 rounded-2xl border-2 px-2.5 text-left ${vehicle === v ? 'border-brand bg-brand-soft' : 'border-line'}`}><Pic v={v} /><b className="text-[15px]">{v === 'damas' ? 'Damas' : 'Yengil'}</b></button>)}
@@ -219,13 +219,13 @@ export function DriverPlans({ me, line, dir: dir0, busy, onStart, onClose }: { m
   if (open) {
     const i = planSeats(open, live.bookings(open.id)), l = cfg.lines.find((x) => x.id === open.lineId);
     return (
-      <Overlay title={whenText(open.at, now)} onClose={() => setOpen(null)} footer={<button disabled={busy} onClick={() => onStart(open)} className="h-14 w-full rounded-xl2 bg-[#15803D] text-lg font-extrabold text-white disabled:opacity-40">{busy ? 'Avval hozirgi safarni tugating' : 'Yo‘lga chiqdim'}</button>}>
+      <Overlay title={whenText(open.at, now)} onClose={() => setOpen(null)} footer={<button disabled={busy} onClick={() => onStart(open)} className="h-14 w-full rounded-xl2 bg-brand text-lg font-extrabold text-ink disabled:opacity-40">{busy ? 'Avval hozirgi safarni tugating' : 'Yo‘lga chiqdim'}</button>}>
         <p className="text-[15px] text-ink-2">{l ? lineTitle(l) : ''}, {dirText(open.dir).toLowerCase()}. {i.free ? `${i.free} joy bo‘sh.` : 'Hamma joy band.'} Telefon qilganlarning joyini o‘zingiz bosib band qiling.</p>
         <div className="my-3"><SeatLegend mine="O‘zim band qilganim" /></div>
         <SeatMap vehicle={open.vehicle} color={open.color} capacity={open.capacity} taken={i.taken.filter((s) => !open.block?.includes(s))} mine={open.block ?? []} onTap={(n) => { const b = open.block ?? []; live.publishPlan({ ...open, block: b.includes(n) ? b.filter((x) => x !== n) : [...b, n].sort((x, y) => x - y) }); }} />
         <h2 className="mt-4 text-lg font-extrabold">Yozilganlar</h2>
         {!i.list.length && <p className="text-[15px] text-ink-3">Hali hech kim yozilmadi.</p>}
-        {i.list.map((b) => <div key={b.pid} className="border-b border-[#E6ECF5] py-2.5"><div className="flex justify-between gap-3 text-[15px] font-extrabold"><span className="min-w-0 truncate">{b.name}, {b.seats.length ? `${b.seats.join(', ')}-joy` : 'joy yetmadi'}</span><span className="flex-none">{som(b.price)}</span></div><div className="text-[13px] text-ink-2">{b.pickup.label}{b.walk ? `, ${walkText(b.walk.m, b.walk.sec)}` : ''}</div></div>)}
+        {i.list.map((b) => <div key={b.pid} className="border-b border-[#E9EDEC] py-2.5"><div className="flex justify-between gap-3 text-[15px] font-extrabold"><span className="min-w-0 truncate">{b.name}, {b.seats.length ? `${b.seats.join(', ')}-joy` : 'joy yetmadi'}</span><span className="flex-none">{som(b.price)}</span></div><div className="text-[13px] text-ink-2">{b.pickup.label}{b.walk ? `, ${walkText(b.walk.m, b.walk.sec)}` : ''}</div></div>)}
         <div className="mt-4"><ConfirmButton confirmText="Ha, reys bekor" onConfirm={() => { live.clearPlan(open.id); setOpen(null); }} className="h-12 w-full rounded-xl text-sm font-extrabold text-red-700">Reysni bekor qilish</ConfirmButton></div>
       </Overlay>
     );
@@ -243,7 +243,7 @@ export function DriverPlans({ me, line, dir: dir0, busy, onStart, onClose }: { m
             <span className="flex items-center gap-2.5"><LineNo no={line.no} color={lineColor(line)} /><b className="min-w-0 truncate">{line.name}</b></span>
             <DirTabs dir={dir} onChange={setDir} />
             <When now={now} day={day} time={time} onDay={setDay} onTime={setTime} />
-            <button disabled={!!bad} onClick={() => { live.publishPlan({ id: newId('n'), driverId: me.id, driverName: me.name, plate: me.plate ?? '', vehicle: me.vehicle!, color: me.color, capacity: me.capacity ?? 4, lineId: line.id, dir, at, ts: Date.now() }); setForm(false); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-white disabled:bg-[#E6ECF5] disabled:text-ink-2">{bad ?? `${whenText(at, now)} ga e’lon qilish`}</button>
+            <button disabled={!!bad} onClick={() => { live.publishPlan({ id: newId('n'), driverId: me.id, driverName: me.name, plate: me.plate ?? '', vehicle: me.vehicle!, color: me.color, capacity: me.capacity ?? 4, lineId: line.id, dir, at, ts: Date.now() }); setForm(false); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:bg-[#E9EDEC] disabled:text-ink-2">{bad ?? `${whenText(at, now)} ga e’lon qilish`}</button>
             <p className="text-[13px] text-ink-2">Yo‘lovchilar reysni ko‘rib, joy band qiladi. Hamma joy to‘lsa, reys boshqalarga ko‘rinmaydi.</p>
           </div>
         )}

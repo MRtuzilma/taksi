@@ -6,7 +6,7 @@ import { norm } from '../live/mahallas';
 import type { LatLng, Line } from '../live/types';
 import { Icon, Overlay } from './ui';
 
-export function LineNo({ no, color = '#0B1F4D', className = '' }: { no: number; color?: string; className?: string }) {
+export function LineNo({ no, color = '#101817', className = '' }: { no: number; color?: string; className?: string }) {
   return <span style={{ background: color }} className={`flex h-9 min-w-9 flex-none items-center justify-center rounded-xl px-1.5 text-lg font-extrabold tabular-nums text-white shadow-sm ${className}`}>{no}</span>;
 }
 
@@ -48,7 +48,7 @@ export function LinePicker({ title, lines, at, current, mfy, note, onPick, onClo
           <div className={`rounded-2xl border-2 ${l.id === current ? 'border-brand bg-brand-soft' : 'border-line'}`}>
             <button onClick={() => onPick(l)} className="flex w-full items-center gap-3 p-3 text-left">
               <LineNo no={l.no} color={lineColor(l)} />
-              <span className="min-w-0 flex-1"><span className="block text-base font-extrabold leading-tight">{l.name}</span>{mine && <span className="block text-[13px] font-bold text-green-700">Sizning mahallangizdan o‘tadi</span>}{note && <span className="block text-[13px] font-bold">{note(l)}</span>}<span className="block text-[13px] text-ink-2">{short(lineNames(l), nq)}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-base font-extrabold leading-tight">{l.name}</span>{mine && <span className="block text-[13px] font-bold text-brand-ink">Sizning mahallangizdan o‘tadi</span>}{note && <span className="block text-[13px] font-bold">{note(l)}</span>}<span className="block text-[13px] text-ink-2">{short(lineNames(l), nq)}</span></span>
               {at && <span className="flex-none text-[13px] font-semibold text-ink-3">{fmtKm(m)}</span>}
             </button>
           </div>
