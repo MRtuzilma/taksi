@@ -117,17 +117,17 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
     : mode === 'stop' ? 'Bekat bo‘ladigan joyni chiziq ustida bosing.' : 'Tayyor bo‘lsa, saqlang. Mashina boshqa ko‘chadan yursa, o‘sha ko‘chani bosing: yo‘l burilib o‘tadi.';
   const TOOLS: { k: string; m: Mode; t: string }[] = [{ k: 'bend', m: 'bend', t: 'Yo‘lni burish' }, { k: 'stop', m: 'stop', t: 'Bekat qo‘yish' }, { k: 'a', m: { move: 'a' }, t: 'Boshi' }, { k: 'c', m: { move: 'c' }, t: 'Oxiri' }];
   const tool = typeof mode === 'object' ? (typeof mode.move === 'number' ? 'stop' : mode.move) : mode;
-  const small = 'flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-[#F1F4F3] font-extrabold disabled:opacity-30';
+  const small = 'flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-soft font-extrabold disabled:opacity-30';
   const row = (s: Place, i: number | 'c') => (
-    <div key={i} className="flex flex-col gap-2 border-b border-[#E9EDEC] py-3">
+    <div key={i} className="flex flex-col gap-2 border-b border-hair py-3">
       <div className="flex items-center gap-2">
         <span className={`flex h-8 w-8 flex-none items-center justify-center rounded-full text-sm font-extrabold ${i === 'c' ? 'bg-navy text-gold' : 'border-[4px] border-navy bg-white'}`}>{i === 'c' ? <Icon name="home" size={16} /> : i + 1}</span>
         <input aria-label="Bekat nomi" value={s.label} onChange={(e) => (i === 'c' ? setLine({ ...l, city: { ...l.city, label: e.target.value } }) : setStop(i, { label: e.target.value }))} className={input} />
       </div>
       {i !== 'c' && offRoad(s) > STOP_MAX && <p className="pl-10 text-[13px] font-bold text-red-700">Yo‘ldan {fmtKm(offRoad(s))} uzoqda. Ko‘chiring yoki o‘chiring.</p>}
       <div className="flex flex-wrap gap-2 pl-10">
-        <button onClick={() => setGo({ lat: s.lat, lng: s.lng, key: String(Date.now()) })} className="h-10 rounded-lg bg-[#F1F4F3] px-3 text-sm font-bold">Ko‘rish</button>
-        <button aria-pressed={moving === i} onClick={() => { setAuto(false); setMode({ move: i }); }} className={`h-10 rounded-lg px-3 text-sm font-bold ${moving === i ? 'bg-brand text-ink' : 'bg-[#F1F4F3]'}`}>Ko‘chirish</button>
+        <button onClick={() => setGo({ lat: s.lat, lng: s.lng, key: String(Date.now()) })} className="h-10 rounded-lg bg-soft px-3 text-sm font-bold">Ko‘rish</button>
+        <button aria-pressed={moving === i} onClick={() => { setAuto(false); setMode({ move: i }); }} className={`h-10 rounded-lg px-3 text-sm font-bold ${moving === i ? 'bg-brand text-ink' : 'bg-soft'}`}>Ko‘chirish</button>
         {i !== 'c' && <>
           <button aria-label="Bekatni o‘chirish" onClick={() => { setAuto(false); setL({ ...l, stops: l.stops.filter((_, k) => k !== i) }); }} className={`${small} text-red-700`}><Icon name="close" size={18} /></button>
         </>}
@@ -139,12 +139,12 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
     <Overlay title={line.name ? `${line.no}-yo‘nalish` : 'Yangi yo‘nalish'} onClose={onClose} footer={(
       <div className="flex flex-col gap-2">
         {err && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 lg:hidden">{err}</p>}
-        <div className="flex gap-2">{fresh && <button disabled={!rt} onClick={() => save(true)} className="h-14 flex-1 rounded-xl2 border-[1.5px] border-line px-2 text-[15px] font-extrabold leading-tight disabled:opacity-40">Saqlab, yana chizish</button>}<button disabled={!rt} onClick={() => save(false)} className="h-14 flex-[1.4] rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:bg-[#E9EDEC] disabled:text-ink-2">Saqlash</button></div>
+        <div className="flex gap-2">{fresh && <button disabled={!rt} onClick={() => save(true)} className="h-14 flex-1 rounded-xl2 border-[1.5px] border-line px-2 text-[15px] font-extrabold leading-tight disabled:opacity-40">Saqlab, yana chizish</button>}<button disabled={!rt} onClick={() => save(false)} className="h-14 flex-[1.4] rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">Saqlash</button></div>
       </div>
     )}>
       <div className={`mx-auto flex max-w-[900px] flex-col gap-3 lg:max-w-none ${more ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start lg:gap-5' : ''}`}>
         <div className="flex flex-col gap-2 lg:sticky lg:top-0">
-          {road.length > 1 && <div className="flex gap-1 rounded-2xl bg-[#F1F4F3] p-1" role="radiogroup" aria-label="Xaritada nima qilinadi">
+          {road.length > 1 && <div className="flex gap-1 rounded-2xl bg-soft p-1" role="radiogroup" aria-label="Xaritada nima qilinadi">
             {TOOLS.map((m) => <button key={m.k} role="radio" aria-checked={tool === m.k} onClick={() => { setErr(null); setMode(m.m); }} className={`min-h-11 flex-1 rounded-xl px-1.5 text-sm font-extrabold leading-tight ${tool === m.k ? 'bg-white text-brand-ink shadow-sm' : 'text-ink-2'}`}>{m.t}</button>)}
           </div>}
           <p className={`flex min-h-[56px] items-center rounded-xl px-3 py-2 text-sm font-semibold ${err ? 'bg-red-50 text-red-700' : 'bg-gold-soft text-gold-ink'}`} role="status">{err ?? hint}</p>
@@ -179,9 +179,9 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
         {!!line.extra?.some((s) => !s.main) && <>
           <h3 className="mt-1 text-base font-extrabold">Haydovchilar belgilagan bekatlar</h3>
           <div className="-mt-3">{line.extra.filter((s) => !s.main).map((s) => (
-            <div key={s.id} className="flex items-center gap-2 border-b border-[#E9EDEC] py-2.5">
+            <div key={s.id} className="flex items-center gap-2 border-b border-hair py-2.5">
               <span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[15px]">{s.label}</b><span className="text-[13px] text-ink-2">{s.byName}</span></span>
-              <button onClick={() => setGo({ lat: s.lat, lng: s.lng, key: String(Date.now()) })} className="h-10 rounded-lg bg-[#F1F4F3] px-3 text-sm font-bold">Ko‘rish</button>
+              <button onClick={() => setGo({ lat: s.lat, lng: s.lng, key: String(Date.now()) })} className="h-10 rounded-lg bg-soft px-3 text-sm font-bold">Ko‘rish</button>
               <button aria-label={`${s.label}: o‘chirish`} onClick={() => onRemoveStop(s.id)} className={`${small} text-red-700`}><Icon name="close" size={18} /></button>
             </div>
           ))}</div>

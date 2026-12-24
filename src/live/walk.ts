@@ -2,7 +2,9 @@
 // Faqat ko'chalar va piyodalar uchun kichik yo'llar bo'ylab, ikki tomonga ham yuriladi.
 import { meters } from './geo';
 import { footVersion, footWays, ownFoot } from './foot';
-import { loadGraph } from './offlineRouter';
+import { loadGraph, roadVersion } from './offlineRouter';
+/** Ko'cha yoki yo'lak o'zgarsa, piyoda yo'l qayta hisoblanadi */
+const ver = () => footVersion * 1000 + roadVersion;
 import type { LatLng } from './types';
 
 export const WALK_SPEED = 1.25; // m/s, 4,5 km/soat
@@ -63,7 +65,7 @@ function snapTo(pts: LatLng[], seg: [number, number][], x: LatLng, ok?: (i: numb
 let net: Net | null = null;
 /** Atrofdagi ko'chalar tarmog'i. Yo'lovchi yurganda qayta tuzilmasligi uchun kengroq olinadi. */
 async function streets(from: LatLng, r0: number): Promise<Net | null> {
-  if (net && net.v === footVersion && meters(net.c, from) + r0 <= net.r) return net;
+  if (net && net.v === ver() && meters(net.c, from) + r0 <= net.r) return net;
   const r = r0 + 500;
   const g = await loadGraph();
   if (!g) return null;
@@ -100,7 +102,7 @@ async function streets(from: LatLng, r0: number): Promise<Net | null> {
       was = i;
     }
   }
-  return (net = { v: footVersion, c: from, r, pts, seg, adj });
+  return (net = { v: ver(), c: from, r, pts, seg, adj });
 }
 
 /** Bosilgan joyga eng yaqin ko'cha yoki yo'lak ustidagi nuqta (`max` metrgacha) */
@@ -115,7 +117,7 @@ let last: Area | null = null, lastV = 0;
  * FAQAT YO'L BILAN: yo'lovchi eng yaqin ko'chaga chiqadi va ko'cha yoki piyodalar yo'li bo'ylab yuradi. Hovli, dala orqali kesib o'tilmaydi.
  */
 async function explore(from: LatLng, r: number): Promise<Area | null> {
-  if (last && lastV === footVersion && last.r >= r && meters(last.from, from) < 1) return last;
+  if (last && lastV === ver() && last.r >= r && meters(last.from, from) < 1) return last;
   const n0 = await streets(from, r);
   if (!n0) return null;
   const { pts, seg, adj } = n0;
@@ -131,7 +133,7 @@ async function explore(from: LatLng, r: number): Promise<Area | null> {
     if (!start || n > 60) { start = s; dist = di; prev = pr; }
     if (n > 60) break;
   }
-  lastV = footVersion;
+  lastV = ver();
   return (last = { from, r, pts, seg, start, dist, prev });
 }
 /** Dijkstra; nechta nuqtaga yetib borilganini qaytaradi */

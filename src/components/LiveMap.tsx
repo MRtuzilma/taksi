@@ -8,6 +8,8 @@ import { offlineStyle, setupOfflineMap } from '../live/offlineMap';
 import { meters, zoomForSpeed } from '../live/geo';
 import { lanes } from '../live/lines';
 import { footWays } from '../live/foot';
+import { buildingsIn } from '../live/buildings';
+import { setLook, useLook } from '../live/look';
 import { useLive } from '../live/LiveStore';
 import { MAHALLAS, coordOf, norm } from '../live/mahallas';
 import { PLACES } from '../live/places';
@@ -25,6 +27,8 @@ export interface Mark {
   label?: string;
   /** Mashina rangi */
   color?: string;
+  /** Hozir shu mashinaga taklif ketgan: atrofida to'lqin yuradi */
+  ring?: boolean;
   onClick?: () => void;
 }
 
@@ -117,13 +121,31 @@ function badge(no: number, color: string): ImageData {
 
 export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#00A896', onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null }: Props) {
   const { mfyCoords, cfg } = useLive();
+  const { dark, tilt } = useLook();
+  const darkRef = useRef(dark);
+  const tiltRef = useRef(tilt);
+  tiltRef.current = tilt;
   const [wide, setWide] = useState(false);
   const [tall, setTall] = useState(600);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const markers = useRef(new Map<string, { m: maplibregl.Marker; el: HTMLElement; kind: MarkKind; label: string; color?: string; click?: () => void; at: LatLng; deg: number }>());
+  const markers = useRef(new Map<string, { m: maplibregl.Marker; el: HTMLElement; kind: MarkKind; label: string; color?: string; click?: () => void; at: LatLng; deg: number; shown: LatLng; from: LatLng; to: LatLng; t0: number; ms: number }>());
+  /** Mashinalar sakramay, silliq yuradi */
+  const glide = useRef(0);
+  const step = () => {
+    glide.current = 0;
+    const t = performance.now(); let more = false;
+    for (const c of markers.current.values()) {
+      if (!c.ms) continue;
+      const f = Math.min(1, (t - c.t0) / c.ms);
+      c.shown = { lat: c.from.lat + (c.to.lat - c.from.lat) * f, lng: c.from.lng + (c.to.lng - c.from.lng) * f };
+      c.m.setLngLat([c.shown.lng, c.shown.lat]);
+      if (f < 1) more = true; else c.ms = 0;
+    }
+    if (more) glide.current = requestAnimationFrame(step);
+  };
   const clickRef = useRef(onMapClick);
   clickRef.current = onMapClick;
   const netRef = useRef(onNet);
@@ -175,7 +197,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         if (dead || !box.current) return;
         const m = new maplibregl.Map({
           container: box.current,
-          style: offlineStyle(),
+          style: offlineStyle(darkRef.current),
           center: [MAP_CENTER.lng, MAP_CENTER.lat],
           zoom: MAP_ZOOM,
           minZoom: 7,
@@ -189,11 +211,23 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         m.on('click', (e) => clickRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }, 24 * 58700 / 2 ** m.getZoom()));
         const far = () => box.current?.classList.toggle('ug-far', m.getZoom() < 11.5);
         m.on('zoom', far);
+        m.on('rotate', () => box.current?.style.setProperty('--bear', `${m.getBearing()}deg`));
         m.on('moveend', () => { setLift(false); tell(); });
         m.on('dragstart', () => { hold(); user.current = true; setLift(true); });
         m.on('zoomstart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) { hold(); user.current = true; } });
         m.setPadding(padRef.current);
         m.on('load', () => {
+          // Binolar: yaqinlashtirilganda, ko'cha nomlari ostida
+          m.addSource('bino', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0 });
+          m.addLayer({ id: 'bino', type: 'fill-extrusion', source: 'bino', minzoom: 14.5, paint: { 'fill-extrusion-color': '#DDE3E1', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9 } }, 'road-name');
+          m.setLight({ anchor: 'viewport', color: '#ffffff', intensity: 0.22 });
+          let shownKey = '';
+          const near = () => {
+            if (m.getZoom() < 14.5) return;
+            const b = m.getBounds();
+            buildingsIn(b.getWest(), b.getSouth(), b.getEast(), b.getNorth()).then((r) => { if (dead || r.key === shownKey) return; shownKey = r.key; (m.getSource('bino') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: r.features }); });
+          };
+          m.on('moveend', near); near();
           m.addSource('base', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'base', type: 'line', source: 'base', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#101817', 'line-width': 5, 'line-opacity': 0.35 } });
           m.addSource('net', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -208,7 +242,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           m.on('mouseleave', 'net-case', () => { m.getCanvas().style.cursor = ''; });
           // Mahalla nomlari (joyi ma'lumlari). Xaritaning o'zida shu nom bo'lsa, takrorlanmaydi
           m.addSource('mfy', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          m.addLayer({ id: 'mfy', type: 'symbol', source: 'mfy', minzoom: 12, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Medium'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11, 16, 15], 'text-max-width': 8, 'text-padding': 6 }, paint: { 'text-color': '#6A5BA6', 'text-halo-color': '#fff', 'text-halo-width': 2 } }, 'place-village');
+          m.addLayer({ id: 'mfy', type: 'symbol', source: 'mfy', minzoom: 12, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Medium'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11, 16, 15], 'text-max-width': 8, 'text-padding': 6 }, paint: { 'text-color': '#66716E', 'text-halo-color': '#fff', 'text-halo-width': 2 } }, 'place-village');
           m.addSource('walk', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'walk', type: 'line', source: 'walk', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#47524F', 'line-width': 5, 'line-dasharray': [0, 2, 2] } });
           m.addSource('foot', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -225,6 +259,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
       .catch((e) => setErr(String(e?.message ?? e)));
     return () => {
       dead = true;
+      cancelAnimationFrame(glide.current);
       map.current?.remove();
       map.current = null;
       markers.current.clear();
@@ -251,7 +286,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         el.style.height = SIZE[k.kind][1] + 'px';
         const anchor = k.kind === 'pickup' || k.kind === 'drop' || k.kind === 'hail' || k.kind.startsWith('pass') ? 'bottom' : 'center';
         const mk = new maplibregl.Marker({ element: outer, anchor }).setLngLat([k.lng, k.lat]).addTo(m);
-        cur = { m: mk, el, kind: k.kind, label, color: k.color, at: { lat: k.lat, lng: k.lng }, deg: 0 };
+        cur = { m: mk, el, kind: k.kind, label, color: k.color, at: { lat: k.lat, lng: k.lng }, deg: 0, shown: k, from: k, to: k, t0: 0, ms: 0 };
         markers.current.set(k.id, cur);
         const id = k.id;
         el.addEventListener('click', (ev) => { 
@@ -275,7 +310,13 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           if (r.bottom > w.bottom - padRef.current.bottom - 4) { b.style.top = 'auto'; b.style.bottom = 'calc(100% + 6px)'; }
         });
       } else {
-        cur.m.setLngLat([k.lng, k.lat]);
+        // Har 2-3 soniyada kelgan joy orasida silliq siljiydi; uzoq sakrash bo'lsa, darhol
+        if (cur.to.lat !== k.lat || cur.to.lng !== k.lng) {
+          const far = meters(cur.shown, k), smooth = (k.kind === 'damas' || k.kind === 'yengil' || k.kind === 'me' || k.kind === 'walker') && far > 1 && far < 1500 && !document.hidden;
+          cur.from = cur.shown; cur.to = { lat: k.lat, lng: k.lng };
+          if (smooth) { cur.t0 = performance.now(); cur.ms = k.id === 'me' ? 950 : 2600; if (!glide.current) glide.current = requestAnimationFrame(step); }
+          else { cur.ms = 0; cur.shown = cur.to; cur.m.setLngLat([k.lng, k.lat]); }
+        }
         // Mashina yurgan tomoniga burilib turadi
         if (meters(cur.at, k) > 8) {
           const a = Math.atan2((k.lng - cur.at.lng) * Math.cos((k.lat * Math.PI) / 180), k.lat - cur.at.lat) * 180 / Math.PI;
@@ -292,7 +333,8 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         }
       }
       const turn = cur.el.querySelector<HTMLElement>('.turn');
-      if (turn) turn.style.transform = `rotate(${cur.deg}deg)`;
+      if (turn) turn.style.transform = `rotate(calc(${cur.deg}deg - var(--bear, 0deg)))`;
+      cur.el.classList.toggle('ug-ask', !!k.ring);
       cur.click = k.onClick;
       cur.el.classList.toggle('pick', !!k.onClick);
       const tap = !!k.onClick || NAMED(k.kind);
@@ -407,7 +449,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     if (held.current) { if (c.v > 2 && Date.now() - touched.current > 30_000) release(); else return; }
     if (Date.now() - lastFit.current < 4000 || (followMoving && c.v < 2)) return;
     const z = zoomForSpeed(c.v), dz = z - m.getZoom();
-    m.easeTo({ center: [c.p.lng, c.p.lat], zoom: Math.abs(dz) < 0.12 ? m.getZoom() : m.getZoom() + Math.max(-0.6, Math.min(0.6, dz)), duration: 1000, easing: (x) => x });
+    m.easeTo({ center: [c.p.lng, c.p.lat], zoom: Math.abs(dz) < 0.12 ? m.getZoom() : m.getZoom() + Math.max(-0.6, Math.min(0.6, dz)), duration: 1000, easing: (x) => x, ...(tiltRef.current && c.v > 2 ? { bearing: markers.current.get('me')?.deg ?? 0 } : {}) });
   };
   useEffect(() => {
     if (!follow) { mv.current = null; return; }
@@ -454,14 +496,28 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     const cam = m.cameraForBounds(b, { padding: { top: 60 + q.top, left: 50 + q.left, right: 86, bottom: 30 + q.bottom }, maxZoom: 16 });
     m.setPadding(q);
     // Ochiq qism o'rtasiga joylash: xarita to'ldirgichi (padding) markazni o'zi suradi
-    if (cam?.zoom != null) { const c = b.getCenter(); fly([c.lng, c.lat], cam.zoom, 700, [-18, 15]); }
+    if (cam?.zoom != null) { const c = b.getCenter(); fly([c.lng, c.lat], cam.zoom, 1200, [-18, 15]); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey, loaded, !!route, fitPts?.length, base ? base.length : 0, net ? net.length : 0]);
+
+  // TUNGI REJIM: ranglar joyida almashadi, xarita qaytadan ochilmaydi
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !loaded) return;
+    for (const l of offlineStyle(dark).layers) if (m.getLayer(l.id)) for (const [k, v] of Object.entries(l.paint ?? {})) m.setPaintProperty(l.id, k, v);
+    const edge = dark ? '#1A2120' : '#FFFFFF';
+    m.setPaintProperty('route-case', 'line-color', edge); m.setPaintProperty('net-case', 'line-color', edge);
+    m.setPaintProperty('mfy', 'text-color', dark ? '#A9B6B3' : '#66716E'); m.setPaintProperty('mfy', 'text-halo-color', edge);
+    m.setPaintProperty('walk', 'line-color', dark ? '#DCE5E3' : '#47524F'); m.setPaintProperty('base', 'line-color', dark ? '#EAF1EF' : '#101817');
+    m.setPaintProperty('bino', 'fill-extrusion-color', dark ? '#2F3A38' : '#DDE3E1');
+  }, [dark, loaded]);
+  // 3D: xarita yotqiziladi, haydaganda yurish tomoniga buriladi
+  useEffect(() => { if (loaded) map.current?.easeTo({ pitch: tilt && panel ? 55 : 0, ...(tilt ? {} : { bearing: 0 }), duration: 500 }); }, [tilt, panel, loaded]);
 
   // Belgi turgan joy kattalashtirganda siljib ketmasin
   const zoom = (d: number) => { hold(); map.current?.easeTo({ zoom: Math.round((map.current.getZoom() + d) * 2) / 2, duration: 250 }); };
   const [num, unit] = (pinText ?? '').split(' ');
-  const ctl = 'flex h-12 w-12 items-center justify-center bg-white';
+  const ctl = 'flex h-11 w-11 items-center justify-center bg-white';
 
   return (
     <>
@@ -473,12 +529,13 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           <span className="stick"><span className="head">{pinText && !lift ? <><b>{num}</b><i>{unit?.replace('daqiqa', 'daq')}</i></> : <u />}</span></span>
         </div>
       )}
-      <div className="absolute right-3 z-[450] flex flex-col gap-2.5" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>
-        <div className={`flex-col overflow-hidden ${tall - pad.bottom - pad.top < 190 ? 'hidden' : 'flex'} rounded-2xl shadow-md`}>
+      <div className="absolute right-3 z-[450] flex flex-col gap-2" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>
+        {panel && tall - pad.bottom - pad.top > 130 && <button aria-pressed={tilt} aria-label="3D ko‘rinish" onClick={() => setLook({ tilt: !tilt })} className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-extrabold shadow-md ${tilt ? 'bg-brand text-ink' : 'bg-white'}`}>3D</button>}
+        <div className={`flex-col overflow-hidden ${tall - pad.bottom - pad.top < 235 ? 'hidden' : 'flex'} rounded-2xl shadow-md`}>
           <button aria-label="Kattalashtirish" onClick={() => zoom(1)} className={`${ctl} border-b border-line text-2xl font-bold`}>+</button>
           <button aria-label="Kichiklashtirish" onClick={() => zoom(-1)} className={`${ctl} text-2xl font-bold`}>−</button>
         </div>
-        {onLocate && <button aria-label="Mening joylashuvim" onClick={onLocate} className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-md ${free ? 'bg-brand text-ink' : 'bg-white text-brand-ink'}`}><Icon name="arrow" /></button>}
+        {onLocate && <button aria-label="Mening joylashuvim" onClick={onLocate} className={`flex h-11 w-11 items-center justify-center rounded-2xl shadow-md ${free ? 'bg-brand text-ink' : 'bg-white text-brand-ink'}`}><Icon name="arrow" /></button>}
       </div>
       {err && (
         <div className="absolute left-3 right-3 top-[120px] z-[450] rounded-xl bg-white/95 px-3 py-2 text-center text-xs font-bold text-red-700 shadow">Xarita ochilmadi: {err}</div>

@@ -1,9 +1,10 @@
-// 3D BINOLAR: OpenStreetMap binolarini kichik bo'laklarga (z14 katak) ajratadi. Ilova faqat ekrandagi bo'laklarni yuklaydi.
-// Ishlatish: node scripts/buildings.mjs binolar.geojsonseq [public/bino]
+// 3D BINOLAR: OpenStreetMap binolarini kichik bo'laklarga (z14 katak) ajratadi. Ilova faqat ekrandagi bo'laklarni chizadi.
+// Ishlatish: node scripts/buildings.mjs binolar.geojsonseq [src/assets/map/bino.ugr]
 // Bo'lak: [[balandlik (0,1 m), lng, lat, dLng, dLat, ...], ...], sonlar 1e-6 gradusda, birinchi nuqtadan keyin farqlar.
-import { createReadStream, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createReadStream, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { createInterface } from 'node:readline';
-const [, , src, out = 'public/bino'] = process.argv, Z = 2 ** 14;
+const [, , src, out = 'src/assets/map/bino.ugr'] = process.argv, Z = 2 ** 14;
 const tiles = new Map(); let n = 0;
 const X = (l) => Math.floor(((l + 180) / 360) * Z), Y = (l) => { const r = (l * Math.PI) / 180; return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * Z); };
 for await (const line of createInterface({ input: createReadStream(src) })) {
@@ -19,8 +20,5 @@ for await (const line of createInterface({ input: createReadStream(src) })) {
     const k = `${X(r[0][0])}_${Y(r[0][1])}`; (tiles.get(k) ?? tiles.set(k, []).get(k)).push(o); n++;
   }
 }
-rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
-let bytes = 0;
-for (const [k, l] of tiles) { const s = JSON.stringify(l); bytes += s.length; writeFileSync(`${out}/${k}.json`, s); }
-writeFileSync(`${out}/index.json`, JSON.stringify([...tiles.keys()]));
-console.log(`Binolar: ${n} ta, ${tiles.size} bo'lak, ${(bytes / 1e6).toFixed(1)} MB`);
+writeFileSync(out, gzipSync(JSON.stringify(Object.fromEntries(tiles)), { level: 9 }));
+console.log(`Binolar: ${n} ta, ${tiles.size} bo'lak`);

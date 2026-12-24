@@ -6,6 +6,7 @@ import { Chip, Header, Icon, Overlay, PrimaryButton, Screen, SectionLabel } from
 import { COLORS, sideView } from '../components/cars';
 import { CAPACITY } from '../live/config';
 import { cleanPhone, showPhone } from '../live/contact';
+import { brands } from '../live/models';
 import { newId, useLive } from '../live/LiveStore';
 import { lineColor } from '../live/lines';
 import { LineNo, LinePicker } from '../components/LinePicker';
@@ -31,6 +32,9 @@ export default function Login() {
   const [plate, setPlate] = useState(profile?.plate ?? '');
   const [cap, setCap] = useState(profile?.capacity ?? CAPACITY.damas);
   const [color, setColor] = useState(profile?.color);
+  const [model, setModel] = useState(profile?.model);
+  const [modelOpen, setModelOpen] = useState(false);
+  const [brand, setBrand] = useState<string | null>(null);
   const [phone, setPhone] = useState(profile?.phone ? showPhone(profile.phone) : '+998 ');
   const [err, setErr] = useState<string | null>(null);
   const input = 'h-[54px] w-full rounded-[14px] border-[1.5px] border-line px-4 text-base font-semibold outline-none focus:border-brand';
@@ -40,15 +44,17 @@ export default function Login() {
     const typed = phone.replace(/\D/g, '').replace(/^998/, '');
     if (typed && !cleanPhone(phone)) return setErr('Telefon raqami to‘liq emas. Namuna: 90 123 45 67');
     if (isDriver && plate.trim().length < 4) return setErr('Avtomobil davlat raqamini yozing.');
+    if (isDriver && vehicle === 'yengil' && !model) return setErr('Mashinangiz modelini tanlang.');
     if (isDriver && vehicle === 'yengil' && !color) return setErr('Avtomobil rangini tanlang.');
     if (isDriver && vehicle === 'damas' && !line && cfg.lines.length) return setErr('Qaysi yo‘nalishda yurishingizni tanlang.');
     setProfile({
       ...(isDriver ? {} : profile ?? {}),
-      id: profile?.id ?? newId(isDriver ? 'd' : 'p'),
+      // Damas va yengil avto alohida raqam bilan yuradi: aks holda xaritada bittasi ikkinchisiga aylanib turadi
+      id: profile?.id && (!isDriver || profile.vehicle === vehicle) ? profile.id : newId(isDriver ? 'd' : 'p'),
       name: name.trim(),
       phone: typed ? cleanPhone(phone)! : undefined,
       role: isDriver ? 'driver' : 'passenger',
-      ...(isDriver ? { vehicle, color: vehicle === 'yengil' ? color : 'oq', plate: plate.trim().toUpperCase(), capacity: cap, lineId: line?.id, mahalla: mfy?.n, mahallaId: mfy?.id, districtId: mfy?.d } : {}),
+      ...(isDriver ? { vehicle, color: vehicle === 'yengil' ? color : 'oq', model: vehicle === 'yengil' ? model : undefined, plate: plate.trim().toUpperCase(), capacity: cap, lineId: line?.id, mahalla: mfy?.n, mahallaId: mfy?.id, districtId: mfy?.d } : {}),
     });
     nav(isDriver ? '/haydovchi' : '/yolovchi', { replace: true });
   }
@@ -79,11 +85,18 @@ export default function Login() {
           </label>
           {vehicle === 'yengil' && (
             <>
+              <SectionLabel>MASHINA MODELI</SectionLabel>
+              <button onClick={() => { setBrand(null); setModelOpen(true); }} className="flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] border-line px-3 py-2 text-left">
+                <Icon name="car" className="flex-none text-brand-ink" />
+                <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{model ?? 'Modelni tanlang'}</span>
+                {model && cfg.comfort.includes(model) && <span className="flex-none rounded-full bg-brand px-2.5 py-1 text-[13px] font-extrabold text-ink">Komfort</span>}
+                <span className="flex-none text-sm font-extrabold text-brand-ink">{model ? 'Almashtirish' : 'Tanlash'}</span>
+              </button>
               <div className="-mb-2 flex items-center justify-between"><SectionLabel>AVTOMOBIL RANGI</SectionLabel><span aria-hidden="true" className="block" style={{ width: 80, height: 46 }} dangerouslySetInnerHTML={{ __html: color ? sideView('yengil', color) : '' }} /></div>
               <div role="radiogroup" aria-label="Avtomobil rangi" className="grid grid-cols-5 gap-2">
                 {COLORS.map((x) => (
                   <button key={x.id} type="button" role="radio" aria-checked={color === x.id} onClick={() => setColor(x.id)} className={`flex min-h-[68px] flex-col items-center justify-center gap-1 rounded-xl border-2 ${color === x.id ? 'border-brand bg-brand-soft' : 'border-line'}`}>
-                    <span className="h-7 w-7 rounded-full border border-[#98A5A2]" style={{ background: x.c[1] }} /><span className="text-xs font-bold">{x.name}</span>
+                    <span className="h-7 w-7 rounded-full border border-mute" style={{ background: x.c[1] }} /><span className="text-xs font-bold">{x.name}</span>
                   </button>
                 ))}
               </div>
@@ -118,7 +131,12 @@ export default function Login() {
       {err && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{err}</p>}
       <div className="mt-auto"><PrimaryButton onClick={go}>{cur ? 'Saqlash' : 'Kirish'}</PrimaryButton></div>
     </Screen>
-    {(mfyOpen || picking) && <div className="absolute inset-0 z-[900] mx-auto max-w-[520px]">
+    {(mfyOpen || picking || modelOpen) && <div className="absolute inset-0 z-[900] mx-auto max-w-[520px]">
+          {modelOpen && <Overlay title={brand ?? 'Mashinangiz brendi'} onClose={() => (brand ? setBrand(null) : setModelOpen(false))}>
+            {!brand ? <div className="grid grid-cols-2 gap-2">{brands(cfg.models).map(([b, l]) => <button key={b} onClick={() => setBrand(b)} className={`flex min-h-[72px] flex-col justify-center rounded-2xl border-2 px-4 text-left leading-tight ${model?.startsWith(b + ' ') ? 'border-brand bg-brand-soft' : 'border-line'}`}><b className="text-lg">{b}</b><span className="text-[13px] text-ink-2">{l.length} ta model</span></button>)}</div>
+              : <div className="flex flex-col">{(brands(cfg.models).find(([b]) => b === brand)?.[1] ?? []).map((n) => { const id = `${brand} ${n}`; return <button key={n} onClick={() => { setModel(id); setModelOpen(false); setErr(null); }} className="flex min-h-14 items-center gap-3 border-b border-hair text-left"><b className="min-w-0 flex-1 text-[17px]">{n}</b>{cfg.comfort.includes(id) && <span className="flex-none rounded-full bg-brand px-2.5 py-1 text-[13px] font-extrabold text-ink">Komfort</span>}{model === id && <Icon name="check" className="flex-none text-brand-ink" />}</button>; })}
+                <p className="pt-3 text-[13px] text-ink-2">Modelingiz yo‘q bo‘lsa, taksi parkiga ayting: admin ro‘yxatga qo‘shadi.</p></div>}
+          </Overlay>}
           {mfyOpen && <Overlay title="Mahallangiz" onClose={() => setMfyOpen(false)}><MahallaPicker gps={gps.pos} gpsError={gps.error} extra={mfyCoords} onPick={(d, m, sure) => { setMfy({ id: m.id, n: m.n, d: d.id }); if (sure && gps.pos) publishMfyCoord(m.id, gps.pos); setMfyOpen(false); }} /></Overlay>}
           {picking && <LinePicker title="Qaysi yo‘nalishda yurasiz?" lines={cfg.lines} at={mahallaCoord(mfy?.id, mfyCoords) ?? gps.pos} mfy={mfy?.id} current={lineId} onPick={(l) => { setLineId(l.id); setPicking(false); }} onClose={() => setPicking(false)} />}
     </div>}

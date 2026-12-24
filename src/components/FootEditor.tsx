@@ -52,7 +52,7 @@ export function FootEditor({ onSave, onDrop }: { onSave: (f: FootPath) => void; 
               <button onClick={() => { onDrop(chosen.id); setSel(null); }} className="h-12 flex-1 rounded-xl bg-red-700 text-[15px] font-extrabold text-white">Yo‘lakni o‘chirish</button>
             </> : pts.length ? <>
               <button onClick={() => { setErr(null); setPts(pts.slice(0, -1)); }} className="h-12 flex-1 rounded-xl border-[1.5px] border-line text-[15px] font-extrabold">Orqaga</button>
-              <button disabled={pts.length < 2} onClick={save} className="h-12 flex-[1.6] rounded-xl bg-brand text-[15px] font-extrabold text-ink disabled:bg-[#E9EDEC] disabled:text-ink-2">Yo‘lakni saqlash</button>
+              <button disabled={pts.length < 2} onClick={save} className="h-12 flex-[1.6] rounded-xl bg-brand text-[15px] font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">Yo‘lakni saqlash</button>
             </> : <p className="text-sm text-ink-2">{list.length ? `${list.length} ta yo‘lak bor. O‘chirish uchun yo‘lakning ustini bosing.` : 'Hali yo‘lak chizilmagan.'}</p>}
           </div>
         </div>

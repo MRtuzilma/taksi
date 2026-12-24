@@ -1,5 +1,6 @@
 // RAQAMLI YO'NALISHLAR: bekatlar tartibi, eng yaqin yo'nalish va bekat, yo'nalish bo'ylab marshrut.
 import { meters, route, type RouteResult } from './geo';
+import { roadVersion } from './offlineRouter';
 import { MAHALLAS } from './mahallas';
 import { onPath, pathLength } from './walk';
 import type { Direction, LatLng, Line, Place } from './types';
@@ -22,7 +23,7 @@ export function unspur(points: LatLng[]): LatLng[] {
 
 const cache = new Map<string, Promise<RouteResult>>();
 const ready = new Map<string, LatLng[]>();
-const keyOf = (l: Line) => [...wayOf(l), l.city].map((s) => `${s.lat},${s.lng}`).join('|');
+const keyOf = (l: Line) => roadVersion + ':' + [...wayOf(l), l.city].map((s) => `${s.lat},${s.lng}`).join('|');
 /** Yo'nalishning to'liq yo'li, mahalladan shaharga qarab. Bir marta hisoblanadi. */
 export function linePath(l: Line): Promise<RouteResult> {
   const k = keyOf(l);
@@ -47,7 +48,7 @@ export function linePath(l: Line): Promise<RouteResult> {
   return r;
 }
 /** Hisoblangan yo'l; hali tayyor bo'lmasa, bekatlar orasidagi to'g'ri chiziq. */
-const shape = (l: Line): LatLng[] => ready.get(keyOf(l)) ?? (l.stops.length ? [...l.stops, l.city] : [...wayOf(l), l.city]);
+const shape = (l: Line): LatLng[] => ready.get(keyOf(l)) ?? ready.get(keyOf(l).replace(/^\d+/, String(roadVersion - 1))) ?? (l.stops.length ? [...l.stops, l.city] : [...wayOf(l), l.city]);
 
 /** Bekatning yo'nalish chizig'idan uzoqligi shundan oshmasin */
 export const STOP_MAX = 150;

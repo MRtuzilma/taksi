@@ -5,13 +5,19 @@ export default {
     extend: {
       colors: {
         // Uch rang: feruza (asosiy), qora (yozuv), kulrang (fon). Qizil faqat bekor qilish uchun.
-        navy: { DEFAULT: '#101817', 2: '#EEF2F1', 3: '#98A5A2' },
-        brand: { DEFAULT: '#12CDBB', soft: '#E4F9F6', ink: '#00796F' },
-        gold: { DEFAULT: '#12CDBB', soft: '#F1F4F3', ink: '#101817' },
-        ink: { DEFAULT: '#101817', 2: '#47524F', 3: '#66716E' },
-        line: '#DDE4E2',
-        bg: '#F7F9F8',
+        // Kunduzgi va tungi qiymatlari src/index.css da (:root va .dark).
+        navy: { DEFAULT: 'rgb(var(--navy) / <alpha-value>)', 2: 'rgb(var(--soft) / <alpha-value>)', 3: 'rgb(var(--mute) / <alpha-value>)' },
+        brand: { DEFAULT: '#12CDBB', soft: 'rgb(var(--brand-soft) / <alpha-value>)', ink: 'rgb(var(--brand-ink) / <alpha-value>)' },
+        gold: { DEFAULT: '#12CDBB', soft: 'rgb(var(--soft) / <alpha-value>)', ink: 'rgb(var(--ink) / <alpha-value>)' },
+        ink: { DEFAULT: 'rgb(var(--ink) / <alpha-value>)', 2: 'rgb(var(--ink-2) / <alpha-value>)', 3: 'rgb(var(--ink-3) / <alpha-value>)' },
+        line: 'rgb(var(--line) / <alpha-value>)',
+        hair: 'rgb(var(--hair) / <alpha-value>)',
+        soft: 'rgb(var(--soft) / <alpha-value>)',
+        canvas: 'rgb(var(--base) / <alpha-value>)',
+        mute: 'rgb(var(--mute) / <alpha-value>)',
+        bg: 'rgb(var(--bg) / <alpha-value>)',
       },
+      backgroundColor: { white: 'rgb(var(--surface) / <alpha-value>)' },
       fontFamily: { sans: ['Manrope Variable', 'Manrope', 'system-ui', 'sans-serif'] },
       borderRadius: { xl2: '18px' },
     },

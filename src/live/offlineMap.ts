@@ -49,7 +49,16 @@ export function setupOfflineMap(): Promise<void> {
 const F = { reg: ['Noto Sans Regular'], med: ['Noto Sans Medium'] };
 
 /** Yandex uslubiga yaqin, toza va o'qilishi oson xarita ko'rinishi. */
-export function offlineStyle(): StyleSpecification {
+/** Kunduzgi rang → tungi rang */
+const NIGHT: Record<string, string> = { '#F4F6F5': '#1A2120', '#DCEBD8': '#1D2B25', '#DDE5D5': '#1E2926', '#ECEEED': '#202827', '#F0F1EF': '#202827', '#EFF1F0': '#1D2524', '#C3DFEA': '#16333F', '#AFD3E2': '#1B3F4D', '#B7BFBD': '#4A5653', '#A9A9B3': '#4A5653', '#DCCB9E': '#4B4632', '#D9DEDC': '#2A3432', '#F5E3B3': '#6A6040', '#FAF0D2': '#544F3A', '#FFFFFF': '#36413F', '#5A6562': '#B4C0BD', '#5E8FA3': '#7FB2C6', '#7C8784': '#8B9794', '#36413E': '#CBD5D2', '#101817': '#EAF1EF' };
+export function offlineStyle(dark = false): StyleSpecification {
+  const s = dayStyle();
+  if (!dark) return s;
+  const swap = (x: unknown): unknown => (typeof x === 'string' ? NIGHT[x] ?? x : Array.isArray(x) ? x.map(swap) : x);
+  for (const l of s.layers) if (l.paint) for (const [k, v] of Object.entries(l.paint)) (l.paint as Record<string, unknown>)[k] = k === 'text-halo-color' ? '#1A2120' : swap(v);
+  return s;
+}
+function dayStyle(): StyleSpecification {
   const src = 'uz';
   const roadColor: maplibregl.ExpressionSpecification = ['match', ['get', 'kind'],
     ['motorway', 'trunk'], '#F5E3B3', 'primary', '#FAF0D2', 'secondary', '#FFFFFF', 'tertiary', '#FFFFFF', '#FFFFFF'];

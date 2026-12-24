@@ -65,8 +65,8 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
   const row = (id: string, no: number | null, name: string, color?: string) => {
     const c = count(id), on = sel === id;
     return (
-      <button key={id} aria-pressed={on} onClick={() => { choose(id); setOpen(false); }} className={`flex w-full flex-none items-center gap-2.5 rounded-xl px-2 py-2 text-left ${on ? 'bg-brand-soft' : 'hover:bg-[#F5F7F6]'}`}>
-        {no != null ? <LineNo no={no} color={color} /> : <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#E9EDEC]"><Icon name={id === 'all' ? 'swap' : 'user'} size={18} /></span>}
+      <button key={id} aria-pressed={on} onClick={() => { choose(id); setOpen(false); }} className={`flex w-full flex-none items-center gap-2.5 rounded-xl px-2 py-2 text-left ${on ? 'bg-brand-soft' : 'hover:bg-canvas'}`}>
+        {no != null ? <LineNo no={no} color={color} /> : <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-hair"><Icon name={id === 'all' ? 'swap' : 'user'} size={18} /></span>}
         <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-bold">{name}</span><span className="block whitespace-nowrap text-[13px] text-ink-2">{c.d} Damas, {c.y} yengil, {c.p} buyurtma</span></span>
       </button>
     );
@@ -105,7 +105,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
 
       {/* Tafsilot va ro'yxat */}
       <aside aria-label="Mashinalar va yo‘lovchilar" className="flex max-h-[42%] flex-none flex-col gap-4 overflow-y-auto border-line bg-white p-4 max-lg:border-t lg:max-h-none lg:w-[330px] lg:border-l">
-        {line && <div className="flex items-center gap-3"><LineNo no={line.no} color={lineColor(line)} /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate">{line.name}</b><span className="text-[13px] text-ink-2">{line.stops.length + (line.extra?.length ?? 0) + 1} bekat</span></span><button onClick={() => onEdit(line)} className="h-11 flex-none rounded-xl bg-[#F1F4F3] px-3 text-sm font-extrabold text-brand-ink">Tahrirlash</button></div>}
+        {line && <div className="flex items-center gap-3"><LineNo no={line.no} color={lineColor(line)} /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate">{line.name}</b><span className="text-[13px] text-ink-2">{line.stops.length + (line.extra?.length ?? 0) + 1} bekat</span></span><button onClick={() => onEdit(line)} className="h-11 flex-none rounded-xl bg-soft px-3 text-sm font-extrabold text-brand-ink">Tahrirlash</button></div>}
         {car && (
           <div className="rounded-2xl bg-brand-soft p-3.5">
             <div className="flex items-center gap-3"><span aria-hidden="true" className="block h-[42px] w-[72px] flex-none" dangerouslySetInnerHTML={{ __html: sideView(car.vehicle, car.color) }} /><span className="min-w-0 leading-tight"><b className="block text-lg">{car.plate}</b><span className="text-sm text-ink-2">{car.name}. {[colorName(car.vehicle, car.color), car.vehicle === 'damas' ? 'Damas' : 'yengil avto'].filter(Boolean).join(' ')}</span></span></div>
@@ -125,7 +125,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
         <section>
           <h2 className="mb-1 font-extrabold">Yo‘lovchilar ({people.length})</h2>
           {people.map((o) => (
-            <button key={o.id} aria-pressed={pick === o.id} onClick={() => show1(o.id, where(o))} className="flex w-full items-center gap-3 border-b border-[#E9EDEC] py-2 text-left">
+            <button key={o.id} aria-pressed={pick === o.id} onClick={() => show1(o.id, where(o))} className="flex w-full items-center gap-3 border-b border-hair py-2 text-left">
               <span className={`flex h-9 w-9 flex-none items-center justify-center rounded-full font-extrabold ${o.state === 'waiting' ? 'bg-brand text-ink' : 'bg-gold text-navy'}`}>{o.seats}</span>
               <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-bold">{o.forName ?? o.pname}</span><span className="block truncate text-[13px] text-ink-2">{STATE[o.state]}. {o.pickup.label}</span></span>
             </button>
@@ -135,7 +135,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
         <section>
           <h2 className="mb-1 font-extrabold">Mashinalar ({myCars.length})</h2>
           {myCars.map((d) => (
-            <button key={d.id} aria-pressed={pick === d.id} onClick={() => show1(d.id, d)} className="flex w-full items-center gap-3 border-b border-[#E9EDEC] py-2 text-left">
+            <button key={d.id} aria-pressed={pick === d.id} onClick={() => show1(d.id, d)} className="flex w-full items-center gap-3 border-b border-hair py-2 text-left">
               <span aria-hidden="true" className="block h-[28px] w-[48px] flex-none" dangerouslySetInnerHTML={{ __html: sideView(d.vehicle, d.color) }} />
               <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-bold">{d.plate}</span><span className="block truncate text-[13px] text-ink-2">{d.name}. {sel === 'all' ? nameOf(lineOfCar(d)) : d.dir === 'toMahalla' ? 'Mahallaga' : 'Shaharga'}</span></span>
               <b className="flex-none text-sm">{d.free} joy</b>

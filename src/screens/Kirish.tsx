@@ -1,12 +1,13 @@
 // KIRISH: logotip, admin almashtira oladigan rasm, rol tanlash
 import { Link } from 'react-router-dom';
-import { Icon, Logo, Screen, Wordmark } from '../components/ui';
+import { Icon, NightButton, Logo, Screen, Wordmark } from '../components/ui';
 import { useLive } from '../live/LiveStore';
 
 export default function Kirish() {
   const { cfg, status } = useLive();
   return (
     <Screen>
+      <NightButton className="absolute right-4 top-4 h-11 w-11 shadow-md" />
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-5 py-8 text-center">
         <Logo size={104} />
         <div>

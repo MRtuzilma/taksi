@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { findRoute, readGraph } from '../src/live/offlineRouter';
+import { findRoute, patchGraph, readGraph } from '../src/live/offlineRouter';
 import { nearStage } from '../src/live/voice';
-import { bookableCars, doorFee, wholePrice, RETRY_AUTO, RETRY_REFUSED, WAIT_LIMIT, assignWins, canServe, etaSeconds, giveSeats, isLive, splitPlan, seatsTaken, mergeOrder, nextOfferTarget, nextTarget, seatPrice, yengilPrice, damasPrice, commission } from '../src/live/dispatch';
+import { avgStars, isFresh, tierCfg, bookableCars, doorFee, wholePrice, RETRY_AUTO, RETRY_REFUSED, WAIT_LIMIT, assignWins, canServe, etaSeconds, giveSeats, isLive, splitPlan, seatsTaken, mergeOrder, nextOfferTarget, nextTarget, seatPrice, yengilPrice, damasPrice, commission } from '../src/live/dispatch';
 import { applyMessage } from '../src/live/LiveStore';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../src/live/config';
 import { MAHALLAS, describe, districtAt, guessMahalla, norm } from '../src/live/mahallas';
@@ -30,7 +30,7 @@ check('Hamma Damas rad etsa — yengil avtoga, u ham rad etsa — hech kim', nex
 check('Joyi yetmagan Damas tanlanmaydi (C: 2 bo‘sh, 3 kishi)', !canServe(C, order));
 check('Teskari yo‘nalishdagi Damas tanlanmaydi (D)', !canServe(D, order));
 check('Damas bor joyda yengil avtoga Damas buyurtmasi bormaydi (E)', nextOfferTarget(order, all, ['A'], now)?.id !== 'E');
-check('Offline/eskirgan haydovchi tanlanmaydi', nextOfferTarget(order, [drv('X', 41.5, { ts: now - 60_000 })], [], now) === null);
+check('Offline/eskirgan haydovchi tanlanmaydi', nextOfferTarget(order, [drv('X', 41.5, { ts: now - 200_000 })], [], now) === null);
 
 const v = (id: string, state: OrderView['state'], ts: number): OrderView => ({ ...order, id, state, declined: [], assign: { orderId: id, driverId: 'A', driverName: 'A', plate: '', vehicle: 'damas', status: 'taken', ts } });
 check('Avval olinmagan yo‘lovchiga boradi', nextTarget([v('r', 'riding', 1), v('t', 'taken', 2)])?.order.id === 't');
@@ -119,7 +119,7 @@ check('Tanlov eslab qolinadi', learn(learn({}, 'x', 1), 'x', 2).x.n === 2);
 const mid = { lat: (L1.stops[0].lat + L1.stops[1].lat) / 2, lng: (L1.stops[0].lng + L1.stops[1].lng) / 2 };
 check('Haydovchi bekati tartibda o‘z o‘rnida', boardStops({ ...L1, extra: [{ ...mid, id: 'e', lineId: 'l1', label: 'O‘rta', by: 'd', byName: 'D', ts: 1 }] }).some((x, i, a) => x.label === 'O‘rta' && i > 0 && i < a.length));
 
-check('Tez yursa xarita uzoqlashadi, to‘xtasa yaqinlashadi', zoomForSpeed(0) === 17 && zoomForSpeed(8) > zoomForSpeed(20) && zoomForSpeed(60) === 13.4);
+check('Tez yursa xarita uzoqlashadi, to‘xtasa yaqinlashadi', zoomForSpeed(0) === 16.8 && zoomForSpeed(8) > zoomForSpeed(20) && zoomForSpeed(60) >= 15);
 check('Bir yo‘ldagi yo‘nalishlar yonma-yon chiziladi', (() => { const a = Array.from({ length: 30 }, (_, i) => P(i * 100)), b = a.slice(5), c = Array.from({ length: 30 }, (_, i) => P(i * 100, 5000)); return lanes([a, b, c]).join() === '0,1,0'; })());
 {
   const a = autoStops([P(0), P(10000)], [{ name: 'Yaqin MFY', ...P(3000, 200) }, { name: 'Zich', ...P(3300, 300) }, { name: 'Uzoq', ...P(5000, 3000) }, { name: 'Shaharda', ...P(9800) }], 'Bosh bekati');
@@ -164,9 +164,36 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
     if (p.some((_, x) => x > 1 && p.slice(0, x - 1).some((_, y) => y > 0 && cut(p[x - 1], p[x], p[y - 1], p[y])))) loops++;
     const s = findRoute(g, a, b, true)!; if (r.meters > s.meters * 1.35 + 50) long++;
   }
+  // Admin yo'l tuzatishi
+  const A1 = { lat: 41.4801, lng: 60.7898 }, B1 = { lat: 41.5506, lng: 60.6317 }, r0 = findRoute(g, A1, B1)!;
+  const cut0 = r0.points.slice(Math.floor(r0.points.length * 0.4), Math.floor(r0.points.length * 0.6)), on = (r: typeof r0) => cut0.filter((p) => r.points.some((q) => Math.abs(q.lat - p.lat) < 2e-5 && Math.abs(q.lng - p.lng) < 2e-5)).length / cut0.length;
+  const rb = findRoute(patchGraph(g, [{ id: 'b', kind: 'ban', pts: cut0 }]), A1, B1)!;
+  check('«Bu yo‘ldan yurmasin»: marshrut boshqa yo‘ldan o‘tadi', on(r0) === 1 && on(rb) < 0.5 && rb.meters < r0.meters * 1.6);
+  const back = findRoute(patchGraph(patchGraph(g, []), [{ id: 'u', kind: 'use', pts: rb.points.slice(1, -1) }]), A1, B1)!;
+  check('«Shu yo‘ldan yursin»: marshrut ko‘rsatilgan yo‘lga o‘tadi', on(back) < 0.5);
+  const P1 = { lat: 41.4801, lng: 60.7898 }, P2 = { lat: 41.4851, lng: 60.7958 }, w0 = findRoute(g, P1, P2)!, w1 = findRoute(patchGraph(g, [{ id: 'n', kind: 'add', pts: [w0.points[1], w0.points[w0.points.length - 2]] }]), P1, P2)!;
+  check('Yangi yo‘l qo‘shilsa, marshrut qisqaradi', w1.meters < w0.meters - 20);
   console.log(`  ${n} ta yo'l: ${loops} tasi o'zini kesib o'tdi, ${long} tasi eng qisqasidan ancha uzun, eng sekini ${Math.round(ms)} ms`);
   check('Marshrut kvartalni aylanib, o‘zini kesib o‘tmaydi', n > 100 && loops === 0);
   check('Marshrut eng qisqa yo‘ldan ko‘pi bilan 35 % uzun', long === 0);
+}
+
+// Reyting, komfort va jonlilik
+{
+  const at = (id: string, lat: number, x: Partial<DriverPresence>) => drv(id, lat, { vehicle: 'yengil', free: 4, lineId: undefined, dir: undefined, ...x });
+  const o2: Order = { ...order, vehicle: 'yengil', seats: 4, lineId: undefined, dir: undefined, price: 50_000, prate: 4.9 };
+  const low = at('L', 41.503, { rating: 4.3 }), top = at('T', 41.507, { rating: 5 }), far = at('F', 41.53, { rating: 5 });
+  check('Reytingi baland haydovchi 450 m uzoqroq bo‘lsa ham birinchi', nextOfferTarget(o2, [low, top], [], now)?.id === 'T');
+  check('Juda uzoq bo‘lsa, yaqindagisi oladi', nextOfferTarget(o2, [low, far], [], now)?.id === 'L');
+  check('Reytingi past yo‘lovchiga o‘ziga yaqin reytingli haydovchi', nextOfferTarget({ ...o2, prate: 3.5 }, [at('L', 41.503, { rating: 3.8 }), at('T', 41.5025, { rating: 5 })], [], now)?.id === 'L');
+  check('Komfortga faqat komfort mashina', nextOfferTarget({ ...o2, comfort: true }, [low, { ...far, comfort: true }], [], now)?.id === 'F' && !canServe(low, { ...o2, comfort: true }));
+  check('Komfort narxi alohida', wholePrice(10_000, 0, tierCfg(DEFAULT_CONFIG, true)) === 35_000);
+  check('Baholar o‘rtachasi, bitta yomon baho yiqitmaydi', avgStars([1])!.avg === 1 && avgStars([1])!.weight > 3.8 && avgStars([]) === null);
+  check('Qisqa uzilishda mashina xaritadan yo‘qolmaydi, lekin taklif bormaydi', isLive({ ...low, ts: now - 100_000 }, now) && !isFresh({ ...low, ts: now - 100_000 }, now));
+  const T0 = Date.now(), slow = { ...low, ts: T0 - 300_000 }; // telefon soati 5 daqiqa orqada
+  let r1 = applyMessage({ drivers: {} } as never, ['drv', 'L'], slow, false);
+  r1 = applyMessage(r1, ['drv', 'L'], { ...slow, ts: slow.ts + 10_000 }, true);
+  check('Telefon soati orqada bo‘lsa ham mashina o‘chib-yonmaydi', isLive(r1.drivers.L, Date.now()));
 }
 
 console.log(`\nHammasi to‘g‘ri: ${ok} ta tekshiruv.`);

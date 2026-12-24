@@ -3,6 +3,14 @@
 @tailwind components;
 @tailwind utilities;
 
+:root { --surface: 255 255 255; --ink: 16 24 23; --ink-2: 71 82 79; --ink-3: 102 113 110; --navy: 16 24 23; --brand-soft: 228 249 246; --brand-ink: 0 121 111; --line: 221 228 226; --hair: 233 237 236; --soft: 241 244 243; --base: 239 242 241; --mute: 188 199 196; --bg: 247 249 248; }
+.dark { color-scheme: dark; --surface: 22 29 28; --ink: 234 241 239; --ink-2: 180 192 189; --ink-3: 144 157 153; --navy: 52 64 61; --brand-soft: 18 58 54; --brand-ink: 74 222 207; --line: 52 63 60; --hair: 42 52 50; --soft: 34 43 41; --base: 16 22 21; --mute: 92 106 102; --bg: 28 36 35; }
+/* Feruza ustidagi yozuv tunda ham qora; qizil tunda yorug'roq */
+.dark :is(.bg-brand, .bg-gold):is(.text-ink, .text-navy, .text-white), .dark :is(.bg-brand, .bg-gold) { color: #101817; }
+.dark :is(.bg-brand, .bg-gold) :is(.text-ink, .text-ink-2, .text-ink-3, .text-navy) { color: #101817; }
+.dark .text-navy { color: rgb(var(--ink)); } .dark .text-red-700 { color: #ff8f86; } .dark .bg-red-50 { background-color: #3a2321; } .dark .bg-red-700 { color: #fff; }
+input { background-color: transparent; }
+
 html,
 body,
 #root {
@@ -12,7 +20,8 @@ body {
   margin: 0;
   overscroll-behavior: none;
   font-family: 'Manrope Variable', Manrope, system-ui, sans-serif;
-  color: #101817;
+  color: rgb(var(--ink));
+  background: rgb(var(--surface));
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -84,13 +93,25 @@ button { transition: transform .08s ease, box-shadow .12s ease, background-color
 button.bg-brand:not(:disabled):hover { background-color: #0fc0af; }
 .shadow-md { box-shadow: 0 1px 2px rgba(16, 24, 23, .08), 0 6px 18px -4px rgba(16, 24, 23, .18) !important; }
 
+/* Panel tutqichi: odatda oq, ko'rilmagan ma'lumot bo'lsa feruza bo'lib yonib-o'chadi */
+.grab { flex: none; display: flex; width: 100%; height: 26px; align-items: center; justify-content: center; touch-action: none; cursor: ns-resize; }
+.grab:active { transform: none; }
+.grab span { width: 74px; height: 7px; border-radius: 4px; background: rgb(var(--surface)); border: 1.5px solid rgb(var(--mute)); box-sizing: border-box; }
+.grab .lit { background: #12cdbb; border-color: #12cdbb; animation: ug-lit 1.1s ease-in-out infinite; }
+@keyframes ug-lit { 50% { opacity: .25; } }
+/* Taklif ketgan mashina atrofida to'lqin */
+.ug-ask::before { content: ''; position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px; border-radius: 50%; background: rgba(18, 205, 187, .4); animation: ug-pulse 1.6s ease-out infinite; }
+.dark .ug-pick .stick { background: #eaf1ef; }
+.dark .maplibregl-ctrl-attrib { background: rgba(22, 29, 28, .8); } .dark .maplibregl-ctrl-attrib a { color: #b4c0bd; }
+
 /* ---------- Ekran: telefonda pastki panel, keng oynada chapdagi panel ---------- */
 .stage { container: stage / inline-size; }
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 600; margin: 0 auto; max-width: 560px; overflow-y: auto; border-radius: 26px 26px 0 0; background: #fff; box-shadow: 0 -8px 28px rgba(16, 24, 23, .18); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 600; margin: 0 auto; max-width: 560px; overflow: hidden; border-radius: 26px 26px 0 0; background: rgb(var(--surface)); box-shadow: 0 -8px 28px rgba(16, 24, 23, .18); }
 .topbar { left: 12px; right: 12px; margin: 0 auto; max-width: 536px; }
 @container stage (min-width: 900px) {
   .sheet { left: 16px; right: auto; bottom: 16px; margin: 0; width: 400px; max-height: calc(100% - 196px); border-radius: 26px; box-shadow: 0 12px 36px rgba(16, 24, 23, .24); }
   .sheet.low { max-height: calc(100% - 300px); }
+  .grab { height: 14px; pointer-events: none; }
   .topbar { left: 16px; right: auto; margin: 0; width: 400px; }
   .ovl { right: auto; width: 432px; box-shadow: 8px 0 32px rgba(16, 24, 23, .22); }
 }

@@ -1,6 +1,6 @@
 // Masofa, marshrut va harakat hisoblari.
 import { ROUTER_URL } from './config';
-import { offlineRoute } from './offlineRouter';
+import { offlineRoute, roadVersion } from './offlineRouter';
 import type { LatLng } from './types';
 
 /** Ikki nuqta orasidagi to'g'ri masofa (metr) — faqat "kim yaqinroq" ni tanlash uchun. */
@@ -29,7 +29,7 @@ const cache = new Map<string, RouteResult>();
 
 /** Yo'l bo'yicha marshrut. Narx ham shu masofadan hisoblanadi (to'g'ri chiziqdan emas). */
 export async function route(from: LatLng, to: LatLng): Promise<RouteResult> {
-  const key = [from.lat, from.lng, to.lat, to.lng].map((n) => n.toFixed(4)).join(',');
+  const key = roadVersion + ':' + [from.lat, from.lng, to.lat, to.lng].map((n) => n.toFixed(4)).join(',');
   const hit = cache.get(key);
   if (hit) return hit;
   // 1) Internetsiz: ilova ichidagi yo'l tarmog'i
@@ -82,11 +82,11 @@ export function advanceAlong(points: LatLng[], pos: LatLng, step: number): LatLn
     const d = meters(pos, { lat: a.lat + dy * t, lng: a.lng + dx * t });
     if (d < best) { best = d; seg = i; }
   }
-  let cur = { ...pos };
+  let cur: LatLng = { lat: pos.lat, lng: pos.lng };
   let left = step;
   for (let i = seg + 1; i < points.length && left > 0; i++) {
     const d = meters(cur, points[i]);
-    if (d <= left) { left -= d; cur = { ...points[i] }; }
+    if (d <= left) { left -= d; cur = { lat: points[i].lat, lng: points[i].lng }; }
     else {
       const f = left / d;
       cur = { lat: cur.lat + (points[i].lat - cur.lat) * f, lng: cur.lng + (points[i].lng - cur.lng) * f };
@@ -107,10 +107,10 @@ export function som(n: number): string {
   return Math.round(n).toLocaleString('ru-RU').replace(/\u00a0|,/g, ' ') + ' so‘m';
 }
 
-/** Tezlikka mos masshtab: to'xtaganda yaqin, tez yurganda uzoqroq ko'rinadi. */
+/** Tezlikka mos masshtab: to'xtaganda yaqin, tez yurganda sal uzoqroq. Juda uzoqlashib ketmaydi. */
 export function zoomForSpeed(ms: number): number {
-  const k = ms * 3.6, T = [[0, 17], [10, 16.7], [25, 16], [45, 15.3], [70, 14.6], [100, 14], [150, 13.4]];
-  if (k >= 150) return 13.4;
+  const k = ms * 3.6, T = [[0, 16.8], [20, 16.5], [45, 16], [70, 15.6], [100, 15.3], [150, 15.1]];
+  if (k >= 150) return 15.1;
   const i = T.findIndex((t) => t[0] > k), [a, b] = [T[i - 1], T[i]];
   return a[1] + ((b[1] - a[1]) * (k - a[0])) / (b[0] - a[0]);
 }

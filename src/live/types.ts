@@ -54,6 +54,8 @@ export interface Profile {
   capacity?: number;
   /** Yengil avto rangi (cars.ts COLORS). Damas doim oq */
   color?: string;
+  /** Yengil avto modeli: "Chevrolet Cobalt" */
+  model?: string;
   /** O'z mahallasi (yo'lovchi) yoki xizmat ko'rsatadigan mahallasi (Damas) */
   mahalla?: string;
   mahallaId?: number;
@@ -68,6 +70,9 @@ export interface DriverPresence extends LatLng {
   name: string;
   vehicle: VehicleType;
   color?: string;
+  model?: string;
+  /** Admin «Komfort» deb belgilagan model */
+  comfort?: boolean;
   plate: string;
   capacity: number;
   free: number;
@@ -106,6 +111,12 @@ export interface Order {
   door?: { m: number; fee: number };
   /** Butun mashina: narx ichidagi kelish haqi */
   come?: number;
+  /** Faqat «Komfort» mashina keladi */
+  comfort?: boolean;
+  /** Yo'lovchining reytingi (chaqirgan paytdagi) */
+  prate?: number;
+  /** Yo'lovchi «Hozir chiqaman»ni bosgan vaqti */
+  coming?: number;
   /** Boshqa odam uchun chaqirilgan bo'lsa — uning ismi */
   forName?: string;
   /** Yo'lovchi telefonining ochiq kaliti (raqam va qo'ng'iroqni shifrlash uchun) */
@@ -133,8 +144,14 @@ export interface Plan {
   at: number;
   /** Haydovchi o'zi band qilgan joylar (telefon qilganlar) */
   block?: number[];
+  pk?: string;
+  model?: string;
+  /** Haydovchining hamma yozilganlarga xabari */
+  note?: { text: string; ts: number };
   ts: number;
 }
+/** VAQTGA YOZILISH: yo'lovchi qachon ketishini belgilaydi. Haydovchilar faqat sonini ko'radi, qabul qilgach ismi, 30 daqiqa qolganda joyi ochiladi. */
+export interface Want { id: string; pid: string; name: string; pk?: string; lineId: string; dir: Direction; at: number; seats: number; pickup: Place; drop: Place; walk?: Walk; ts: number }
 /** Rejali reysdan olingan joy. Yo'lovchi yozadi. */
 export interface Booking {
   planId: string;
@@ -147,6 +164,8 @@ export interface Booking {
   drop: Place;
   walk?: Walk;
   price: number;
+  /** Vaqtga yozilganlardan qabul qilingan */
+  want?: boolean;
   ts: number;
 }
 
@@ -198,6 +217,7 @@ export interface Assign {
   plate: string;
   vehicle: VehicleType;
   color?: string;
+  model?: string;
   status: TripStatus;
   /** Haydovchi mashinasida haqiqatda berilgan o'rindiqlar */
   seatIds?: number[];
@@ -209,6 +229,14 @@ export interface Assign {
 
 export interface FootPath { id: string; pts: LatLng[]; v?: number; del?: boolean }
 
+/** ADMIN YO'L TUZATISHI (avtomobil uchun): add — xaritada yo'q yo'l, use — shu yo'ldan yursin, ban — shu yo'ldan yurmasin */
+export interface RoadFix { id: string; kind: 'add' | 'use' | 'ban'; pts: LatLng[]; v?: number; del?: boolean }
+/** Tariflar: ko'p chaqirilgani birinchi turadi */
+export type Tier = 'damas' | 'birga' | 'butun' | 'komfort';
+/** Bitta yo'lovchi oylar bo'yicha qaysi tarifni necha marta chaqirgani */
+export type Usage = Record<string, Partial<Record<Tier, number>>>;
+export interface Star { r: number; ts: number }
+
 export interface Config {
   lines: Line[];
   yengilSeat: number; // yengil avtoda «Birga» 1 kishi narxi (standart)
@@ -218,6 +246,13 @@ export interface Config {
   tg?: string; // taksi parkining Telegram nomi (@siz)
   yengilPerKm: number;
   yengilMin: number;
+  /** Komfort: 1 km narxi va eng kami */
+  comfortPerKm: number;
+  comfortMin: number;
+  /** Komfort modellar va admin qo'shgan modellar */
+  comfort: string[];
+  models?: string[];
+  roads?: RoadFix[];
   /** Butun mashina yo'lovchi oldiga kelishi: 1 km narxi */
   comePerKm: number;
   /** «Birga»da uydan olib ketish: yo'nalishdan har homeStep metr ichkariga homeFee so'm */

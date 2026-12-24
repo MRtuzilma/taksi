@@ -34,7 +34,7 @@ function seed(part: Part, kv: Kv) {
   const n = String(100 + Math.floor(Math.random() * 900));
   const p: Profile = part === 'damas'
     ? { id: newId('d'), name: 'Sardor', role: 'driver', vehicle: 'damas', color: 'oq', plate: `90 A ${n} BC`, capacity: 6 }
-    : { id: newId('d'), name: 'Aziz', role: 'driver', vehicle: 'yengil', color: 'kumush', plate: `90 Y ${n} AA`, capacity: 4 };
+    : { id: newId('d'), name: 'Aziz', role: 'driver', vehicle: 'yengil', color: 'kumush', model: 'Chevrolet Tracker', plate: `90 Y ${n} AA`, capacity: 4 };
   kv.set('urganchga-last-driver', JSON.stringify(p));
 }
 const fromHash = () => { const h = location.hash.slice(1); return PARTS.some((p) => p.k === h) || h === 'hammasi' ? (h as Part | 'hammasi') : null; };

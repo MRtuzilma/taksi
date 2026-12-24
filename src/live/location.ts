@@ -44,6 +44,31 @@ export function useGps(enabled = true, fixed: LatLng | null = null): GpsState {
   return s;
 }
 
+/** Oyna orqada qolganda brauzer taymerni sekinlashtiradi va mashina xaritadan yo'qolib qoladi. Worker ichidagi taymer sekinlashmaydi. */
+export function ticker(f: () => void, ms: number): () => void {
+  try {
+    const url = URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`], { type: 'text/javascript' }));
+    const w = new Worker(url);
+    let ok = false;
+    w.onmessage = () => { ok = true; f(); };
+    const spare = setInterval(() => { if (!ok) f(); }, ms); // worker taqiqlangan sahifada
+    return () => { w.terminate(); URL.revokeObjectURL(url); clearInterval(spare); };
+  } catch { const t = setInterval(f, ms); return () => clearInterval(t); }
+}
+/** Shu nom bilan faqat bitta oyna ishlaydi (birinchi ochilgani). Brauzer bilmasa, doim true. */
+export function useOnlyTab(id: string | null): boolean {
+  const [own, setOwn] = useState(true);
+  useEffect(() => {
+    const locks = navigator.locks;
+    if (!id || !locks) { setOwn(true); return; }
+    let free: () => void = () => {};
+    const ctl = new AbortController(), wait = setTimeout(() => setOwn(false), 400);
+    locks.request('ug-' + id, { signal: ctl.signal }, () => { clearTimeout(wait); setOwn(true); return new Promise<void>((r) => { free = r; }); }).catch(() => {});
+    return () => { clearTimeout(wait); ctl.abort(); free(); };
+  }, [id]);
+  return own;
+}
+
 /** Ish paytida ekran o'chib qolmasin (o'chsa, buyurtma va joylashuv to'xtaydi). */
 export function useAwake(on: boolean) {
   useEffect(() => {

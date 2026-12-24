@@ -1,7 +1,7 @@
 // INTERNETSIZ MARSHRUT: Xorazm yo'l tarmog'i ilova ichida (sizning xaritangizdagi yo'llardan yasalgan).
 // Eng tez yo'l A* algoritmi bilan telefonning o'zida hisoblanadi.
 import graphUrl from '../assets/map/roads.ugr?url'; // gzip bilan siqilgan yo'l tarmog'i
-import type { LatLng } from './types';
+import type { LatLng, RoadFix } from './types';
 
 export interface Graph {
   n: number;
@@ -11,6 +11,9 @@ export interface Graph {
   tgt: Uint32Array;
   wt: Float32Array;
   grid: Map<number, number[]>;
+  /** Admin tuzatishlari: har bir bo'lakning "narxi" shuncha barobar (kam — afzal) */
+  mul?: Float32Array;
+  minMul?: number;
 }
 
 const CELL = 0.004; // ~400 m
@@ -47,7 +50,7 @@ async function gunzip(buf: ArrayBuffer): Promise<ArrayBuffer> {
   return new Response(stream).arrayBuffer();
 }
 
-export function loadGraph(): Promise<Graph | null> {
+function baseGraph(): Promise<Graph | null> {
   if (loading) return loading;
   loading = (async () => {
     try {
@@ -59,6 +62,67 @@ export function loadGraph(): Promise<Graph | null> {
     }
   })();
   return loading;
+}
+
+// ADMIN YO'L TUZATISHLARI: yangi yo'l qo'shiladi, afzal yoki yurilmaydigan yo'l belgilanadi. Hamma telefonda bir xil.
+let fixes: RoadFix[] = [], fixSrc: unknown = null, patched: { v: number; g: Graph | null } | null = null;
+export let roadVersion = 0;
+export function setRoads(list: RoadFix[] | undefined) {
+  const sig = JSON.stringify((list ?? []).map((r) => [r.id, r.v, r.kind, r.pts.length]));
+  if (fixSrc === sig || (!fixSrc && !list?.length)) return;
+  fixSrc = sig; fixes = (list ?? []).filter((r) => r.pts.length > 1); roadVersion++;
+}
+export async function loadGraph(): Promise<Graph | null> {
+  const g = await baseGraph();
+  if (!g || !fixes.length) return g;
+  if (patched?.v !== roadVersion) patched = { v: roadVersion, g: patchGraph(g, fixes) };
+  return patched.g;
+}
+const PREFER = 0.5, AVOID = 8;
+export function patchGraph(g: Graph, list: RoadFix[]): Graph {
+  const lat = Array.from(g.lat), lng = Array.from(g.lng), extra: [number, number, number][] = [];
+  const both = (a: number, b: number, kmh: number) => { const s = dist(lat[a], lng[a], lat[b], lng[b]) / (kmh / 3.6); if (a !== b) extra.push([a, b, s], [b, a, s]); };
+  for (const r of list) if (r.kind === 'add') {
+    let was = -1;
+    r.pts.forEach((p, i) => {
+      const a = r.pts[i - 1], n = i ? Math.max(1, Math.ceil(dist(a.lat, a.lng, p.lat, p.lng) / 8)) : 1;
+      for (let k = i ? 1 : n; k <= n; k++) {
+        const q = i ? { lat: a.lat + ((p.lat - a.lat) * k) / n, lng: a.lng + ((p.lng - a.lng) * k) / n } : p, tip = k === n && (i === 0 || i === r.pts.length - 1);
+        const e = onEdge(g, q), join = e && e.d <= (tip ? 40 : 4);
+        if (!join && k < n) continue; // oraliq nuqta faqat ko'cha bilan kesishgan joyda kerak
+        const id = lat.push(q.lat) - 1; lng.push(q.lng);
+        if (join) { both(id, e.u, 25); both(id, e.v, 25); }
+        if (was >= 0) both(was, id, 30);
+        was = id;
+      }
+    });
+  }
+  const n = lat.length, off = new Uint32Array(n + 1), more: [number, number][][] = [];
+  for (const [a, b, s] of extra) (more[a] ??= []).push([b, s]);
+  for (let i = 0; i < n; i++) off[i + 1] = off[i] + (i < g.n ? g.off[i + 1] - g.off[i] : 0) + (more[i]?.length ?? 0);
+  const tgt = new Uint32Array(off[n]), wt = new Float32Array(off[n]), mul = new Float32Array(off[n]).fill(1);
+  for (let i = 0; i < n; i++) {
+    let o = off[i];
+    if (i < g.n) for (let e = g.off[i]; e < g.off[i + 1]; e++) { tgt[o] = g.tgt[e]; wt[o++] = g.wt[e]; }
+    for (const [b, s] of more[i] ?? []) { tgt[o] = b; wt[o++] = s; }
+  }
+  const grid = new Map(g.grid);
+  for (let i = g.n; i < n; i++) { const k = key(lat[i], lng[i]); grid.set(k, [...(grid.get(k) ?? []), i]); }
+  const out: Graph = { n, lat: Float64Array.from(lat), lng: Float64Array.from(lng), off, tgt, wt, grid, mul, minMul: 1 };
+  for (const r of list) if (r.kind !== 'add') {
+    const near = (a: number, b: number) => { // nuqta chizilgan yo'l ustidami (10 m)
+      const k = Math.cos((a * Math.PI) / 180);
+      return r.pts.some((p, i) => { if (!i) return false; const s = r.pts[i - 1], dx = (p.lng - s.lng) * k, dy = p.lat - s.lat, t = Math.max(0, Math.min(1, ((b - s.lng) * k * dx + (a - s.lat) * dy) / (dx * dx + dy * dy || 1e-15))); return dist(a, b, s.lat + dy * t, s.lng + (p.lng - s.lng) * t) < 10; });
+    };
+    const la = r.pts.map((p) => p.lat), lo = r.pts.map((p) => p.lng), y0 = Math.min(...la) - 0.0002, y1 = Math.max(...la) + 0.0002, x0 = Math.min(...lo) - 0.0002, x1 = Math.max(...lo) + 0.0002;
+    for (let x = Math.floor(y0 / CELL) - 1; x <= Math.floor(y1 / CELL) + 1; x++) for (let y = Math.floor(x0 / CELL) - 1; y <= Math.floor(x1 / CELL) + 1; y++) for (const u of grid.get(x * 100000 + y) ?? []) for (let e = off[u]; e < off[u + 1]; e++) {
+      const v = tgt[e], ma = (out.lat[u] + out.lat[v]) / 2, mo = (out.lng[u] + out.lng[v]) / 2;
+      if (ma < y0 || ma > y1 || mo < x0 || mo > x1 || !near(ma, mo) || !near((out.lat[u] * 3 + out.lat[v]) / 4, (out.lng[u] * 3 + out.lng[v]) / 4) || !near((out.lat[u] + out.lat[v] * 3) / 4, (out.lng[u] + out.lng[v] * 3) / 4)) continue;
+      mul[e] = r.kind === 'use' ? PREFER : AVOID;
+      if (r.kind === 'use') out.minMul = PREFER;
+    }
+  }
+  return out;
 }
 
 function dist(aLat: number, aLng: number, bLat: number, bLng: number) {
@@ -151,7 +215,7 @@ export function findRoute(g: Graph, from: LatLng, to: LatLng, shortest = false):
   if (same) seconds = dist(A.lat, A.lng, B.lat, B.lng) * pa.s;
   else {
     const cost = new Float64Array(g.n).fill(Infinity), prev = new Int32Array(g.n).fill(-1), done = new Uint8Array(g.n);
-    const h = new Heap(), guess = (i: number) => dist(g.lat[i], g.lng[i], B.lat, B.lng) / BEST;
+    const h = new Heap(), guess = (i: number) => (dist(g.lat[i], g.lng[i], B.lat, B.lng) / BEST) * (shortest ? 1 : g.minMul ?? 1);
     for (const n of [a.u, a.v]) { const c = dist(A.lat, A.lng, g.lat[n], g.lng[n]) * pa.c; if (c < cost[n]) { cost[n] = c; h.push(c + guess(n), n); } }
     let end = -1, best = Infinity, steps = 0;
     while (h.size) {
@@ -164,7 +228,7 @@ export function findRoute(g: Graph, from: LatLng, to: LatLng, shortest = false):
       for (let e = g.off[u]; e < g.off[u + 1]; e++) {
         const v = g.tgt[e];
         if (done[v]) continue;
-        const nd = cost[u] + roadCost(len(u, v), g.wt[e]);
+        const nd = cost[u] + roadCost(len(u, v), g.wt[e]) * (shortest ? 1 : g.mul?.[e] ?? 1);
         if (nd < cost[v]) { cost[v] = nd; prev[v] = u; h.push(nd + guess(v), v); }
       }
     }
@@ -174,8 +238,8 @@ export function findRoute(g: Graph, from: LatLng, to: LatLng, shortest = false):
     seconds = dist(A.lat, A.lng, g.lat[path[0]], g.lng[path[0]]) * pa.s + dist(B.lat, B.lng, g.lat[end], g.lng[end]) * pb.s;
     for (let i = 1; i < path.length; i++) seconds += sec(path[i - 1], path[i]);
   }
-  const points: LatLng[] = [from, A, ...path.map((i) => ({ lat: g.lat[i], lng: g.lng[i] })), B, to].filter((p, i, l) => !i || dist(p.lat, p.lng, l[i - 1].lat, l[i - 1].lng) > 0.5);
-  if (points.length < 2) points.push(to);
+  const points: LatLng[] = [{ lat: from.lat, lng: from.lng }, A, ...path.map((i) => ({ lat: g.lat[i], lng: g.lng[i] })), B, { lat: to.lat, lng: to.lng }].filter((p, i, l) => !i || dist(p.lat, p.lng, l[i - 1].lat, l[i - 1].lng) > 0.5);
+  if (points.length < 2) points.push({ lat: to.lat, lng: to.lng });
   let m = 0;
   for (let i = 1; i < points.length; i++) m += dist(points[i - 1].lat, points[i - 1].lng, points[i].lat, points[i].lng);
   return { points, meters: m, seconds: seconds + (a.d + b.d) / 8 };

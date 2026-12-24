@@ -15,6 +15,6 @@ export default defineConfig({
   build: demo ? {
     outDir: 'dist-demo', assetsInlineLimit: 0, modulePreload: false,
     rollupOptions: { output: { format: 'iife', inlineDynamicImports: true, entryFileNames: 'app.js',
-      assetFileNames: (a) => { const n = a.names?.[0] ?? ''; return /\.(pbf|pmtiles|ugr)$/.test(n) ? 'data/[name]-[hash].txt' : 'assets/[name]-[hash][extname]'; } } },
+      assetFileNames: (a) => { const n = a.names?.[0] ?? ''; return /\.(pbf|pmtiles|ugr|ugv)$/.test(n) ? 'data/[name]-[hash].txt' : 'assets/[name]-[hash][extname]'; } } },
   } : undefined,
 });

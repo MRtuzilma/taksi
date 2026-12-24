@@ -1,6 +1,8 @@
 // Umumiy kichik komponentlar: logotip, belgilar, tugmalar, ekran qobig'i, pastki menyu.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { setLook, useLook, type Voice } from '../live/look';
+import { say } from '../live/voice';
 
 export function Screen({ children, className = '' }: { children: ReactNode; className?: string }) {
   // Telefon kengligidagi ustun; kompyuterda o'rtada turadi.
@@ -18,7 +20,7 @@ export function Logo({ size = 64, tile = false, className = '' }: { size?: numbe
       {tile && <rect width="100" height="100" rx="24" fill="#12CDBB" />}
       <g transform={tile ? 'translate(16 16) scale(.68)' : undefined}>
         <path d="M73 24H42.500a13 13 0 0 0 0 26H57.500a13 13 0 0 1 0 26H49" fill="none" stroke={tile ? '#101817' : '#12CDBB'} strokeWidth="16" strokeLinecap="round" />
-        <circle cx="27" cy="76" r="9" fill={tile ? '#FFFFFF' : '#101817'} />
+        <circle cx="27" cy="76" r="9" fill={tile ? '#FFFFFF' : 'currentColor'} />
       </g>
     </svg>
   );
@@ -40,7 +42,7 @@ export function BackButton({ to, light = false }: { to?: string; light?: boolean
     <button
       aria-label="Orqaga"
       onClick={() => (to ? nav(to) : nav(-1))}
-      className={`flex h-11 w-11 flex-none items-center justify-center rounded-[14px] ${light ? 'bg-white shadow-md' : 'bg-[#F1F4F3]'}`}
+      className={`flex h-11 w-11 flex-none items-center justify-center rounded-[14px] ${light ? 'bg-white shadow-md' : 'bg-soft'}`}
     >
       <Icon name="back" />
     </button>
@@ -58,7 +60,7 @@ export function Header({ title, back }: { title: string; back?: string }) {
 
 export function PrimaryButton({ children, onClick, disabled, to }: { children: ReactNode; onClick?: () => void; disabled?: boolean; to?: string }) {
   const cls = `flex h-14 w-full items-center justify-center gap-2 rounded-xl2 text-base font-extrabold ${
-    disabled ? 'bg-[#E9EDEC] text-ink-2' : 'bg-brand text-ink active:scale-[0.99]'
+    disabled ? 'bg-hair text-ink-2' : 'bg-brand text-ink active:scale-[0.99]'
   }`;
   if (to && !disabled) return <Link to={to} className={cls}>{children}</Link>;
   return (
@@ -73,7 +75,7 @@ export function Chip({ active, children, onClick, className = '' }: { active: bo
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-[14px] border-2 font-bold text-ink ${active ? 'border-brand bg-brand-soft' : 'border-[#E9EDEC] bg-white'} ${className}`}
+      className={`rounded-[14px] border-2 font-bold text-ink ${active ? 'border-brand bg-brand-soft' : 'border-hair bg-white'} ${className}`}
     >
       {children}
     </button>
@@ -85,7 +87,7 @@ export function Overlay({ title, onClose, children, footer }: { title: string; o
   return (
     <div role="dialog" aria-label={title} className="ovl absolute inset-0 z-[900] flex flex-col bg-white">
       <div className="flex flex-none items-center gap-3 px-4 pb-3 pt-4">
-        <button aria-label="Orqaga" onClick={onClose} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-[#F1F4F3]"><Icon name="back" /></button>
+        <button aria-label="Orqaga" onClick={onClose} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-soft"><Icon name="back" /></button>
         <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold">{title}</h1>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">{children}</div>
@@ -121,6 +123,78 @@ export function useHeight(): [(el: HTMLDivElement | null) => void, number] {
   }, []);
   return [set, h];
 }
+
+/**
+ * PASTKI PANEL: tepasidagi tutqichdan tortib kattalashtiriladi va kichraytiriladi. Sig'magan ma'lumot bo'lsa, tutqich feruza bo'lib
+ * yonib-o'chadi; bosilsa, tortilsa yoki oxirigacha surilsa oq bo'lib qoladi. `watch` o'zgarsa (yangi ma'lumot), yana yonadi.
+ */
+export function Sheet({ children, footer, watch, mode, limit = 0.5, onHeight }: { children: ReactNode; footer?: ReactNode; watch: string; mode: string; limit?: number; onHeight: (h: number) => void }) {
+  const root = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState<number | null>(null);
+  const [seen, setSeen] = useState(false);
+  const [more, setMore] = useState(false);
+  const [wide, setWide] = useState(false);
+  const drag = useRef<{ y: number; h: number; moved: boolean } | null>(null);
+  const tell = useRef(onHeight); tell.current = onHeight;
+  const check = () => { const b = body.current; if (b) setMore(b.scrollHeight - b.clientHeight - b.scrollTop > 14); };
+  useEffect(() => { setSeen(false); }, [watch]);
+  useEffect(() => { setH(null); if (body.current) body.current.scrollTop = 0; }, [mode]);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => { check(); setWide((el.parentElement?.clientWidth ?? 0) >= 900); if (!drag.current) tell.current(el.offsetHeight); });
+    ro.observe(el); if (inner.current) ro.observe(inner.current); if (el.parentElement) ro.observe(el.parentElement);
+    return () => ro.disconnect();
+  }, []);
+  const range = () => { const r = root.current!, b = body.current!, rest = r.offsetHeight - b.clientHeight, H = r.parentElement!.clientHeight; return { min: Math.min(H * 0.3, rest + (footer ? 14 : 70)), max: Math.min(H * 0.86, rest + b.scrollHeight), H }; };
+  const up = () => {
+    const d = drag.current; drag.current = null;
+    if (!d) return;
+    setSeen(true);
+    if (!d.moved && !(more && !seen)) { const { max, H } = range(); setH(d.h < max - 8 ? max : Math.min(max, H * limit)); }
+    if (root.current) tell.current(root.current.offsetHeight);
+  };
+  const lit = more && !seen;
+  return (
+    <div ref={root} className="sheet flex flex-col" style={wide ? undefined : { maxHeight: h ? '86%' : `${limit * 100}%`, height: h ?? undefined }}>
+      <button aria-label={lit ? 'Pastda siz ko‘rmagan ma’lumot bor' : 'Panelni kattalashtirish yoki kichraytirish'} className="grab"
+        onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); drag.current = { y: e.clientY, h: root.current!.offsetHeight, moved: false }; }}
+        onPointerMove={(e) => { const d = drag.current; if (!d || wide) return; const k = d.y - e.clientY; if (Math.abs(k) > 5) d.moved = true; if (d.moved) { const { min, max } = range(); setH(Math.max(min, Math.min(max, d.h + k))); } }}
+        onPointerUp={up} onPointerCancel={up} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { const { max, H } = range(), now = root.current!.offsetHeight; setSeen(true); setH(now < max - 8 ? max : Math.min(max, H * limit)); } }}><span className={lit ? 'lit' : ''} /></button>
+      <div ref={body} onScroll={() => { const b = body.current!; check(); if (b.scrollHeight - b.clientHeight - b.scrollTop < 14) setSeen(true); }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3"><div ref={inner}>{children}</div></div>
+      {footer && <div className="flex-none px-4 pb-3 pt-1">{footer}</div>}
+    </div>
+  );
+}
+
+/** Tungi va kunduzgi rejim tugmasi */
+export function NightButton({ className = '' }: { className?: string }) {
+  const { dark } = useLook();
+  return <button aria-pressed={dark} aria-label={dark ? 'Kunduzgi rejim' : 'Tungi rejim'} onClick={() => setLook({ dark: !dark })} className={`flex flex-none items-center justify-center rounded-2xl bg-white ${className}`}><Icon name={dark ? 'sun' : 'moon'} /></button>;
+}
+/** Ovoz va ko'rinish: har kim o'ziga moslaydi */
+export function Prefs() {
+  const { voice, dark, tilt } = useLook();
+  const row = (t: string, on: boolean, f: () => void) => <button role="switch" aria-checked={on} onClick={f} className="flex min-h-12 items-center justify-between gap-3 text-left text-[15px] font-bold">{t}<span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${on ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-[#fff] shadow" /></span></button>;
+  return (
+    <div className="flex flex-col gap-1 rounded-2xl bg-bg p-4">
+      <span className="text-[15px] font-bold">Kim gapirsin?</span>
+      <div role="radiogroup" aria-label="Ovoz" className="mb-1 mt-1.5 grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1">
+        {([['madina', 'Madina'], ['temur', 'Temur'], ['off', 'Ovozsiz']] as [Voice, string][]).map(([k, t]) => <button key={k} role="radio" aria-checked={voice === k} onClick={() => { setLook({ voice: k }); if (k !== 'off') say('hello', k); }} className={`h-11 rounded-[11px] text-[15px] font-extrabold ${voice === k ? 'bg-brand text-ink' : 'text-ink-2'}`}>{t}</button>)}
+      </div>
+      {row('Tungi rejim', dark, () => setLook({ dark: !dark }))}
+      {row('Xarita 3D ko‘rinishda', tilt, () => setLook({ tilt: !tilt }))}
+    </div>
+  );
+}
+/** Beshta yulduz */
+export function Stars({ value = 0, onPick, size = 30 }: { value?: number; onPick: (r: number) => void; size?: number }) {
+  return <span className="flex">{[1, 2, 3, 4, 5].map((r) => (
+    <button key={r} aria-label={`${r} yulduz`} onClick={() => onPick(r)} style={{ width: size + 12, height: size + 16 }} className={`flex items-center justify-center ${value >= r ? 'text-brand' : 'text-mute'}`}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
+    </button>))}</span>;
+}
+export const stars = (r: { avg: number } | null) => (r ? `★ ${r.avg.toFixed(1).replace('.', ',')}` : '');
 
 export function Stepper({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string }) {
   const b = 'flex h-11 w-11 items-center justify-center rounded-xl text-xl font-bold disabled:opacity-35';
@@ -168,6 +242,9 @@ const PATHS: Record<string, ReactNode> = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   send: <path d="M4 12l16-8-6 17-3-7-7-2z" />,
+  moon: <path d="M20 14.5A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400" /></>,
+  car: <><path d="M4 16v-4l2-5.500A2 2 0 0 1 8 5h8a2 2 0 0 1 2 1.500l2 5.500v4M4 12h16M3.500 16h17v2.500h-3V16M6.500 16v2.500h-3V16" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   wheel: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" /><path d="M12 3v6.5M4.5 15.5l5.4-2.3M19.5 15.5l-5.4-2.3" /></>,
   image: <><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></>,

@@ -4,14 +4,16 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminMap } from '../components/AdminMap';
 import { FootEditor } from '../components/FootEditor';
+import { RoadEditor } from '../components/RoadEditor';
+import { brands } from '../live/models';
 import { LineEditor } from '../components/LineEditor';
 import { MahallaList } from '../components/MahallaList';
 import { MAHALLAS, coordOf } from '../live/mahallas';
 import { lineColor } from '../live/lines';
 import { LineNo } from '../components/LinePicker';
-import { ConfirmButton, Icon, Logo, Wordmark } from '../components/ui';
+import { ConfirmButton, Icon, NightButton, Logo, Wordmark } from '../components/ui';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../live/config';
-import { isLive, doorFee, wholePrice } from '../live/dispatch';
+import { isLive, doorFee, tierCfg, wholePrice } from '../live/dispatch';
 import { som } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
 import type { Config, LatLng, Line } from '../live/types';
@@ -35,7 +37,7 @@ function shrink(file: File, maxW: number, q: number): Promise<string> {
   });
 }
 
-const TABS = [['map', 'Xarita', 'map'], ['lines', 'Yo‘nalishlar', 'swap'], ['foot', 'Piyoda yo‘lak', 'walk'], ['mfy', 'Mahallalar', 'home'], ['price', 'Tariflar', 'list'], ['more', 'Boshqa', 'menu']] as const;
+const TABS = [['map', 'Xarita', 'map'], ['lines', 'Yo‘nalishlar', 'swap'], ['road', 'Mashina yo‘li', 'car'], ['foot', 'Piyoda yo‘lak', 'walk'], ['mfy', 'Mahallalar', 'home'], ['price', 'Tariflar', 'list'], ['comfort', 'Komfort', 'wheel'], ['more', 'Boshqa', 'menu']] as const;
 type Tab = (typeof TABS)[number][0];
 
 export default function Admin() {
@@ -46,6 +48,8 @@ export default function Admin() {
   const edit = (n: Config) => { touched.current = true; setC(n); };
   const [msg, setMsg] = useState<string | null>(null);
   const [mfy, setMfy] = useState(false);
+  const [brand, setBrand] = useState('Chevrolet');
+  const [add1, setAdd1] = useState('');
   const mahallaTools = {
     onPlace: (id: number, p: LatLng) => { live.publishMfyCoord(id, p); say('Mahalla joyi saqlandi.'); },
     onAdd: (d: number, n: string) => { const add = cfg.mfyAdd ?? []; live.patchConfig({ mfyAdd: [...add, { id: Math.min(0, ...add.map((m) => m.id)) - 1, d, n }] }); say(`${n} qo‘shildi. Endi joyini belgilang.`); },
@@ -79,12 +83,12 @@ export default function Admin() {
     } catch (err) { say((err as Error).message); }
   }
 
-  const num = (k: 'damasSeat' | 'yengilSeat' | 'yengilPerKm' | 'yengilMin' | 'comePerKm' | 'homeStep' | 'homeFee' | 'commissionPct') => (e: ChangeEvent<HTMLInputElement>) => edit({ ...c, [k]: Math.max(0, Number(e.target.value) || 0) });
+  const num = (k: 'damasSeat' | 'yengilSeat' | 'yengilPerKm' | 'yengilMin' | 'comePerKm' | 'comfortPerKm' | 'comfortMin' | 'homeStep' | 'homeFee' | 'commissionPct') => (e: ChangeEvent<HTMLInputElement>) => edit({ ...c, [k]: Math.max(0, Number(e.target.value) || 0) });
 
   const blank = (all: Line[]): Line => ({ id: newId('l'), no: Math.max(0, ...all.map((l) => l.no)) + 1, name: '', stops: [], city: { lat: 41.5506, lng: 60.6317, label: '' } });
   const add = () => (live.ready ? setLine(blank(cfg.lines)) : say('Bir oz kuting: yo‘nalishlar serverdan yuklanmoqda.'));
   return (
-    <div className="flex h-full flex-col bg-[#F5F7F6] lg:flex-row">
+    <div className="flex h-full flex-col bg-canvas lg:flex-row">
       <header className="flex flex-none flex-col border-b border-line bg-white lg:w-[210px] lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between px-4 py-3 lg:flex-col lg:items-start lg:gap-1 lg:py-5">
           <span className="text-lg"><Logo size={26} className="mr-2 inline-block align-[-6px]" /><Wordmark /> <span className="text-[13px] text-ink-3">admin</span></span>
@@ -93,12 +97,14 @@ export default function Admin() {
         <nav aria-label="Admin bo‘limlari" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col">
           {TABS.map(([k, t, ic]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setLine(null); setMfy(false); }} className={`flex h-11 flex-none items-center gap-2.5 rounded-xl px-3 text-[15px] font-bold ${tab === k ? 'bg-brand-soft text-ink' : 'text-ink-2 hover:bg-gold-soft'}`}><Icon name={ic} size={19} />{t}</button>)}
         </nav>
-        <Link to="/" className="mt-auto hidden px-5 py-4 text-sm font-bold underline lg:block">Chiqish</Link>
+        <NightButton className="mx-3 mt-auto hidden h-11 w-11 border border-line lg:flex" />
+        <Link to="/" className="hidden px-5 py-4 text-sm font-bold underline lg:block">Chiqish</Link>
       </header>
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
       {tab === 'map' && <AdminMap onEdit={setLine} onAdd={add} />}
+      {tab === 'road' && <RoadEditor say={say} />}
       {tab === 'foot' && <FootEditor onSave={(f) => { live.saveFoot(f); say('Yo‘lak saqlandi. Yo‘lovchilar endi shu yerdan ham yuradi.'); }} onDrop={(id) => { live.dropFoot(id); say('Yo‘lak o‘chirildi.'); }} />}
-    <div className={`h-full overflow-y-auto ${tab === 'map' || tab === 'foot' ? 'hidden' : ''}`}>
+    <div className={`h-full overflow-y-auto ${tab === 'map' || tab === 'foot' || tab === 'road' ? 'hidden' : ''}`}>
       <main className="mx-auto flex max-w-[1100px] flex-col gap-4 p-4 lg:p-6">
         
         {tab === 'lines' && <>
@@ -112,7 +118,7 @@ export default function Admin() {
               <span className="flex-none text-sm font-extrabold text-brand-ink">Tahrirlash</span>
             </button>
           ))}</div>
-          {!cfg.lines.length && <p className="rounded-xl bg-[#F5F7F6] px-3 py-3 text-[15px]">Hali yo‘nalish yo‘q. Xaritada bosib, birinchi yo‘nalishni chizing.</p>}
+          {!cfg.lines.length && <p className="rounded-xl bg-canvas px-3 py-3 text-[15px]">Hali yo‘nalish yo‘q. Xaritada bosib, birinchi yo‘nalishni chizing.</p>}
           <button onClick={add} className="h-12 rounded-xl bg-brand font-extrabold text-ink">Yangi yo‘nalish chizish</button>
           {cfg.lines.length ? <ConfirmButton confirmText="Ha, hamma yo‘nalish o‘chirilsin" onConfirm={() => { cfg.lines.forEach((l) => live.dropLine(l.id)); done('Hamma yo‘nalish o‘chirildi. Noldan chizing.'); }} className="h-12 rounded-xl text-sm font-extrabold text-red-700">Hammasini o‘chirib, noldan tuzish</ConfirmButton>
             : <button onClick={() => { SAMPLE_LINES.forEach((l) => live.saveLine(l)); done('Namuna yo‘nalishlar yuklandi. Ular taxminiy.'); }} className="h-12 rounded-xl border-[1.5px] border-line text-sm font-extrabold">Sinash uchun 9 ta namuna yo‘nalishni yuklash</button>}
@@ -136,21 +142,37 @@ export default function Admin() {
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Butun yengil mashina: 1 km</span><input type="number" step={100} value={c.yengilPerKm} onChange={num('yengilPerKm')} className={input} /></label>
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Butun yengil mashina: eng kami</span><input type="number" step={500} value={c.yengilMin} onChange={num('yengilMin')} className={input} /></label>
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Butun mashina kelishi: 1 km</span><input type="number" step={500} min={0} value={c.comePerKm} onChange={num('comePerKm')} className={input} /></label>
+            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Komfort: 1 km</span><input type="number" step={100} value={c.comfortPerKm} onChange={num('comfortPerKm')} className={input} /></label>
+            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Komfort: eng kami</span><input type="number" step={500} value={c.comfortMin} onChange={num('comfortMin')} className={input} /></label>
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Uydan olib ketish: har necha metr</span><input type="number" step={100} min={100} value={c.homeStep} onChange={num('homeStep')} className={input} /></label>
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Uydan olib ketish: shu masofa uchun</span><input type="number" step={500} min={0} value={c.homeFee} onChange={num('homeFee')} className={input} /></label>
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Komissiya (%)</span><input type="number" min={0} max={100} value={c.commissionPct} onChange={num('commissionPct')} className={input} /></label>
           </div>
-          <p className="text-sm text-ink-2">1 kishi narxini har bir yo‘nalishning o‘zida alohida ham qo‘yish mumkin. Butun mashina: kelishi va yo‘li qo‘shib oldindan hisoblanadi. Masalan, 3 km dan kelib, 10 km yursa {som(wholePrice(10_000, 3000, c))}. «Birga»da uyi yo‘ldan 700 m ichkarida bo‘lgan odam uydan olib ketish uchun yana {som(doorFee(700, c))} to‘laydi. Yo‘lovchi chaqirishdan oldin, haydovchi qabul qilishdan oldin shu narxni ko‘radi.</p>
+          <p className="text-sm text-ink-2">1 kishi narxini har bir yo‘nalishning o‘zida alohida ham qo‘yish mumkin. Butun mashina: kelishi va yo‘li qo‘shib oldindan hisoblanadi. Masalan, 3 km dan kelib, 10 km yursa {som(wholePrice(10_000, 3000, c))}, komfortda {som(wholePrice(10_000, 3000, tierCfg(c, true)))}. «Birga»da uyi yo‘ldan 700 m ichkarida bo‘lgan odam uydan olib ketish uchun yana {som(doorFee(700, c))} to‘laydi. Yo‘lovchi chaqirishdan oldin, haydovchi qabul qilishdan oldin shu narxni ko‘radi.</p>
           <label className="flex flex-col gap-1 text-sm"><span className="font-bold text-ink-2">Taksi parkining Telegrami (haydovchi shu yerga to‘laydi)</span>
             <input value={c.tg ?? ''} onChange={(e) => edit({ ...c, tg: e.target.value })} placeholder="@taksipark" className={input} /></label>
           <p className="text-sm text-ink-2">Namuna: 40 000 so‘mlik safar → platforma {som(40000 * c.commissionPct / 100)}.</p>
         </section>
 
         <div className="flex flex-wrap gap-3">
-          <button onClick={() => { const tg = (c.tg ?? '').trim().replace(/^(https?:\/\/)?(t\.me\/|telegram\.me\/)?@?/i, ''); if (tg && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(tg)) return say('Telegram nomi noto‘g‘ri. Namuna: @taksipark'); const n = { ...c, tg: tg || undefined, commissionPct: Math.min(100, c.commissionPct), splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd }; live.patchConfig({ damasSeat: n.damasSeat, yengilSeat: n.yengilSeat, yengilPerKm: n.yengilPerKm, yengilMin: n.yengilMin, comePerKm: n.comePerKm, homeStep: n.homeStep, homeFee: n.homeFee, commissionPct: n.commissionPct, tg: n.tg }); setC(n); touched.current = false; say('Sozlamalar saqlandi va barcha telefonlarga yuborildi.'); }} className="h-12 rounded-xl bg-brand px-6 font-extrabold text-ink">Saqlash</button>
-          <button onClick={() => edit({ ...DEFAULT_CONFIG, splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd, foot: cfg.foot })} className="h-12 rounded-xl border-[1.5px] border-line px-4 font-extrabold">Standart qiymatlar</button>
+          <button onClick={() => { const tg = (c.tg ?? '').trim().replace(/^(https?:\/\/)?(t\.me\/|telegram\.me\/)?@?/i, ''); if (tg && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(tg)) return say('Telegram nomi noto‘g‘ri. Namuna: @taksipark'); const n = { ...c, tg: tg || undefined, commissionPct: Math.min(100, c.commissionPct), splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd }; live.patchConfig({ damasSeat: n.damasSeat, yengilSeat: n.yengilSeat, yengilPerKm: n.yengilPerKm, yengilMin: n.yengilMin, comfortPerKm: n.comfortPerKm, comfortMin: n.comfortMin, comePerKm: n.comePerKm, homeStep: n.homeStep, homeFee: n.homeFee, commissionPct: n.commissionPct, tg: n.tg }); setC(n); touched.current = false; say('Sozlamalar saqlandi va barcha telefonlarga yuborildi.'); }} className="h-12 rounded-xl bg-brand px-6 font-extrabold text-ink">Saqlash</button>
+          <button onClick={() => edit({ ...DEFAULT_CONFIG, comfort: cfg.comfort, models: cfg.models, roads: cfg.roads, splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd, foot: cfg.foot })} className="h-12 rounded-xl border-[1.5px] border-line px-4 font-extrabold">Standart qiymatlar</button>
         </div>
         </>}
+
+        {tab === 'comfort' && (() => {
+          const all = brands(cfg.models), list = all.find(([b]) => b === brand)?.[1] ?? [];
+          return (
+            <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
+              <h2 className="text-lg font-extrabold">Komfort mashinalar</h2>
+              <p className="text-sm text-ink-2">Brendni tanlang va komfort modellarni belgilang. Hozir {cfg.comfort.length} ta model komfort. Darhol saqlanadi, haydovchi model tanlaganda shuni ko‘radi.</p>
+              <div className="flex flex-wrap gap-2">{all.map(([b]) => { const k = cfg.comfort.filter((x) => x.startsWith(b + ' ')).length; return <button key={b} aria-pressed={brand === b} onClick={() => setBrand(b)} className={`h-11 rounded-full px-4 text-[15px] font-bold ${brand === b ? 'bg-navy text-white' : 'bg-soft'}`}>{b}{k ? ` (${k})` : ''}</button>; })}</div>
+              <div className="grid gap-x-6 sm:grid-cols-2">{list.map((n) => { const id = `${brand} ${n}`, on = cfg.comfort.includes(id); return (
+                <button key={n} role="switch" aria-checked={on} disabled={!live.ready} onClick={() => live.patchConfig({ comfort: on ? cfg.comfort.filter((x) => x !== id) : [...cfg.comfort, id] })} className="flex min-h-14 items-center justify-between gap-3 border-b border-hair text-left"><b className="text-base">{n}</b><span className="flex items-center gap-3 text-sm font-bold text-ink-2">{on ? 'Komfort' : 'Oddiy'}<span className={`flex h-7 w-12 items-center rounded-full px-0.5 ${on ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-[#fff] shadow" /></span></span></button>); })}</div>
+              <div className="flex gap-2"><input value={add1} onChange={(e) => setAdd1(e.target.value)} placeholder="Yangi model, masalan: BYD Seal" className={`${input} min-w-0 flex-1`} /><button disabled={!/^\S+ \S/.test(add1.trim()) || !live.ready} onClick={() => { const x = add1.trim(); if (all.some(([b, l]) => l.some((n) => `${b} ${n}`.toLowerCase() === x.toLowerCase()))) return say('Bu model ro‘yxatda bor.'); live.patchConfig({ models: [...(cfg.models ?? []), x] }); setBrand(all.find(([b]) => x.startsWith(b + ' '))?.[0] ?? x.split(' ')[0]); setAdd1(''); say(`${x} qo‘shildi.`); }} className="h-11 flex-none rounded-xl bg-brand px-4 font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">Qo‘shish</button></div>
+            </section>
+          );
+        })()}
 
         {tab === 'more' && <>
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">

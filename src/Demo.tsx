@@ -9,7 +9,7 @@ import { localBus } from './live/transport';
 import type { Plan, Profile } from './live/types';
 
 const damas: Profile = { id: 'demo-damas', name: 'Sardor', role: 'driver', vehicle: 'damas', plate: '90 A 123 BC', capacity: 6, lineId: 'l1', phone: '+998901112233' };
-const yengil: Profile = { id: 'demo-yengil', name: 'Aziz', role: 'driver', vehicle: 'yengil', color: 'kumush', plate: '90 Y 456 AA', capacity: 4, lineId: 'l1', phone: '+998904445566' };
+const yengil: Profile = { id: 'demo-yengil', name: 'Aziz', role: 'driver', vehicle: 'yengil', color: 'kumush', model: 'Chevrolet Tracker', plate: '90 Y 456 AA', capacity: 4, lineId: 'l1', phone: '+998904445566' };
 const kv = (p?: Profile) => memoryKv(p ? { 'urganchga-profile': JSON.stringify(p), ['urganchga-last-' + p.role]: JSON.stringify(p) } : {});
 const TABS = [
   { k: 'y', t: 'Yo‘lovchi', gps: { lat: 41.4801, lng: 60.7898 }, kv: kv(), path: '/' },
@@ -42,7 +42,7 @@ export default function Demo() {
   const [admin, setAdmin] = useState(false);
   const [dot, setDot] = useState<Record<string, boolean>>({});
   return (
-    <div className="flex h-full flex-col bg-[#E9EDEC]">
+    <div className="flex h-full flex-col bg-hair">
       <div role="tablist" className="grid flex-none grid-cols-4 gap-1 p-1.5 lg:hidden">
         {TABS.map((x) => <button key={x.k} role="tab" aria-selected={tab === x.k} onClick={() => { setTab(x.k); if (x.k === 'a') setAdmin(true); }} className={`relative h-11 rounded-xl text-sm font-extrabold ${tab === x.k ? 'bg-white text-navy' : 'text-ink-2'}`}>{x.t}{dot[x.k] && tab !== x.k && <span className="absolute right-2 top-1.5 h-3 w-3 animate-pulse rounded-full bg-gold" />}</button>)}
       </div>

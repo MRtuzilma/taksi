@@ -1,5 +1,6 @@
 // SOZLAMALAR
 import lines from './lines.json';
+import { COMFORT0 } from './models';
 import type { Config, Line } from './types';
 
 /**
@@ -50,6 +51,9 @@ export const DEFAULT_CONFIG: Config = {
   damasSeat: 8000, // sinov qiymati
   yengilPerKm: 2500, // sinov qiymati
   yengilMin: 10000, // sinov qiymati
+  comfortPerKm: 3500, // sinov qiymati
+  comfortMin: 15000, // sinov qiymati
+  comfort: COMFORT0,
   comePerKm: 1000, // sinov qiymati
   homeStep: 500,
   homeFee: 2000, // sinov qiymati

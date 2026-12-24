@@ -10,10 +10,12 @@ export const RETRY_REFUSED = 180_000;
 /** Hech kim olmagan buyurtma shuncha vaqtdan keyin yopiladi. */
 export const WAIT_LIMIT = 40 * 60_000;
 
-/** Haydovchi hozir ishlayaptimi (oxirgi 45 soniyada xabar bergan va online). */
+/** Haydovchi hozir ishlayaptimi. Aloqa qisqa uzilsa ham mashina xaritadan yo'qolib, yonib-o'chib turmaydi. */
 export function isLive(d: DriverPresence, now: number): boolean {
-  return d.online && now - (d.seen ?? d.ts) < 45_000;
+  return d.online && now - (d.seen ?? d.ts) < 150_000;
 }
+/** Taklif yuborsa bo'ladimi: yaqinda javob bergan haydovchi */
+export const isFresh = (d: DriverPresence, now: number) => isLive(d, now) && now - (d.seen ?? d.ts) < 75_000;
 
 /** Haydovchi shu yo'nalishda va shu tomonga ketyaptimi. */
 export function onLine(d: { lineId?: string; dir?: string }, o: { lineId?: string; dir?: string }): boolean {
@@ -34,15 +36,15 @@ const vehicleFits = (d: DriverPresence, o: Pick<Order, 'vehicle' | 'lineId'>) =>
 
 /** Shu buyurtmani shu haydovchi ola oladimi: tur, yo'nalish raqami, bo'sh o'rin. */
 export function canServe(d: DriverPresence, o: Order): boolean {
-  if (!vehicleFits(d, o)) return false;
+  if (!vehicleFits(d, o) || (o.comfort && !d.comfort)) return false;
   if (o.lineId && !onLine(d, o) && !roams(d, o)) return false;
   return d.free >= o.seats;
 }
 
-type Want = Pick<Order, 'vehicle' | 'lineId' | 'dir'> & { pickup?: LatLng };
+type Want = Pick<Order, 'vehicle' | 'lineId' | 'dir' | 'comfort'> & { pickup?: LatLng };
 /** Shu yo'nalishda ishlayotgan mashinalar. Bo'sh joyli Damas bo'lmasa, uning o'rniga yengil avtolar. */
 export function carsFor(o: Want, drivers: DriverPresence[], now: number, seats = 1, skip: string[] = []): DriverPresence[] {
-  const l = drivers.filter((d) => isLive(d, now) && d.free >= seats && !skip.includes(d.id) && vehicleFits(d, o) && (!o.lineId || onLine(d, o) || roams(d, o)));
+  const l = drivers.filter((d) => isLive(d, now) && d.free >= seats && !skip.includes(d.id) && vehicleFits(d, o) && (!o.comfort || d.comfort) && (!o.lineId || onLine(d, o) || roams(d, o)));
   const own = l.filter((d) => d.vehicle === o.vehicle);
   return own.length ? own : l;
 }
@@ -53,14 +55,32 @@ export function etaSeconds(d: DriverPresence, p: LatLng, end?: LatLng): number {
 }
 
 /**
+ * REYTING: masofaga qo'shiladigan "jarima" (metr). Reytingi baland haydovchi biroz uzoqroqda bo'lsa ham oldinda turadi:
+ * odatda 300 m gacha, yo'lovchi reytingi ham yaxshi bo'lsa 500 m, ustiga safar qimmat bo'lsa 800 m gacha ustunlik.
+ * Reytingi past yo'lovchiga esa reytingi o'ziga yaqin haydovchi beriladi. Bahosi yo'qlar o'rtacha (4,8) hisoblanadi.
+ */
+export const RATE0 = 4.8;
+export function ratePenalty(driver: number | undefined, passenger: number | undefined, price: number): number {
+  const d = driver ?? RATE0, p = passenger ?? RATE0;
+  if (p < 4.2) return Math.min(2, Math.abs(d - p) / 0.5) * 250;
+  return Math.min(2, Math.max(0, 5 - d) / 0.5) * (300 + (p >= 4.5 ? 200 : 0) + (price >= 40_000 ? 300 : 0));
+}
+/** O'rtacha baho. Baho kam bo'lsa, bitta yomon baho odamni birdan pastga tushirib yubormaydi. */
+export function avgStars(l: number[]): { avg: number; n: number; weight: number } | null {
+  if (!l.length) return null;
+  const s = l.reduce((a, b) => a + b, 0);
+  return { avg: s / l.length, n: l.length, weight: (RATE0 * 3 + s) / (l.length + 3) };
+}
+
+/**
  * Navbatdagi taklif kimga borishini aniqlaydi.
- * Qoida: eng yaqin mos haydovchiga; u rad etsa yoki vaqt tugasa — keyingi eng yaqiniga.
+ * Qoida: eng yaqin mos haydovchiga (reyting ustunligi bilan); u rad etsa yoki vaqt tugasa — keyingisiga.
  * Hamma rad etgan bo'lsa — null (buyurtma ochiq qoladi, Damaslar xaritada ko'rishda davom etadi).
  */
 export function nextOfferTarget(o: Order, drivers: DriverPresence[], declined: string[], now: number, busy: string[] = []): DriverPresence | null {
   // Yo'lovchi tanlagan o'rindiqlari bo'sh mashina 1,5 km gacha uzoqroq bo'lsa ham afzal
-  const cost = (d: DriverPresence) => (d.lead ? d.lead * 9 : meters(d, o.pickup)) + (o.seatIds?.some((s) => d.taken?.includes(s)) ? 1500 : 0);
-  const cands = carsFor(o, drivers, now, o.seats, [...declined, ...busy]).sort((a, b) => cost(a) - cost(b));
+  const cost = (d: DriverPresence) => (d.lead ? d.lead * 9 : meters(d, o.pickup)) + (o.seatIds?.some((s) => d.taken?.includes(s)) ? 1500 : 0) + ratePenalty(d.rating, o.prate, o.price);
+  const cands = carsFor(o, drivers.filter((d) => isFresh(d, now)), now, o.seats, [...declined, ...busy]).sort((a, b) => cost(a) - cost(b));
   return cands[0] ?? null;
 }
 
@@ -154,6 +174,8 @@ export function comeFee(m: number, cfg: Pick<Config, 'comePerKm'>): number {
 export function wholePrice(tripM: number, comeM: number, cfg: Pick<Config, 'comePerKm' | 'yengilPerKm' | 'yengilMin'>): number {
   return Math.max(cfg.yengilMin, comeFee(comeM, cfg) + yengilPrice(tripM, cfg.yengilPerKm, 0));
 }
+/** Komfort tarifida 1 km va eng kam narx boshqa */
+export const tierCfg = <T extends Pick<Config, 'yengilPerKm' | 'yengilMin' | 'comfortPerKm' | 'comfortMin'>>(cfg: T, comfort: boolean): T => (comfort ? { ...cfg, yengilPerKm: cfg.comfortPerKm, yengilMin: cfg.comfortMin } : cfg);
 /** Yo'nalishdan ichkariga kirib olib ketish haqi: har homeStep metr uchun homeFee */
 export function doorFee(m: number, cfg: Pick<Config, 'homeStep' | 'homeFee'>): number {
   return m <= 60 ? 0 : Math.ceil(m / Math.max(50, cfg.homeStep)) * cfg.homeFee;

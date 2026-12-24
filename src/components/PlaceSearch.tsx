@@ -46,7 +46,7 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
       .sort((a, b) => Number(norm(b.name).startsWith(nq)) - Number(norm(a.name).startsWith(nq)) || dist(a) - dist(b)).slice(0, 60);
   }, [q, all, from]);
 
-  const row = 'flex w-full items-center gap-3 border-b border-[#E9EDEC] py-3 text-left active:bg-brand-soft';
+  const row = 'flex w-full items-center gap-3 border-b border-hair py-3 text-left active:bg-brand-soft';
   const item = (key: string, icon: string, name: string, sub: string, onClick: () => void, right = '') => (
     <button key={key} onClick={onClick} className={row}>
       <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon name={icon} size={20} /></span>

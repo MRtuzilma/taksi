@@ -29,13 +29,13 @@ jobs:
           node scripts/footpaths.mjs /tmp/foot.geojsonseq
           osmium tags-filter /tmp/xo.osm.pbf wr/building -o /tmp/bino.osm.pbf
           osmium export /tmp/bino.osm.pbf --geometry-types=polygon -f geojsonseq -o /tmp/bino.geojsonseq
-          node scripts/buildings.mjs /tmp/bino.geojsonseq public/bino
-          du -sh public/bino
+          node scripts/buildings.mjs /tmp/bino.geojsonseq
+          ls -la src/assets/map
       - name: Saqlash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/assets/map/foot.json public/bino
+          git add src/assets/map/foot.json src/assets/map/bino.ugr
           git diff --cached --quiet && exit 0
           git commit -q -m "Xarita: piyoda yo'llari va binolar"
           git pull --rebase -q origin urganchga-apk

@@ -27,7 +27,7 @@ export function MahallaPicker({ gpsError, gps, extra, title = 'Mahallangizni tan
   const btn = 'flex w-full items-center justify-between rounded-xl bg-bg px-3.5 py-3 text-left text-[15px] font-bold active:bg-brand-soft';
   const head = (t: string, back?: () => void) => (
     <div className="flex items-center gap-2">
-      {back && <button onClick={back} aria-label="Orqaga" className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F1F4F3]"><Icon name="back" size={18} /></button>}
+      {back && <button onClick={back} aria-label="Orqaga" className="flex h-9 w-9 items-center justify-center rounded-xl bg-soft"><Icon name="back" size={18} /></button>}
       <span className="text-lg font-extrabold">{t}</span>
     </div>
   );

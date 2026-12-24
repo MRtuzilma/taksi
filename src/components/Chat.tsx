@@ -57,7 +57,7 @@ export function Chat({ orderId, me, role, title, onClose }: { orderId: string; m
       {!list.length && <p className="py-10 text-center text-[15px] text-ink-3">Hali xabar yo‘q. Pastdagi tayyor javobni bossangiz, darhol yuboriladi.</p>}
       <div className="flex flex-col gap-2">
         {list.map((m) => (
-          <div key={m.id} className={`max-w-[80%] break-words rounded-2xl px-4 py-2.5 text-base ${m.from === me ? 'self-end bg-brand text-ink' : 'self-start bg-[#F1F4F3]'}`}>{m.text}</div>
+          <div key={m.id} className={`max-w-[80%] break-words rounded-2xl px-4 py-2.5 text-base ${m.from === me ? 'self-end bg-brand text-ink' : 'self-start bg-soft'}`}>{m.text}</div>
         ))}
         <div ref={end} />
       </div>
