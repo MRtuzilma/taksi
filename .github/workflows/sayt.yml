@@ -1,5 +1,5 @@
 # SHAHARGA — telefon GPS'i bilan ishlaydigan sayt (GitHub Pages).
-# Bir marta: GitHub → Settings → Pages → Source: "GitHub Actions" tanlanadi. Keyin har yuklashda o'zi yangilanadi.
+# Tayyor sayt "gh-pages" tarmog'iga qo'yiladi. Bir marta: Settings → Pages → Source: "Deploy from a branch" → gh-pages, / (root) → Save.
 name: Sayt
 
 on:
@@ -8,9 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
@@ -19,9 +17,6 @@ concurrency:
 jobs:
   sayt:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,9 +39,11 @@ jobs:
 
       - run: npm test
       - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      - name: Saytni gh-pages tarmog'iga qo'yish
+        run: |
+          cd dist
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Sayt: ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

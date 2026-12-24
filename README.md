@@ -14,7 +14,7 @@
 - **Yangi nom:** SHAHARGA. Ilova raqami (`uz.urganchga.app`) va server mavzusi eskicha qoldi, shuning uchun telefondagi ma'lumot yo'qolmaydi.
 - **Admin kompyuterda:** chapda bo'limlar, o'rtada katta xarita. Hamma yo'nalishlar, mashinalar va buyurtmalar ko'rinadi, yo'nalish tanlansa faqat o'shaniki qoladi.
 - **Butun yengil mashina:** alohida tugma, istalgan manzilga. Narx (1 km va eng kami — admin belgilaydi) yo'lovchi va haydovchiga oldindan ko'rinadi.
-- **GPS'li sayt:** `.github/workflows/sayt.yml` GitHub Pages'ga chiqaradi. Telefon GPS'i faqat https manzilda ishlaydi.
+- **GPS'li sayt:** `.github/workflows/sayt.yml` tayyor saytni `gh-pages` tarmog'iga qo'yadi (GitHub Pages). Telefon GPS'i faqat https manzilda ishlaydi.
 
 ## v0.12 da nima yangi
 - **Piyoda faqat yo‘l bilan:** yo‘lovchi ko‘chalar bo‘ylab yuradi, hovli va daladan kesib o‘tmaydi.
