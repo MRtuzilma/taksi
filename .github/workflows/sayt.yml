@@ -37,6 +37,14 @@ jobs:
           node scripts/footpaths.mjs /tmp/foot.geojsonseq
           ls -la src/assets/map/foot.json
 
+      # Binolar (3D ko'rinish uchun). Internet xatosi bo'lsa, sayt binolarsiz yig'iladi.
+      - name: Binolar (OpenStreetMap)
+        continue-on-error: true
+        run: |
+          osmium tags-filter /tmp/xo.osm.pbf wr/building -o /tmp/bino.osm.pbf
+          osmium export /tmp/bino.osm.pbf --geometry-types=polygon -f geojsonseq -o /tmp/bino.geojsonseq
+          node scripts/buildings.mjs /tmp/bino.geojsonseq public/bino
+
       - run: npm test
       - run: npm run build
       - name: Saytni gh-pages tarmog'iga qo'yish

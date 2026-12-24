@@ -1,0 +1,20 @@
+{
+  "taken": "Haydovchi buyurtmangizni oldi.",
+  "taxinear": "Taksi yaqinlashdi. Tayyor turing.",
+  "damasnear": "Damas yaqinlashdi. Tayyor turing.",
+  "taxihere": "Taksi yetib keldi.",
+  "damashere": "Damas yetib keldi.",
+  "stopnear": "Bekatingizga oz qoldi. Tushishga tayyorlaning.",
+  "stophere": "Bekatingizga yetib keldingiz.",
+  "endnear": "Manzilingizga oz qoldi.",
+  "endhere": "Manzilingizga yetib keldingiz.",
+  "lost": "Haydovchi kela olmaydigan bo‘ldi. Boshqasini qidiryapmiz.",
+  "order": "Yangi buyurtma keldi.",
+  "picknear": "Yo‘lovchiga oz qoldi.",
+  "pickhere": "Yo‘lovchining oldiga yetib keldingiz.",
+  "dropnear": "Yo‘lovchi tushadigan joyga oz qoldi.",
+  "drophere": "Manzilga yetib keldingiz.",
+  "coming": "Yo‘lovchi hozir chiqadi.",
+  "cancel": "Yo‘lovchi buyurtmani bekor qildi.",
+  "hello": "Assalomu alaykum! Shaharga ilovasiga xush kelibsiz."
+}
