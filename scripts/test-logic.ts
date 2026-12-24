@@ -10,7 +10,7 @@ import { ownFoot, setFoot } from '../src/live/foot';
 import { autoStops, addWay, boardStops, cityHalf, dirAt, nearestStop, lanes, lineColor, linesHere, linesNear, snapStop, unspur } from '../src/live/lines';
 import { planSeats } from '../src/live/plans';
 import { pickOption, turnTo, stepOf, learn, type Option, type Step } from '../src/live/ride';
-import { zoomForSpeed } from '../src/live/geo';
+import { pointAt, zoomForSpeed } from '../src/live/geo';
 import { trimPath } from '../src/live/walk';
 import { seatList } from '../src/components/cars';
 import type { LatLng, Assign, Booking, Plan, DriverPresence, Order, OrderView } from '../src/live/types';
@@ -194,6 +194,18 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   let r1 = applyMessage({ drivers: {} } as never, ['drv', 'L'], slow, false);
   r1 = applyMessage(r1, ['drv', 'L'], { ...slow, ts: slow.ts + 10_000 }, true);
   check('Telefon soati orqada bo‘lsa ham mashina o‘chib-yonmaydi', isLive(r1.drivers.L, Date.now()));
+}
+
+{ // Bitta haydovchi ikki oynada: eski oynaning joyi mashinani orqaga sakratmaydi
+  const T0 = Date.now(), mk = (boot: number, ts: number, lat: number) => ({ ...drv('Z', lat), boot, ts });
+  let q = applyMessage({ drivers: {} } as never, ['drv', 'Z'], mk(100, T0, 41.5), false);
+  q = applyMessage(q, ['drv', 'Z'], mk(200, T0 + 1000, 41.6), false);
+  q = applyMessage(q, ['drv', 'Z'], mk(100, T0 + 2000, 41.5), false);
+  check('Eski oynadan kelgan joy hisobga olinmaydi', q.drivers.Z.lat === 41.6);
+  q = applyMessage(q, ['drv', 'Z'], mk(200, T0 + 500, 41.55), false);
+  check('Kechikkan eski xabar mashinani orqaga qaytarmaydi', q.drivers.Z.lat === 41.6);
+  const loop = [{ lat: 41.5, lng: 60.7 }, { lat: 41.51, lng: 60.7 }, { lat: 41.5, lng: 60.7 }, { lat: 41.5, lng: 60.71 }];
+  check('Yo‘l o‘z ustidan qaytsa ham oldinga yuriladi', Math.abs(pointAt(loop, 1500).lat - 41.5065) < 0.001 && pointAt(loop, 9e9).lng === 60.71);
 }
 
 console.log(`\nHammasi to‘g‘ri: ${ok} ta tekshiruv.`);

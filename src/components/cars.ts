@@ -18,6 +18,7 @@ export const COLORS: { id: string; name: string; c: Paint }[] = [
 ];
 /** Damaslar doim oq; yengil avto haydovchi aytgan rangda (aytmagan bo'lsa kumush). */
 const paint = (v: VehicleType, color?: string) => COLORS.find((x) => x.id === (v === 'damas' ? 'oq' : color)) ?? COLORS[1];
+export const paintOf = (v: VehicleType, color?: string) => paint(v, color).c;
 /** Mashina ustidagi yozuv: foni mashina rangida, harfi o'qiladigan rangda */
 export function badgeColors(v: VehicleType, color?: string): { bg: string; ink: string } {
   const bg = paint(v, color).c[1], [r, g, b] = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));

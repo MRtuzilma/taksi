@@ -96,6 +96,16 @@ export function advanceAlong(points: LatLng[], pos: LatLng, step: number): LatLn
   return cur;
 }
 
+/** Yo'l boshidan m metr naridagi nuqta */
+export function pointAt(points: LatLng[], m: number): LatLng {
+  for (let i = 1; i < points.length; i++) {
+    const d = meters(points[i - 1], points[i]);
+    if (m <= d) { const f = d ? Math.max(0, m) / d : 0; return { lat: points[i - 1].lat + (points[i].lat - points[i - 1].lat) * f, lng: points[i - 1].lng + (points[i].lng - points[i - 1].lng) * f }; }
+    m -= d;
+  }
+  const l = points[points.length - 1]; return { lat: l.lat, lng: l.lng };
+}
+
 export function fmtKm(m: number): string {
   return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`;
 }

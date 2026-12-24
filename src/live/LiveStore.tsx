@@ -229,6 +229,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     status, now, profile, setProfile, kv, fixedGps, demo,
     lastProfile: (role: Profile['role']) => readJson<Profile | null>(kv, LAST_KEY + role, null),
     drivers, orders,
+    bootOf: (id?: string) => raw.drivers[id ?? '']?.boot ?? 0,
     cfg,
     /** Foydalanuvchilar tasdiqlagan mahalla joylari */
     mfyCoords,
@@ -325,7 +326,8 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     // Avval ko'rilgan haydovchidan yangiroq xabar kelsa, u hozir aloqada: soatlar farqi mashinani o'chirib-yoqmaydi
     case 'drv': {
       const d = val as DriverPresence | null, was = r.drivers[id];
-      if (d && was && d.ts < was.ts && was.ts - d.ts < 60_000) return r;
+      if (d && was && (d.boot ?? 0) < (was.boot ?? 0) && Date.now() - (was.seen ?? 0) < 25_000) return r; // eski oynadan kelgan joy
+      if (d && was && (d.boot ?? 0) === (was.boot ?? 0) && d.ts < was.ts) return r;
       return { ...r, drivers: put(r.drivers, d && { ...d, seen: !retained || (was && d.ts > was.ts) ? Date.now() : was?.ts === d.ts ? was.seen : Math.min(d.ts, Date.now()) }) };
     }
     case 'ord': return { ...r, orders: put(r.orders) };

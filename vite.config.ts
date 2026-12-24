@@ -5,8 +5,10 @@ import react from '@vitejs/plugin-react';
 // Vite sozlamasi. "base: './'" — tayyor fayllarni istalgan papkadan ochish uchun.
 // VITE_DEMO=1 bo'lsa: serversiz demo sahifa (dist-demo), katta fayllar .txt nomi bilan (hosting faqat ma'lum turlarni oladi).
 const demo = !!process.env.VITE_DEMO;
+const ver = JSON.parse(readFileSync('package.json', 'utf8')).version as string, build = Date.now().toString(36);
 export default defineConfig({
-  plugins: [react(), ...(demo ? [{ name: 'klassik-skript', enforce: 'post' as const,
+  define: { __VER__: JSON.stringify(ver), __BUILD__: JSON.stringify(build) },
+  plugins: [react(), { name: 'versiya', generateBundle() { (this as unknown as { emitFile: (f: object) => void }).emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ ver, build }) }); } }, ...(demo ? [{ name: 'klassik-skript', enforce: 'post' as const,
     generateBundle() { (this as unknown as { emitFile: (f: object) => void }).emitFile({ type: 'asset', fileName: 'assets/maplibre-worker.js', source: readFileSync('node_modules/maplibre-gl/dist/maplibre-gl-csp-worker.js', 'utf8').replace(/\/\/# sourceMappingURL.*/, '') }); },
     transformIndexHtml: (h: string) => h.replace(/<script type="module" crossorigin/g, '<script defer').replace(/ crossorigin/g, '').replace(/\s*<link rel="manifest"[^>]*>/, '') }] : [])],
   base: './',

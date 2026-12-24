@@ -10,10 +10,12 @@ import { SeatLegend, SeatMap } from '../components/SeatMap';
 import { ConfirmButton, Icon, NightButton, Overlay, Prefs, Sheet, Stars, Stepper, stars, useBack } from '../components/ui';
 import { ARRIVE_METERS, OFFER_SECONDS } from '../live/config';
 import { commission, giveSeats, isLive, nextTarget, onLine, seatsInUse, seatsTaken } from '../live/dispatch';
-import { advanceAlong, fmtKm, fmtMin, meters, route, som, type RouteResult } from '../live/geo';
-import { alertBeep, ticker, useAwake, useGps, useOnlyTab } from '../live/location';
+import { fmtKm, fmtMin, meters, pointAt, route, som, type RouteResult } from '../live/geo';
+import { alertBeep, ticker, useAwake, useGps } from '../live/location';
 import { newId, readJson, useLive } from '../live/LiveStore';
 import { DriverPlans } from '../components/Plans';
+import { Trips } from '../components/Trips';
+import { VERSION } from '../live/version';
 import { DriverStops } from '../components/Stops';
 import { boardStops, cityHalf, dirAt, linePath, lineColor, lineTitle, routeAlong } from '../live/lines';
 import { planSeats, whenText } from '../live/plans';
@@ -23,7 +25,6 @@ import { onPath, pathLength, walkToStops } from '../live/walk';
 import { open } from '../live/contact';
 import { describe, mahallaCoord } from '../live/mahallas';
 import type { Ask, Direction, LatLng, OrderView, Plan } from '../live/types';
-import { day } from './Yolovchi';
 
 const DIR_KEY = 'ug-driver-dir';
 const LOG_KEY = 'ug-driver-log';
@@ -53,6 +54,7 @@ export default function Haydovchi() {
   const [rt, setRt] = useState<RouteResult | null>(null);
   const [centerKey, setCenterKey] = useState(0);
   const [menu, setMenu] = useState(false);
+  const [trips, setTrips] = useState(false);
   const [chat, setChat] = useState<string | null>(null);
   const [log, setLog] = useState<Trip[]>(() => readJson<Trip[]>(kv, LOG_KEY, []));
   const [callFor, setCallFor] = useState<string | null>(null);
@@ -95,7 +97,9 @@ export default function Haydovchi() {
   lastTarget.current = target?.order.id;
 
   useAwake(online);
-  const only = useOnlyTab(live.demo ? null : me?.id ?? null); // bitta haydovchi ikki oynada ochilsa, faqat bittasi joylashuv yuboradi
+  // Bitta haydovchi ikki joyda ochilsa, faqat oxirgi ochilgani joylashuv yuboradi
+  const [boot, setBoot] = useState(Date.now);
+  const only = live.bootOf(me?.id) <= boot;
   const unread = useUnread(jobs.map((j) => j.id), me?.id ?? '', chat);
 
   useEffect(() => {
@@ -116,11 +120,11 @@ export default function Haydovchi() {
   // Joylashuvni serverga yuborish (har 3 soniyada)
   useEffect(() => {
     if (!me || !pos || !only) return;
-    const send = () => live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, color: me.color, model: me.model, comfort, plate: me.plate ?? '', capacity, free, taken, dir: line ? dir : undefined, lineId: line?.id, lead, pk: live.pub, lat: pos.lat, lng: pos.lng, online, rating, ts: Date.now() });
+    const send = () => live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, color: me.color, model: me.model, comfort, plate: me.plate ?? '', capacity, free, taken, dir: line ? dir : undefined, lineId: line?.id, lead, pk: live.pub, lat: pos.lat, lng: pos.lng, online, boot, rating, ts: Date.now() });
     send();
     return ticker(send, 3000); // oyna orqada qolsa ham to'xtamaydi
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me?.id, line?.id, taken.join(), pos?.lat, pos?.lng, online, free, dir, rating, !!lead, live.pub, only, comfort]);
+  }, [me?.id, line?.id, taken.join(), pos?.lat, pos?.lng, online, free, dir, rating, !!lead, live.pub, only, boot, comfort]);
 
   // Menga kelgan taklif
   const offered = online ? orders.find((o) => o.state === 'waiting' && o.offer?.to === me?.id && now < (o.offer?.until ?? 0) && !o.declined.includes(me.id)) : undefined;
@@ -214,7 +218,7 @@ export default function Haydovchi() {
 
   // Yo'lovchi «Hozir chiqaman»ni bosdi
   const came = useRef<Set<string>>(new Set());
-  useEffect(() => { for (const j of jobs) if (j.coming && j.state !== 'riding' && !came.current.has(j.id)) { came.current.add(j.id); if (Date.now() - j.coming < 120_000) say('coming'); flash(`${j.forName ?? j.pname}: hozir chiqaman`, 8000); } }, [jobs.map((j) => j.id + (j.coming ?? '')).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { for (const j of jobs) if (j.coming && j.state !== 'riding' && !came.current.has(j.id)) { came.current.add(j.id); if (Date.now() - j.coming < 120_000) say('coming'); } }, [jobs.map((j) => j.id + (j.coming ?? '')).join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Yo'lovchi bekor qilsa yoki boshqa haydovchi oldinroq olgan bo'lsa — xabar
   const prev = useRef<Map<string, string>>(new Map());
@@ -239,7 +243,7 @@ export default function Haydovchi() {
   const contacts = useContacts(peers, () => me?.phone);
   const callPeer = peers.find((p) => p.orderId === callFor);
 
-  useBack(!!(menu || chat || placing || seatSheet || lineSheet || plansOpen || stopsOpen || callPeer), () => { setStopsOpen(false); setCallFor(null); setPlansOpen(false); setMenu(false); setSeatSheet(false); setLineSheet(false); setChat(null); setPlacing(null); }, live.demo);
+  useBack(!!(menu || trips || chat || placing || seatSheet || lineSheet || plansOpen || stopsOpen || callPeer), () => { setTrips(false); setStopsOpen(false); setCallFor(null); setPlansOpen(false); setMenu(false); setSeatSheet(false); setLineSheet(false); setChat(null); setPlacing(null); }, live.demo);
   // Yo'lovchi qo'ygan baho
   useEffect(() => {
     let ch = false;
@@ -247,18 +251,22 @@ export default function Haydovchi() {
     if (ch) save(l);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders]);
-  function save(l: Trip[]) { const x = l.slice(0, 500); setLog(x); kv.set(LOG_KEY, JSON.stringify(x)); }
+  function save(l: Trip[]) { const x = l.slice(0, 3000); setLog(x); kv.set(LOG_KEY, JSON.stringify(x)); }
 
   // SINOV: mashina marshrut bo'ylab o'zi yuradi (uydan turib sinash uchun)
+  // Bosib o'tilgan metr eslab qolinadi: yo'l o'zining yonidan o'tsa ham mashina orqaga qaytib ketmaydi
   const gpsRef = useRef(gps.pos); gpsRef.current = gps.pos;
   const rtRef = useRef(rt); rtRef.current = rt;
+  const run = useRef<{ r: RouteResult; m: number } | null>(null);
   useEffect(() => {
-    if (!sim) return;
-    const t = setInterval(() => setSimPos((p) => {
-      const start = p ?? gpsRef.current;
+    if (!sim) { run.current = null; return; }
+    const t = setInterval(() => {
       const r = rtRef.current;
-      return !start || !r ? start : advanceAlong(r.points, start, Math.max(45, r.meters / 40));
-    }), 1000);
+      if (!r || r.points.length < 2) { setSimPos((p) => p ?? gpsRef.current); return; }
+      if (run.current?.r !== r) run.current = { r, m: 0 };
+      run.current.m = Math.min(r.meters, run.current.m + Math.max(30, r.meters / 50));
+      setSimPos(pointAt(r.points, run.current.m));
+    }, 1000);
     return () => clearInterval(t);
   }, [sim]);
 
@@ -371,7 +379,7 @@ export default function Haydovchi() {
 
   if (!me) return null;
   // Vaqtga yozilgan yo'lovchilar: yo'nalishim bo'yicha
-  const wantAll = live.wants.filter((w) => w.lineId === home?.id), wantN = wantAll.reduce((a, w) => a + w.seats, 0);
+  const wantAll = live.wants.filter((w) => w.lineId === home?.id && (!w.v || w.v === me.vehicle)), wantN = wantAll.reduce((a, w) => a + w.seats, 0);
   const wantFirst = wantAll[0], wantAt = wantFirst ? wantAll.filter((w) => w.at === wantFirst.at && w.dir === wantFirst.dir).reduce((a, w) => a + w.seats, 0) : 0;
   const chosen = offered ?? waiting.find((o) => o.id === sel) ?? null;
   const secs = offered ? Math.max(0, Math.ceil(((offered.offer?.until ?? 0) - now) / 1000)) : 0;
@@ -418,9 +426,10 @@ export default function Haydovchi() {
             </div>
           )}
           {lead != null && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yo‘lning yarmidan o‘tdingiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti.</div>}
-          {!only && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">Ilova boshqa oynada ham ochiq. Joylashuv o‘sha yerdan ketyapti.</div>}
+          {!only && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">Siz boshqa oynada ham ishdasiz. Yo‘lovchilar o‘sha oynadagi joyingizni ko‘radi.<button onClick={() => { setSimPos(null); setBoot(Math.max(Date.now(), live.bootOf(me.id) + 1)); }} className="ml-2 h-9 rounded-lg bg-brand px-3 font-extrabold text-ink">Shu yerda ishlash</button></div>}
           {status !== 'ulandi' && <div className="rounded-xl bg-red-700 px-3 py-2 text-center text-sm font-bold text-white" role="status">{status === 'ulanmoqda' ? 'Serverga ulanmoqda…' : 'Internet yo‘q. Buyurtmalar kelmaydi.'}</div>}
           {gps.error && !sim && <button onClick={() => setPlacing('car')} className="rounded-xl bg-gold-soft px-3 py-2 text-left text-sm font-semibold text-gold-ink">{gps.error} <u>Joyimni xaritada ko‘rsatish</u></button>}
+          {jobs.filter((j) => j.coming && j.state !== 'riding').map((j) => <div key={j.id} role="status" className="flex min-h-12 items-center gap-2.5 rounded-[14px] bg-brand px-4 py-2 text-base font-extrabold text-ink shadow-md"><Icon name="walk" size={22} className="flex-none" /><span className="min-w-0 truncate">{j.forName ?? j.pname}: hozir chiqaman</span></div>)}
           {toast && <div className="rounded-xl bg-navy px-3 py-2.5 text-center text-sm font-bold text-white" role="status">{toast}</div>}
         </div>
       )}
@@ -501,7 +510,6 @@ export default function Haydovchi() {
                     <CallButton onClick={() => setCallFor(j.id)} />
                     <ChatButton n={unread(j.id)} onClick={() => setChat(j.id)} />
                   </div>
-                  {j.coming && j.state !== 'riding' && <p role="status" className="flex items-center gap-2 rounded-xl bg-brand px-3 py-2.5 text-base font-extrabold text-ink"><Icon name="walk" size={20} />Yo‘lovchi: hozir chiqaman</p>}
                   {j.state === 'taken' && <button onClick={() => setSt([j], 'arrived')} className="h-12 rounded-xl bg-brand-soft text-[15px] font-extrabold text-brand-ink">Yetib keldim</button>}
                   {j.state === 'arrived' && <button onClick={() => setSt([j], 'riding')} className="h-14 rounded-xl bg-brand text-lg font-extrabold text-ink">Ketdik</button>}
                   {j.state === 'riding' && (at ? <button onClick={() => finish([j])} className="h-14 rounded-xl bg-brand text-lg font-extrabold text-ink">Manzilga yetib keldim, {som(j.price)}</button>
@@ -575,6 +583,7 @@ export default function Haydovchi() {
       {stopsOpen && line && <DriverStops me={me} line={line} pos={pos} onClose={() => setStopsOpen(false)} />}
       {plansOpen && <DriverPlans onCall={(p, b) => { setPlansOpen(false); setCallFor(`p${p.id}${b.pid}`); }} me={me} line={line ?? home} dir={dir} busy={jobs.length > 0} onStart={startPlan} onClose={() => setPlansOpen(false)} />}
       {lineSheet && <LinePicker title="Qaysi yo‘nalishda yurasiz?" lines={cfg.lines} at={mahallaCoord(me.mahallaId, live.mfyCoords) ?? pos} mfy={me.mahallaId} current={line?.id} onPick={(l) => { live.setProfile({ ...me, lineId: l.id }); setOff(''); setLineSheet(false); }} onClose={() => setLineSheet(false)} />}
+      {trips && <Trips earn now={now} rows={log.map((t) => ({ id: t.id, ts: t.ts, price: t.price, t: `${t.name}, ${t.seats} kishi${t.rating ? `, ★ ${t.rating}` : ''}`, s: `${t.from} → ${t.to}` }))} onClose={() => setTrips(false)} />}
       {menu && (
         <Overlay title={me.name} onClose={() => setMenu(false)}>
           <div className="flex flex-col gap-4">
@@ -591,6 +600,7 @@ export default function Haydovchi() {
               {cfg.tg && <a href={`https://t.me/${cfg.tg}`} target="_blank" rel="noopener noreferrer" className="mt-3 flex h-12 items-center justify-center gap-2 rounded-xl bg-[#101817] text-[15px] font-extrabold text-white"><Icon name="send" size={18} />Telegram orqali to‘lash</a>}
             </div>
             <div className="flex flex-col">
+              <MenuRow icon="list" t="Safarlar" s={`Bugun ${today.length} ta. Haftalik, oylik, yillik hisob`} onClick={() => { setMenu(false); setTrips(true); }} />
               <MenuRow icon="clock" t="Rejali reyslarim" s={myPlans.length ? `${myPlans.length} ta reja` : 'Ketish vaqtini oldindan e’lon qilish'} onClick={() => { setMenu(false); setPlansOpen(true); }} />
               <MenuRow icon="map" t="Yo‘nalishim" s={line ? lineTitle(line) : 'Tanlanmagan'} off={jobs.length > 0} onClick={() => { setMenu(false); setLineSheet(true); }} />
               {line && <MenuRow icon="pin" t="Yo‘nalish bekatlari" s={`${boardStops(line).length + 1} ta bekat. Yangisini belgilash`} onClick={() => { setMenu(false); setStopsOpen(true); }} />}
@@ -599,17 +609,9 @@ export default function Haydovchi() {
               <MenuRow icon="locate" t="Joyimni qo‘lda ko‘rsatish" s="GPS ishlamasa yoki uydan sinash uchun" onClick={() => { setMenu(false); setPlacing('car'); }} />
               <MenuRow icon="wheel" t="Sinov harakati" s={sim ? 'Yoqilgan: mashina marshrut bo‘ylab o‘zi yuradi' : 'O‘chirilgan: haqiqiy GPS ishlaydi'} onClick={() => { setSim(!sim); if (sim) setSimPos(null); }} />
             </div>
-            <h2 className="text-lg font-extrabold">Safarlar</h2>
-            {!log.length && <p className="text-[15px] text-ink-3">Tugatgan safarlaringiz shu yerda turadi.</p>}
-            {log.slice(0, 40).map((t) => (
-              <div key={t.id} className="border-b border-hair pb-3">
-                <div className="flex justify-between gap-3 text-[15px] font-extrabold"><span>{day(t.ts)}</span><span>{som(t.price)}</span></div>
-                <div className="text-sm text-ink-2">{t.name}, {t.seats} kishi{t.rating ? `, ★ ${t.rating}` : ''}</div>
-                <div className="text-[13px] text-ink-3">{t.from} → {t.to}</div>
-              </div>
-            ))}
             {jobs.length ? <p className="text-sm text-ink-3">Hisobdan chiqish uchun avval safarlarni tugating.</p>
               : <ConfirmButton confirmText="Ha, chiqaman" onConfirm={() => { goOffline(); live.setProfile(null); nav('/', { replace: true }); }} className="h-12 w-full rounded-xl border-[1.5px] border-line text-sm font-extrabold">Hisobdan chiqish</ConfirmButton>}
+            <p className="text-center text-[13px] text-ink-3">Versiya {VERSION}</p>
           </div>
         </Overlay>
       )}

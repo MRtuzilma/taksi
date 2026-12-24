@@ -85,6 +85,8 @@ export interface DriverPresence extends LatLng {
   /** Hozirgi safarini tugatishiga qolgan vaqt (soniya): yarim yo'ldan keyin qaytishga odam qidiradi */
   lead?: number;
   online: boolean;
+  /** Oyna ochilgan vaqt: bitta haydovchi ikki joyda ochiq bo'lsa, oxirgi ochilgani hisoblanadi (aks holda mashina ikki joy orasida sakraydi) */
+  boot?: number;
   rating?: number;
   ts: number;
   /** Shu telefon xabarni qachon olgani (telefon soatlari har xil bo'lishi mumkin). Serverga yozilmaydi. */
@@ -151,7 +153,10 @@ export interface Plan {
   ts: number;
 }
 /** VAQTGA YOZILISH: yo'lovchi qachon ketishini belgilaydi. Haydovchilar faqat sonini ko'radi, qabul qilgach ismi, 30 daqiqa qolganda joyi ochiladi. */
-export interface Want { id: string; pid: string; name: string; pk?: string; lineId: string; dir: Direction; at: number; seats: number; pickup: Place; drop: Place; walk?: Walk; ts: number }
+export interface Want {
+  /** Qaysi mashina kelsin; bo'lmasa farqi yo'q */
+  v?: VehicleType;
+  id: string; pid: string; name: string; pk?: string; lineId: string; dir: Direction; at: number; seats: number; pickup: Place; drop: Place; walk?: Walk; ts: number }
 /** Rejali reysdan olingan joy. Yo'lovchi yozadi. */
 export interface Booking {
   planId: string;

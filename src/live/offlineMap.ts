@@ -3,6 +3,7 @@
 import maplibregl, { type StyleSpecification } from 'maplibre-gl';
 import { PMTiles, Protocol, type RangeResponse, type Source } from 'pmtiles';
 import mapUrl from '../assets/map/xorazm.pmtiles?url';
+import binoFile from '../assets/map/bino.pmtiles?url'; // binolar: OpenStreetMap va Microsoft
 
 // Shriftlar: "Noto Sans Regular/0-255.pbf" kabi fayllar
 const fontFiles = import.meta.glob('../assets/map/fonts/**/*.pbf', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
@@ -41,6 +42,7 @@ export function setupOfflineMap(): Promise<void> {
       const r = await fetch(fontFiles[key]);
       return { data: await r.arrayBuffer() };
     });
+    protocol.add(new PMTiles(new MemorySource('bino', bytes.then(() => fetch(binoFile)).then((r) => r.arrayBuffer())))); // binolar asosiy xaritadan keyin yuklanadi
     await bytes;
   })();
   return ready;

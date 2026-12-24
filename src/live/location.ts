@@ -55,20 +55,6 @@ export function ticker(f: () => void, ms: number): () => void {
     return () => { w.terminate(); URL.revokeObjectURL(url); clearInterval(spare); };
   } catch { const t = setInterval(f, ms); return () => clearInterval(t); }
 }
-/** Shu nom bilan faqat bitta oyna ishlaydi (birinchi ochilgani). Brauzer bilmasa, doim true. */
-export function useOnlyTab(id: string | null): boolean {
-  const [own, setOwn] = useState(true);
-  useEffect(() => {
-    const locks = navigator.locks;
-    if (!id || !locks) { setOwn(true); return; }
-    let free: () => void = () => {};
-    const ctl = new AbortController(), wait = setTimeout(() => setOwn(false), 400);
-    locks.request('ug-' + id, { signal: ctl.signal }, () => { clearTimeout(wait); setOwn(true); return new Promise<void>((r) => { free = r; }); }).catch(() => {});
-    return () => { clearTimeout(wait); ctl.abort(); free(); };
-  }, [id]);
-  return own;
-}
-
 /** Ish paytida ekran o'chib qolmasin (o'chsa, buyurtma va joylashuv to'xtaydi). */
 export function useAwake(on: boolean) {
   useEffect(() => {

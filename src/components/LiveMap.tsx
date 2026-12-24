@@ -8,12 +8,12 @@ import { offlineStyle, setupOfflineMap } from '../live/offlineMap';
 import { meters, zoomForSpeed } from '../live/geo';
 import { lanes } from '../live/lines';
 import { footWays } from '../live/foot';
-import { buildingsIn } from '../live/buildings';
 import { setLook, useLook } from '../live/look';
 import { useLive } from '../live/LiveStore';
 import { MAHALLAS, coordOf, norm } from '../live/mahallas';
 import { PLACES } from '../live/places';
-import { trimPath } from '../live/walk';
+import { onPath, trimPath } from '../live/walk';
+import { carLayer } from './cars3d';
 import type { LatLng } from '../live/types';
 import { badgeColors, topView } from './cars';
 import { Icon } from './ui';
@@ -125,27 +125,46 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
   const darkRef = useRef(dark);
   const tiltRef = useRef(tilt);
   tiltRef.current = tilt;
+  const panelRef = useRef(panel); panelRef.current = panel;
   const [wide, setWide] = useState(false);
   const [tall, setTall] = useState(600);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const markers = useRef(new Map<string, { m: maplibregl.Marker; el: HTMLElement; kind: MarkKind; label: string; color?: string; click?: () => void; at: LatLng; deg: number; shown: LatLng; from: LatLng; to: LatLng; t0: number; ms: number }>());
-  /** Mashinalar sakramay, silliq yuradi */
+  const markers = useRef(new Map<string, { m: maplibregl.Marker; el: HTMLElement; kind: MarkKind; label: string; color?: string; click?: () => void; at: LatLng; deg: number; shown: LatLng; to: LatLng; leg: { p: LatLng[]; d: number[] } | null; t0: number; ms: number; last: number }>());
+  const spin = (c: { el: HTMLElement; deg: number }) => { const t = c.el.querySelector<HTMLElement>('.turn'); if (t) t.style.transform = `rotate(calc(${c.deg}deg - var(--bear, 0deg)))`; };
+  /** Mashinalar sakramay yuradi: oldingi va yangi joy orasini YO'L BO'YLAB bosib o'tadi, burilishga yetgandagina buriladi */
   const glide = useRef(0);
+  const cut = useRef<{ route: LatLng[]; t: number } | null>(null); // mashina o'tgan yo'l o'chib boradi
+  const drawRoute = (at?: LatLng | null) => {
+    const c = cut.current; if (!c) return;
+    const line = at ? trimPath(c.route, at) : c.route;
+    (map.current?.getSource('route') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: line.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line.map((p) => [p.lng, p.lat]) } }] : [] });
+  };
+  const hero = () => { let v; for (const [id, c] of markers.current) if (c.kind === 'damas' || c.kind === 'yengil') { if (id === 'me') return c; v ??= c; } return v; };
   const step = () => {
     glide.current = 0;
     const t = performance.now(); let more = false;
     for (const c of markers.current.values()) {
-      if (!c.ms) continue;
-      const f = Math.min(1, (t - c.t0) / c.ms);
-      c.shown = { lat: c.from.lat + (c.to.lat - c.from.lat) * f, lng: c.from.lng + (c.to.lng - c.from.lng) * f };
+      if (!c.ms || !c.leg) continue;
+      const { p, d } = c.leg, f = Math.min(1, (t - c.t0) / c.ms), m = d[d.length - 1] * f;
+      let i = 1; while (i < d.length - 1 && d[i] < m) i++;
+      const k = d[i] - d[i - 1] ? (m - d[i - 1]) / (d[i] - d[i - 1]) : 1, a = p[i - 1], b = p[i];
+      c.shown = { lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k };
+      if (d[i] - d[i - 1] > 1.5) {
+        const h = (Math.atan2((b.lng - a.lng) * Math.cos((b.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI, turn = (((h - c.deg) % 360) + 540) % 360 - 180;
+        if (Math.abs(turn) > 0.5) { c.deg += turn * 0.22; spin(c); }
+      }
       c.m.setLngLat([c.shown.lng, c.shown.lat]);
-      if (f < 1) more = true; else c.ms = 0;
+      if (f < 1) more = true; else { c.ms = 0; c.leg = null; }
     }
+    if (cut.current && carRef.current && t - cut.current.t > 180) { cut.current.t = t; drawRoute(hero()?.shown ?? carRef.current); }
+    if (tiltRef.current) map.current?.triggerRepaint();
     if (more) glide.current = requestAnimationFrame(step);
   };
+  const carRef = useRef(car); carRef.current = car;
+  const routeRef = useRef(route); routeRef.current = route;
   const clickRef = useRef(onMapClick);
   clickRef.current = onMapClick;
   const netRef = useRef(onNet);
@@ -204,6 +223,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           maxZoom: 18,
           maxBounds: [[59.6, 40.7], [62.2, 42.3]],
           attributionControl: { compact: true },
+          canvasContextAttributes: { antialias: true }, // 3D mashina chetlari silliq chiqsin
           dragRotate: false,
           pitchWithRotate: false,
         });
@@ -218,16 +238,9 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         m.setPadding(padRef.current);
         m.on('load', () => {
           // Binolar: yaqinlashtirilganda, ko'cha nomlari ostida
-          m.addSource('bino', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0 });
-          m.addLayer({ id: 'bino', type: 'fill-extrusion', source: 'bino', minzoom: 14.5, paint: { 'fill-extrusion-color': '#DDE3E1', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9 } }, 'road-name');
+          m.addSource('bino', { type: 'vector', url: 'pmtiles://bino', attribution: '© Microsoft' });
+          m.addLayer({ id: 'bino', type: 'fill-extrusion', source: 'bino', 'source-layer': 'bino', minzoom: 14.5, paint: { 'fill-extrusion-color': '#DDE3E1', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9 } }, 'road-name');
           m.setLight({ anchor: 'viewport', color: '#ffffff', intensity: 0.22 });
-          let shownKey = '';
-          const near = () => {
-            if (m.getZoom() < 14.5) return;
-            const b = m.getBounds();
-            buildingsIn(b.getWest(), b.getSouth(), b.getEast(), b.getNorth()).then((r) => { if (dead || r.key === shownKey) return; shownKey = r.key; (m.getSource('bino') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: r.features }); });
-          };
-          m.on('moveend', near); near();
           m.addSource('base', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'base', type: 'line', source: 'base', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#101817', 'line-width': 5, 'line-opacity': 0.35 } });
           m.addSource('net', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -250,7 +263,8 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           m.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 11 } });
           m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': routeColor, 'line-width': 7 } });
-          m.moveLayer('walk'); // piyoda chizig'i mashina yo'li ustida ko'rinsin
+          m.addLayer(carLayer(() => (tiltRef.current && panelRef.current ? [...markers.current.values()].filter((c) => c.kind === 'damas' || c.kind === 'yengil').map((c) => ({ at: c.shown, deg: c.deg, v: c.kind as 'damas' | 'yengil', color: c.color })) : [])));
+          m.moveLayer('walk', 'mashina3d'); // piyoda chizig'i mashina yo'li ustida ko'rinsin
           if (import.meta.env.DEV) (box.current as unknown as { map: unknown }).map = m;
           setLoaded(true);
         });
@@ -286,7 +300,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         el.style.height = SIZE[k.kind][1] + 'px';
         const anchor = k.kind === 'pickup' || k.kind === 'drop' || k.kind === 'hail' || k.kind.startsWith('pass') ? 'bottom' : 'center';
         const mk = new maplibregl.Marker({ element: outer, anchor }).setLngLat([k.lng, k.lat]).addTo(m);
-        cur = { m: mk, el, kind: k.kind, label, color: k.color, at: { lat: k.lat, lng: k.lng }, deg: 0, shown: k, from: k, to: k, t0: 0, ms: 0 };
+        cur = { m: mk, el, kind: k.kind, label, color: k.color, at: { lat: k.lat, lng: k.lng }, deg: 0, shown: k, to: k, leg: null, t0: 0, ms: 0, last: performance.now() };
         markers.current.set(k.id, cur);
         const id = k.id;
         el.addEventListener('click', (ev) => { 
@@ -310,18 +324,19 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           if (r.bottom > w.bottom - padRef.current.bottom - 4) { b.style.top = 'auto'; b.style.bottom = 'calc(100% + 6px)'; }
         });
       } else {
-        // Har 2-3 soniyada kelgan joy orasida silliq siljiydi; uzoq sakrash bo'lsa, darhol
         if (cur.to.lat !== k.lat || cur.to.lng !== k.lng) {
-          const far = meters(cur.shown, k), smooth = (k.kind === 'damas' || k.kind === 'yengil' || k.kind === 'me' || k.kind === 'walker') && far > 1 && far < 1500 && !document.hidden;
-          cur.from = cur.shown; cur.to = { lat: k.lat, lng: k.lng };
-          if (smooth) { cur.t0 = performance.now(); cur.ms = k.id === 'me' ? 950 : 2600; if (!glide.current) glide.current = requestAnimationFrame(step); }
-          else { cur.ms = 0; cur.shown = cur.to; cur.m.setLngLat([k.lng, k.lat]); }
-        }
-        // Mashina yurgan tomoniga burilib turadi
-        if (meters(cur.at, k) > 8) {
-          const a = Math.atan2((k.lng - cur.at.lng) * Math.cos((k.lat * Math.PI) / 180), k.lat - cur.at.lat) * 180 / Math.PI;
-          cur.deg += ((a - cur.deg) % 360 + 540) % 360 - 180;
-          cur.at = { lat: k.lat, lng: k.lng };
+          const t = performance.now(), to = { lat: k.lat, lng: k.lng }, far = meters(cur.shown, to), veh = k.kind === 'damas' || k.kind === 'yengil';
+          const gap = t - cur.last; cur.last = t; cur.to = to;
+          if ((veh || k.kind === 'me' || k.kind === 'walker') && far > 1 && far < 1500 && !document.hidden) {
+            // Ikki joy ham marshrut ustida bo'lsa, orasidagi burilishlar bilan yuriladi
+            let p: LatLng[] = [cur.shown, to];
+            const way = routeRef.current;
+            if (veh && way && way.length > 1) { const a = onPath(way, cur.shown), b = onPath(way, to), m = b.done - a.done; if (a.m < 30 && b.m < 30 && m > 0 && m < far * 3 + 60) p = [cur.shown, ...way.slice(a.i + 1, b.i + 1), to]; }
+            const d = [0]; for (let i = 1; i < p.length; i++) d.push(d[i - 1] + meters(p[i - 1], p[i]));
+            if (veh && cur.deg === 0 && far > 3) cur.deg = (Math.atan2((p[1].lng - p[0].lng) * Math.cos((to.lat * Math.PI) / 180), p[1].lat - p[0].lat) * 180) / Math.PI;
+            cur.leg = { p, d }; cur.t0 = t; cur.ms = Math.max(700, Math.min(3300, gap * 1.08));
+            if (!glide.current) glide.current = requestAnimationFrame(step);
+          } else { cur.ms = 0; cur.leg = null; cur.shown = to; cur.m.setLngLat([k.lng, k.lat]); }
         }
         if (cur.kind !== k.kind || cur.label !== label || cur.color !== k.color) {
           render(cur.el, k.kind, label, k.color);
@@ -332,8 +347,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           cur.color = k.color;
         }
       }
-      const turn = cur.el.querySelector<HTMLElement>('.turn');
-      if (turn) turn.style.transform = `rotate(calc(${cur.deg}deg - var(--bear, 0deg)))`;
+      spin(cur);
       cur.el.classList.toggle('ug-ask', !!k.ring);
       cur.click = k.onClick;
       cur.el.classList.toggle('pick', !!k.onClick);
@@ -361,7 +375,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
       if (document.hidden || !m.getLayer('walk')) return;
       const s = (i++ % (2 * N)) / N * 2; // 0…4: chiziqcha oldinga suriladi
       m.setPaintProperty('walk', 'line-dasharray', s <= G ? [0, s, D, G - s] : [s - G, G, D - (s - G), 0]);
-    }, 90);
+    }, 140);
     return () => clearInterval(t);
   }, [moving, loaded]);
 
@@ -369,15 +383,11 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
   useEffect(() => {
     const m = map.current;
     if (!m || !loaded) return;
-    const s = m.getSource('route') as maplibregl.GeoJSONSource | undefined;
-    const line = route && car ? trimPath(route, car) : route;
-    s?.setData({
-      type: 'FeatureCollection',
-      features: line && line.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line.map((p) => [p.lng, p.lat]) } }] : [],
-    });
+    cut.current = { route: route ?? [], t: 0 };
+    drawRoute(car ? hero()?.shown ?? car : null);
     m.setPaintProperty('route', 'line-color', routeColor);
     m.setPaintProperty('route', 'line-dasharray', rough ? [1, 2] : undefined);
-  }, [route, routeColor, rough, loaded, car?.lat, car?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [route, routeColor, rough, loaded, !!car]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!loaded) return;
@@ -449,7 +459,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     if (held.current) { if (c.v > 2 && Date.now() - touched.current > 30_000) release(); else return; }
     if (Date.now() - lastFit.current < 4000 || (followMoving && c.v < 2)) return;
     const z = zoomForSpeed(c.v), dz = z - m.getZoom();
-    m.easeTo({ center: [c.p.lng, c.p.lat], zoom: Math.abs(dz) < 0.12 ? m.getZoom() : m.getZoom() + Math.max(-0.6, Math.min(0.6, dz)), duration: 1000, easing: (x) => x, ...(tiltRef.current && c.v > 2 ? { bearing: markers.current.get('me')?.deg ?? 0 } : {}) });
+    m.easeTo({ center: [c.p.lng, c.p.lat], zoom: Math.abs(dz) < 0.12 ? m.getZoom() : m.getZoom() + Math.max(-0.6, Math.min(0.6, dz)), duration: Math.max(900, Math.min(3000, hero()?.ms || 1000)), easing: (x) => x, ...(tiltRef.current && c.v > 2 ? { bearing: hero()?.deg ?? 0 } : {}) });
   };
   useEffect(() => {
     if (!follow) { mv.current = null; return; }
@@ -512,7 +522,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     m.setPaintProperty('bino', 'fill-extrusion-color', dark ? '#2F3A38' : '#DDE3E1');
   }, [dark, loaded]);
   // 3D: xarita yotqiziladi, haydaganda yurish tomoniga buriladi
-  useEffect(() => { if (loaded) map.current?.easeTo({ pitch: tilt && panel ? 55 : 0, ...(tilt ? {} : { bearing: 0 }), duration: 500 }); }, [tilt, panel, loaded]);
+  useEffect(() => { box.current?.classList.toggle('ug-3d', tilt && panel); if (loaded) map.current?.easeTo({ pitch: tilt && panel ? 55 : 0, ...(tilt ? {} : { bearing: 0 }), duration: 500 }); }, [tilt, panel, loaded]);
 
   // Belgi turgan joy kattalashtirganda siljib ketmasin
   const zoom = (d: number) => { hold(); map.current?.easeTo({ zoom: Math.round((map.current.getZoom() + d) * 2) / 2, duration: 250 }); };

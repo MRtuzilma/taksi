@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.19)
+# SHAHARGA — sinov versiyasi (v0.20)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.20 da nima yangi
+- **Mashina sakramaydi:** har haydovchi xabarida `boot` bor, bitta haydovchi ikki oynada ochilsa faqat oxirgisi hisoblanadi. Belgi yo'l bo'ylab siljiydi va burilishda buriladi (`LiveMap.tsx`).
+- **3D mashinalar:** `src/components/cars3d.ts`. **Binolar:** OSM + Microsoft, `bino.pmtiles`.
+- **Xaritani yangilash:** «Xaritani yangilash» ishi (`xarita.yml`), admin → Boshqa. Admin chizganlari serverda, o'zgarmaydi.
+- **Vaqtga yozilish** qadamlarga bo'lindi, **Safarlar** oynasi (`Trips.tsx`), **versiya tekshiruvi** (`version.ts`).
 
 ## v0.19 da nima yangi
 - **Mashina yo'li (admin):** `rod/<id>` yozuvlari: yangi yo'l, "shu yo'ldan yursin", "bu yo'ldan yurmasin" (`src/components/RoadEditor.tsx`, `patchGraph`).
@@ -8,7 +14,7 @@
 - **Vaqtga yozilish:** `wnt/<id>`; haydovchi qabul qilsa reysga (`pln`, `bok`) o'tadi, joyi va telefoni 30 daqiqa qolganda ko'rinadi.
 - **Reyting:** `rat/<kimga>/<buyurtma>`; taklif navbatida `ratePenalty`. **Tariflar tartibi:** `use/<yo'lovchi>`.
 - **Komfort:** modellar `src/live/models.ts`, belgisi `cfg.comfort`, narxi `comfortPerKm`, `comfortMin`.
-- **Tungi rejim, 3D va binolar:** `src/live/look.ts`, `src/live/buildings.ts` («Xarita ma'lumoti» ishi yangilaydi). Panel: `Sheet` (`ui.tsx`).
+- **Tungi rejim, 3D va binolar:** `src/live/look.ts`, `bino.pmtiles`. Panel: `Sheet` (`ui.tsx`).
 
 ## v0.18 da nima yangi
 - **Yangi ko'rinish:** feruza (`brand`), qora va kulrang. Qizil faqat bekor qilishda. Ranglar `tailwind.config.js` da, xarita ranglari `src/live/offlineMap.ts` da, yo'nalish ranglari `LINE_COLORS` da.
@@ -129,7 +135,7 @@
 
 ## Dasturchi uchun
 ```
-npm test              # tarqatish qoidalari testlari (90 ta)
+npm test              # tarqatish qoidalari testlari (93 ta)
 npm run build         # veb qismini yig'ish
 npm run demo          # serversiz demo sahifa (dist-demo): 3 ta telefon va admin bitta oynada
 npm run sinov-broker  # kompyuterda internetsiz sinov serveri (ws://localhost:8883)

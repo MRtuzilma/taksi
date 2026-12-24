@@ -6,6 +6,8 @@ import { AdminMap } from '../components/AdminMap';
 import { FootEditor } from '../components/FootEditor';
 import { RoadEditor } from '../components/RoadEditor';
 import { brands } from '../live/models';
+import info from '../assets/map/info.json';
+import { VERSION } from '../live/version';
 import { LineEditor } from '../components/LineEditor';
 import { MahallaList } from '../components/MahallaList';
 import { MAHALLAS, coordOf } from '../live/mahallas';
@@ -175,6 +177,14 @@ export default function Admin() {
         })()}
 
         {tab === 'more' && <>
+        <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
+          <h2 className="text-lg font-extrabold">Xarita</h2>
+          <p className="text-[15px]">Oxirgi yangilanish: <b>{info.date.split('-').reverse().join('.')}</b>. Xaritada {(info.osm + info.ms).toLocaleString('ru-RU')} ta bino bor.</p>
+          <p className="text-sm text-ink-2">Yangilanganda ko‘chalar, nomlar va binolar yangi xaritadan olinadi. Siz chizgan yo‘nalish, bekat, mashina yo‘li va piyoda yo‘laklar alohida saqlanadi, ular o‘chmaydi.</p>
+          <a href="https://github.com/MRtuzilma/taksi/actions/workflows/xarita.yml" target="_blank" rel="noopener noreferrer" className="flex h-12 w-fit items-center gap-2 rounded-xl bg-brand px-5 font-extrabold text-ink"><Icon name="map" size={20} />Xaritani yangilash</a>
+          <p className="text-sm text-ink-2">GitHub sahifasi ochiladi: o‘z hisobingiz bilan kirib, «Run workflow» tugmasini ikki marta bosing. 5 daqiqacha kuting, sayt o‘zi yangilanadi.</p>
+          <p className="text-[13px] text-ink-3">Dastur versiyasi {VERSION}</p>
+        </section>
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
           <h2 className="text-lg font-extrabold">Kirish ekrani rasmi</h2>
           <div className="flex flex-wrap items-center gap-4">
