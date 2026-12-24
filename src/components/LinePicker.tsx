@@ -1,13 +1,13 @@
 // YO'NALISH TANLASH: raqami, nomi, bekatlari. Damasda yo'lovchi bekatni ham tanlaydi.
 import { useState } from 'react';
 import { fmtKm } from '../live/geo';
-import { lineNames, linesHere, linesNear } from '../live/lines';
+import { LINES_MAX, lineColor, lineNames, linesHere, linesNear } from '../live/lines';
 import { norm } from '../live/mahallas';
 import type { LatLng, Line } from '../live/types';
 import { Icon, Overlay } from './ui';
 
-export function LineNo({ no, className = '' }: { no: number; className?: string }) {
-  return <span className={`flex h-9 min-w-9 flex-none items-center justify-center rounded-xl bg-navy px-1.5 text-lg font-extrabold tabular-nums text-white ${className}`}>{no}</span>;
+export function LineNo({ no, color = '#0B1F4D', className = '' }: { no: number; color?: string; className?: string }) {
+  return <span style={{ background: color }} className={`flex h-9 min-w-9 flex-none items-center justify-center rounded-xl px-1.5 text-lg font-extrabold tabular-nums text-white shadow-sm ${className}`}>{no}</span>;
 }
 
 /** Uzun ro'yxat qisqartiriladi, qidirilgan mahalla esa oldinga chiqadi. */
@@ -27,10 +27,13 @@ export function LinePicker({ title, lines, at, current, mfy, note, onPick, onClo
 }) {
   const [q, setQ] = useState('');
   const nq = norm(q);
-  const list = linesNear(lines, at, mfy).filter(({ line: l }) => !nq || String(l.no) === nq || norm(l.name).includes(nq) || lineNames(l).some((x) => norm(x).includes(nq)));
-  const isHere = (x: (typeof list)[number]) => linesHere([x]).length > 0;
-  list.sort((a, b) => Number(isHere(b)) - Number(isHere(a)));
-  const here = list.filter(isHere).length;
+  const all = linesNear(lines, at, mfy);
+  // Faqat yaqinidan o'tadiganlari, ko'pi bilan uchta. Qolganini raqami yoki nomini yozib topadi.
+  const here = linesHere(all).slice(0, LINES_MAX);
+  const shown = !at && !mfy ? all : here.length ? here : all.slice(0, LINES_MAX);
+  const cur = all.find((x) => x.line.id === current);
+  const list = nq ? all.filter(({ line: l }) => String(l.no) === nq || norm(l.name).includes(nq) || lineNames(l).some((x) => norm(x).includes(nq))).slice(0, 12)
+    : cur && !shown.includes(cur) ? [...shown.slice(0, LINES_MAX - 1), cur] : shown;
   return (
     <Overlay title={title} onClose={onClose ?? (() => {})}>
       <div className="flex flex-col gap-3">
@@ -41,16 +44,17 @@ export function LinePicker({ title, lines, at, current, mfy, note, onPick, onClo
         {!list.length && <p className="text-[15px] text-ink-2">{q ? `«${q}» bo‘yicha yo‘nalish topilmadi.` : 'Admin hali yo‘nalish qo‘shmagan.'}</p>}
         {list.map(({ line: l, m, mine }, i) => (
           <div key={l.id}>
-          {note && !nq && here > 0 && here < list.length && (i === 0 || i === here) && <h3 className="mb-2 text-sm font-extrabold text-ink-2">{i ? 'Boshqa yo‘nalishlar' : 'Shu yerdan o‘tadigan yo‘nalishlar'}</h3>}
+          {!nq && i === 0 && (at || mfy) && <h3 className="mb-2 text-sm font-extrabold text-ink-2">{here.length ? 'Yaqiningizdan o‘tadigan yo‘nalishlar' : 'Yaqiningizda yo‘nalish yo‘q. Eng yaqinlari'}</h3>}
           <div className={`rounded-2xl border-2 ${l.id === current ? 'border-brand bg-brand-soft' : 'border-line'}`}>
             <button onClick={() => onPick(l)} className="flex w-full items-center gap-3 p-3 text-left">
-              <LineNo no={l.no} />
+              <LineNo no={l.no} color={lineColor(l)} />
               <span className="min-w-0 flex-1"><span className="block text-base font-extrabold leading-tight">{l.name}</span>{mine && <span className="block text-[13px] font-bold text-green-700">Sizning mahallangizdan o‘tadi</span>}{note && <span className="block text-[13px] font-bold">{note(l)}</span>}<span className="block text-[13px] text-ink-2">{short(lineNames(l), nq)}</span></span>
               {at && <span className="flex-none text-[13px] font-semibold text-ink-3">{fmtKm(m)}</span>}
             </button>
           </div>
           </div>
         ))}
+        {!nq && all.length > list.length && <p className="text-[15px] text-ink-2">Boshqa yo‘nalish kerak bo‘lsa, tepaga raqamini yoki mahalla nomini yozing.</p>}
       </div>
     </Overlay>
   );

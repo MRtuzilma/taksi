@@ -1,7 +1,7 @@
 // PIYODA YO'L: yo'lovchi turgan joydan bekatgacha yoki yo'nalish yo'ligacha.
 // Faqat ko'chalar va piyodalar uchun kichik yo'llar bo'ylab, ikki tomonga ham yuriladi.
 import { meters } from './geo';
-import { footWays } from './foot';
+import { footVersion, footWays, ownFoot } from './foot';
 import { loadGraph } from './offlineRouter';
 import type { LatLng } from './types';
 
@@ -40,7 +40,7 @@ export function trimPath(path: LatLng[], car: LatLng): LatLng[] {
 
 /** Nuqtaga eng yaqin kesma (a-b) va undagi joy */
 interface Snap { a: number; b: number; at: LatLng; d: number }
-interface Net { c: LatLng; r: number; pts: LatLng[]; seg: [number, number][]; adj: [number, number][][] }
+interface Net { v: number; c: LatLng; r: number; pts: LatLng[]; seg: [number, number][]; adj: [number, number][][] }
 interface Area { from: LatLng; r: number; pts: LatLng[]; seg: [number, number][]; start: Snap | null; dist: Float64Array; prev: Int32Array }
 const between = (p: LatLng, q: LatLng, x: LatLng) => {
   const k = Math.cos((x.lat * Math.PI) / 180), dx = (q.lng - p.lng) * k, dy = q.lat - p.lat;
@@ -63,7 +63,7 @@ function snapTo(pts: LatLng[], seg: [number, number][], x: LatLng, ok?: (i: numb
 let net: Net | null = null;
 /** Atrofdagi ko'chalar tarmog'i. Yo'lovchi yurganda qayta tuzilmasligi uchun kengroq olinadi. */
 async function streets(from: LatLng, r0: number): Promise<Net | null> {
-  if (net && meters(net.c, from) + r0 <= net.r) return net;
+  if (net && net.v === footVersion && meters(net.c, from) + r0 <= net.r) return net;
   const r = r0 + 500;
   const g = await loadGraph();
   if (!g) return null;
@@ -82,9 +82,11 @@ async function streets(from: LatLng, r0: number): Promise<Net | null> {
   const seen = new Set<number>();
   near.forEach((u, i) => { for (let e = g.off[u]; e < g.off[u + 1]; e++) { const j = id.get(g.tgt[e]); if (j == null || j === i) continue; const k = Math.min(i, j) * 1e6 + Math.max(i, j); if (seen.has(k)) continue; seen.add(k); link(i, j); seg.push([i, j]); } });
   // Piyodalar uchun kichik yo'llar (APK yig'ilganda OpenStreetMap'dan qo'shiladi)
-  const roads = [...seg], foot = new Map<string, number>();
-  for (const w of footWays()) {
+  let roads = [...seg];
+  const foot = new Map<string, number>(), mine = ownFoot();
+  for (const w of [...footWays(), ...mine]) {
     let was = -1;
+    if (mine.includes(w)) roads = [...seg]; // admin yo'laklari bir-biriga ham ulanadi
     for (const p of w) {
       if (Math.abs(p.lat - from.lat) > dy || Math.abs(p.lng - from.lng) > dx) { was = -1; continue; }
       const k = `${p.lat},${p.lng}`;
@@ -98,16 +100,22 @@ async function streets(from: LatLng, r0: number): Promise<Net | null> {
       was = i;
     }
   }
-  return (net = { c: from, r, pts, seg, adj });
+  return (net = { v: footVersion, c: from, r, pts, seg, adj });
 }
 
-let last: Area | null = null;
+/** Bosilgan joyga eng yaqin ko'cha yoki yo'lak ustidagi nuqta (`max` metrgacha) */
+export async function streetAt(p: LatLng, max: number): Promise<LatLng | null> {
+  const n = await streets(p, 300), s = n && snapTo(n.pts, n.seg, p);
+  return s && s.d <= max ? { lat: Math.round(s.at.lat * 1e5) / 1e5, lng: Math.round(s.at.lng * 1e5) / 1e5 } : null;
+}
+
+let last: Area | null = null, lastV = 0;
 /**
  * Turgan joydan atrofdagi hamma chorrahagacha piyoda masofa (Dijkstra). Oxirgi natija eslab qolinadi.
  * FAQAT YO'L BILAN: yo'lovchi eng yaqin ko'chaga chiqadi va ko'cha yoki piyodalar yo'li bo'ylab yuradi. Hovli, dala orqali kesib o'tilmaydi.
  */
 async function explore(from: LatLng, r: number): Promise<Area | null> {
-  if (last && last.r >= r && meters(last.from, from) < 1) return last;
+  if (last && lastV === footVersion && last.r >= r && meters(last.from, from) < 1) return last;
   const n0 = await streets(from, r);
   if (!n0) return null;
   const { pts, seg, adj } = n0;
@@ -123,6 +131,7 @@ async function explore(from: LatLng, r: number): Promise<Area | null> {
     if (!start || n > 60) { start = s; dist = di; prev = pr; }
     if (n > 60) break;
   }
+  lastV = footVersion;
   return (last = { from, r, pts, seg, start, dist, prev });
 }
 /** Dijkstra; nechta nuqtaga yetib borilganini qaytaradi */

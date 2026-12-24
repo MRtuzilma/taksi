@@ -1,6 +1,16 @@
-# SHAHARGA — sinov versiyasi (v0.15)
+# SHAHARGA — sinov versiyasi (v0.16)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.16 da nima yangi
+- **Xarita:** odam surgan yoki kichraytirgan xarita o'zi qaytib ketmaydi. Mashina ortidan yurganda tezlikka qarab uzoqlashadi, to'xtaganda yaqinlashadi. Belgi surilganda ko'tariladi, qo'yilganda soyasi bilan tushadi. Ko'cha, kanal, maktab va mahalla nomlari ko'rinadi.
+- **Yo'nalishlar:** yo'lovchi va haydovchiga 1 km atrofdagi, ko'pi bilan 3 ta yo'nalish ko'rinadi. Har birining rangi va raqami bor, bitta yo'ldan o'tganlari yonma-yon chiziladi. Haydovchi kirishda mahallasini tanlaydi.
+- **Chaqirish:** «Qayerdan» tepada, «Qayerga borasiz?» pastda. Tomon o'zi topiladi. O'zi turgan joydan 3 km dan uzoqqa mashina chaqirib bo'lmaydi (boshqa odam uchun yoki oldindan band qilsa bo'ladi). Yo'l bo'yidagi istalgan joyda tushish mumkin.
+- **Damas haydovchisi** taklif kelishi bilan yo'lovchi turgan joyni, bekatni va piyoda yo'lini ko'radi (joy shifrlangan holda boradi).
+- **Band qilish:** chiqish va tushish joyi xaritadan belgilanadi, e'lon qilingan reyslar va hozir ishlayotgan mashinalar ko'rinadi. Mashina kerakli vaqtga so'raladi, haydovchi «Roziman» desa joy band bo'ladi (`ask/<id>`).
+- **Admin, yo'nalish:** boshlanish joyi bir marta bosiladi, shahargacha yo'li, bekatlari, mahallalari, nomi va rangi o'zi chiqadi. «Saqlab, yana chizish» bilan ketma-ket tuziladi. Qolgan sozlamalar «Batafsil» ichida.
+- **Admin, piyoda yo'lak:** odamlar kesib o'tadigan joy xaritada chiziladi, yo'lovchining bekatgacha yo'li shundan ham hisoblanadi (`cfg.foot`).
+- **Kompyuterda** panel chapda, xarita butun ekranda. Mahalla ro'yxati boshiga qaytib ketmaydi.
 
 ## v0.15 da nima yangi
 - **Yo'nalishlarni admin tuzadi:** tayyor yo'nalish yo'q. Admin xaritada boshlanish joyini, keyin yo'l bo'ylab shahargacha bosadi, chiziq ko'chaga o'zi tushadi. «Yo'lni burish», «Bekat qo'yish», «Orqaga», «Tozalash». 9 ta namuna faqat admin tugmasi bilan yuklanadi.
@@ -100,12 +110,12 @@
 
 ## Dasturchi uchun
 ```
-npm test              # tarqatish qoidalari testlari (65 ta)
+npm test              # tarqatish qoidalari testlari (72 ta)
 npm run build         # veb qismini yig'ish
 npm run demo          # serversiz demo sahifa (dist-demo): 3 ta telefon va admin bitta oynada
 npm run sinov-broker  # kompyuterda internetsiz sinov serveri (ws://localhost:8883)
 ```
-APK GitHub Actions’da avtomatik yig‘iladi: `.github/workflows/apk.yml`.
+APK GitHub Actions’da qo‘lda ishga tushiriladi (Run workflow): `.github/workflows/apk.yml`.
 
 Asosiy fayllar: `src/live/dispatch.ts` (kimga taklif, navbatdagi manzil, narx), `src/live/LiveStore.tsx` (jonli server),
 `src/screens/Yolovchi.tsx`, `src/screens/Haydovchi.tsx`, `src/screens/Admin.tsx`, `src/live/config.ts` (sozlamalar).

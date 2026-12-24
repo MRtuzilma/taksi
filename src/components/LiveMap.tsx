@@ -5,11 +5,16 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
 import { MAP_CENTER, MAP_ZOOM } from '../live/config';
 import { offlineStyle, setupOfflineMap } from '../live/offlineMap';
-import { meters } from '../live/geo';
+import { meters, zoomForSpeed } from '../live/geo';
+import { lanes } from '../live/lines';
 import { footWays } from '../live/foot';
+import { useLive } from '../live/LiveStore';
+import { MAHALLAS, coordOf, norm } from '../live/mahallas';
+import { PLACES } from '../live/places';
 import { trimPath } from '../live/walk';
 import type { LatLng } from '../live/types';
 import { badgeColors, topView } from './cars';
+import { Icon } from './ui';
 
 export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road';
 export interface Mark {
@@ -57,21 +62,32 @@ interface Props {
   /** Yo'nalish chizig'i (orqa fonda, och rangda) */
   base?: LatLng[] | null;
   /** Bir nechta yo'nalish chizig'i (admin xaritasi) */
-  net?: { id: string; pts: LatLng[] }[];
+  net?: NetLine[];
   onNet?: (id: string) => void;
   routeColor?: string;
   /** `near` — barmoq xatosi: shu masshtabda 24 nuqta necha metr */
   onMapClick?: (p: LatLng, near: number) => void;
   /** Bu qiymat (key) o'zgarganda xarita shu nuqtaga suriladi. */
-  centerOn?: (LatLng & { key: string | number; zoom?: number }) | null;
-  /** Bu qiymat o'zgarganda marshrut to'liq ko'rinadigan qilib siljitiladi. */
+  /** `force` berilsa: faqat u o'zgarganda xarita majburan qaytadi; odam xaritani o'zi surgan bo'lsa, `key` o'zgarishi xaritani qimirlatmaydi. */
+  centerOn?: (LatLng & { key: string | number; zoom?: number; force?: string | number }) | null;
+  /** Bu qiymat o'zgarganda marshrut to'liq ko'rinadigan qilib siljitiladi. «|» dan keyingi qismi o'zgarsa, odam surgan xarita joyida qoladi. */
   fitKey?: string | null;
+  /** Ekranga shu nuqtalar sig'dirilsin (marshrut o'rniga) */
+  fitPts?: LatLng[] | null;
   bottomPad?: number;
   topPad?: number;
   /** Yo'l topilmagan bo'lsa chiziq uzuq-uzuq chiziladi. */
   rough?: boolean;
-  /** Haydash paytida xarita shu nuqta ortidan yuradi (barmoq bilan surilsa, 12 soniya kutadi). */
+  /** Haydash paytida xarita shu nuqta ortidan yuradi va tezlikka qarab uzoqlashadi. Odam o'zi sursa yoki kattalashtirsa, tegilmaydi. */
   follow?: LatLng | null;
+  /** GPS bergan tezlik (m/s); bo'lmasa siljishdan hisoblanadi */
+  speed?: number | null;
+  /** Faqat yurganda ergashsin (to'xtab turganda umumiy ko'rinish qoladi) */
+  followMoving?: boolean;
+  /** Berilsa, «mening joyim» tugmasi chiqadi */
+  onLocate?: () => void;
+  /** Keng ekranda chapda panel turadi: xaritaning ochiq qismi shunga qarab hisoblanadi */
+  panel?: boolean;
   /** Joy tanlash: o'rtadagi belgi ostidagi nuqta har surilganda xabar qilinadi. */
   onCenter?: (p: LatLng, street: string | null, byUser: boolean) => void;
   /** Belgi ustidagi yozuv (masalan "3 daqiqa") */
@@ -82,7 +98,22 @@ interface Props {
   car?: LatLng | null;
 }
 
-export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#1E6BFF', onMapClick, centerOn, fitKey, bottomPad = 0, topPad = 0, rough = false, follow = null, onCenter, pinText = null, walk = null, car = null }: Props) {
+export interface NetLine { id: string; pts: LatLng[]; color?: string; no?: number; dim?: boolean }
+
+/** Yo'nalish raqami yozilgan rangli belgi */
+function badge(no: number, color: string): ImageData {
+  const c = document.createElement('canvas'), t = String(no), w = 34 + (t.length - 1) * 14;
+  c.width = w * 2; c.height = 68;
+  const g = c.getContext('2d')!;
+  g.scale(2, 2); g.beginPath(); g.roundRect(2, 2, w - 4, 30, 10); g.fillStyle = color; g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+  g.fillStyle = '#fff'; g.font = "800 17px 'Manrope Variable', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, 18);
+  return g.getImageData(0, 0, w * 2, 68);
+}
+
+export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#1E6BFF', onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, walk = null, car = null }: Props) {
+  const { mfyCoords, cfg } = useLive();
+  const [wide, setWide] = useState(false);
+  const [tall, setTall] = useState(600);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -94,26 +125,41 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
   netRef.current = onNet;
   const centerRef = useRef(onCenter);
   centerRef.current = onCenter;
-  const padRef = useRef([topPad, bottomPad]);
-  padRef.current = [topPad, bottomPad];
+  const left = panel && wide ? 432 : 0;
+  const pad = { top: left ? 0 : topPad, bottom: left ? 0 : bottomPad, left, right: 0 };
+  const padRef = useRef(pad);
+  padRef.current = pad;
   const touched = useRef(0);
+  // Odam xaritani o'zi surdi yoki kattalashtirdi: endi xarita o'zicha qimirlamaydi
+  const held = useRef(false);
+  const [free, setFree] = useState(false);
+  const hold = () => { aim.current = null; held.current = true; touched.current = Date.now(); setFree(true); };
+  const release = () => { held.current = false; setFree(false); };
+  const lastFit = useRef(0);
+  // Xarita hozir qayerga ketyapti: panel balandligi shu payt o'zgarsa, harakat yarim yo'lda uzilib qolmasin
+  const aim = useRef<{ center: [number, number]; zoom: number; offset?: [number, number]; until: number } | null>(null);
+  const fly = (center: [number, number], zoom: number, ms = 700, offset?: [number, number]) => {
+    aim.current = { center, zoom, offset, until: Date.now() + ms };
+    map.current?.easeTo({ center, zoom, padding: padRef.current, duration: ms, ...(offset ? { offset } : {}) });
+  };
+  const lastTold = useRef<LatLng | null>(null);
   const user = useRef(false); // xaritani odam surdimi yoki o'zi siljidimi
   const [lift, setLift] = useState(false);
-  /** Panel to'smagan ochiq qismning o'rtasi shu siljish bilan topiladi. */
-  const shift = (): [number, number] => [0, (padRef.current[0] - padRef.current[1]) / 2];
   const tell = () => {
     const m = map.current;
     if (!m || !centerRef.current) return;
-    const c = m.getContainer();
-    const x = c.clientWidth / 2, y = c.clientHeight / 2 + shift()[1];
-    const p = m.unproject([x, y]);
+    const p = m.getCenter(), { x, y } = m.project(p); // panel to'smagan ochiq qismning o'rtasi
     // Yaqin ko'cha nomi: haydovchiga aniqroq bo'ladi
     let street: string | null = null;
     if (m.getZoom() > 13.5 && m.getLayer('road')) for (const r of [12, 45]) {
       const f = m.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: ['road'] }).find((q) => q.properties?.name);
       if (f) { street = String(f.properties.name); break; }
     }
-    centerRef.current({ lat: p.lat, lng: p.lng }, street, user.current);
+    const at = { lat: p.lat, lng: p.lng };
+    // Faqat kattalashtirilgan bo'lsa, joy o'zgargan hisoblanmaydi
+    const moved = user.current && (!lastTold.current || meters(lastTold.current, at) > 4);
+    lastTold.current = at;
+    centerRef.current(at, street, moved);
     user.current = false;
   };
 
@@ -139,24 +185,32 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         const far = () => box.current?.classList.toggle('ug-far', m.getZoom() < 11.5);
         m.on('zoom', far);
         m.on('moveend', () => { setLift(false); tell(); });
-        m.on('dragstart', () => { touched.current = Date.now(); user.current = true; setLift(true); });
-        m.on('zoomstart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) { touched.current = Date.now(); user.current = true; } });
+        m.on('dragstart', () => { hold(); user.current = true; setLift(true); });
+        m.on('zoomstart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) { hold(); user.current = true; } });
+        m.setPadding(padRef.current);
         m.on('load', () => {
           m.addSource('base', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'base', type: 'line', source: 'base', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0B1F4D', 'line-width': 5, 'line-opacity': 0.35 } });
           m.addSource('net', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          m.addLayer({ id: 'net-case', type: 'line', source: 'net', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 7 } });
-          m.addLayer({ id: 'net', type: 'line', source: 'net', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1E6BFF', 'line-width': 4 } });
+          // Bitta yo'ldan o'tgan yo'nalishlar ustma-ust tushmasin: har biri sal yonga suriladi
+          const side = (k: number): maplibregl.ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'off'], k * 0.75], 14, ['*', ['get', 'off'], k * 1.3]];
+          const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
+          m.addLayer({ id: 'net-case', type: 'line', source: 'net', layout: cap, paint: { 'line-color': '#fff', 'line-width': ['case', ['get', 'dim'], 6, 9], 'line-offset': side(5), 'line-opacity': ['case', ['get', 'dim'], 0.6, 1] } });
+          m.addLayer({ id: 'net', type: 'line', source: 'net', layout: cap, paint: { 'line-color': ['get', 'color'], 'line-width': ['case', ['get', 'dim'], 3.5, 5.5], 'line-offset': side(5), 'line-opacity': ['case', ['get', 'dim'], 0.6, 1] } });
+          m.addLayer({ id: 'net-no', type: 'symbol', source: 'net', filter: ['has', 'img'], layout: { 'symbol-placement': 'line', 'symbol-spacing': 260, 'icon-image': ['get', 'img'], 'icon-size': 0.75, 'icon-rotation-alignment': 'viewport', 'icon-padding': 6 } });
           m.on('click', 'net-case', (e) => { const id = e.features?.[0]?.properties?.id; if (id) netRef.current?.(String(id)); });
           m.on('mousemove', 'net-case', () => { if (netRef.current) m.getCanvas().style.cursor = 'pointer'; });
           m.on('mouseleave', 'net-case', () => { m.getCanvas().style.cursor = ''; });
+          // Mahalla nomlari (joyi ma'lumlari). Xaritaning o'zida shu nom bo'lsa, takrorlanmaydi
+          m.addSource('mfy', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          m.addLayer({ id: 'mfy', type: 'symbol', source: 'mfy', minzoom: 12, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Medium'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11, 16, 15], 'text-max-width': 8, 'text-padding': 6 }, paint: { 'text-color': '#6A5BA6', 'text-halo-color': '#fff', 'text-halo-width': 2 } }, 'place-village');
           m.addSource('walk', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'walk', type: 'line', source: 'walk', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#1E6BFF', 'line-width': 5, 'line-dasharray': [0, 2, 2] } });
-          m.addSource('foot', { type: 'geojson', data: { type: 'FeatureCollection', features: footWays().length ? [{ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: footWays().map((w) => w.map((p) => [p.lng, p.lat])) } }] : [] } });
-          m.addLayer({ id: 'foot', type: 'line', source: 'foot', minzoom: 14, paint: { 'line-color': '#A08F76', 'line-width': 1.6, 'line-dasharray': [2, 1.5] } }, 'walk');
+          m.addSource('foot', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          m.addLayer({ id: 'foot', type: 'line', source: 'foot', minzoom: 12.5, paint: { 'line-color': ['case', ['get', 'own'], '#0E7490', '#A08F76'], 'line-width': ['case', ['get', 'own'], 3.5, 1.6], 'line-dasharray': [2, 1.3] } }, 'walk');
           m.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          m.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 10 } });
-          m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': routeColor, 'line-width': 6 } });
+          m.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 11 } });
+          m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': routeColor, 'line-width': 7 } });
           m.moveLayer('walk'); // piyoda chizig'i mashina yo'li ustida ko'rinsin
           if (import.meta.env.DEV) (box.current as unknown as { map: unknown }).map = m;
           setLoaded(true);
@@ -211,9 +265,9 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           // Nomi panel ostida yoki ekran chetida qolmasin (o‘ngda kattalashtirish tugmalari bor)
           b.style.cssText = '';
           const r = b.getBoundingClientRect(), w = box.current.getBoundingClientRect();
-          const dx = Math.max(0, w.left + 8 - r.left) - Math.max(0, r.right - w.right + 70);
+          const dx = Math.max(0, w.left + 8 + padRef.current.left - r.left) - Math.max(0, r.right - w.right + 70);
           b.style.marginLeft = `${dx}px`;
-          if (r.bottom > w.bottom - padRef.current[1] - 4) { b.style.top = 'auto'; b.style.bottom = 'calc(100% + 6px)'; }
+          if (r.bottom > w.bottom - padRef.current.bottom - 4) { b.style.top = 'auto'; b.style.bottom = 'calc(100% + 6px)'; }
         });
       } else {
         cur.m.setLngLat([k.lng, k.lat]);
@@ -284,58 +338,141 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
   }, [base, loaded]);
 
   useEffect(() => {
-    if (!loaded) return;
-    (map.current?.getSource('net') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: (net ?? []).filter((l) => l.pts.length > 1).map((l) => ({ type: 'Feature', properties: { id: l.id }, geometry: { type: 'LineString', coordinates: l.pts.map((p) => [p.lng, p.lat]) } })) });
+    const m = map.current;
+    if (!m || !loaded) return;
+    const list = (net ?? []).filter((l) => l.pts.length > 1), lane = lanes(list.map((l) => l.pts));
+    (m.getSource('net') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: list.map((l, i) => {
+      const color = l.color ?? '#1E6BFF', img = l.no != null ? `no${l.no}${color}` : undefined;
+      if (img && !m.hasImage(img)) m.addImage(img, badge(l.no!, color), { pixelRatio: 2 });
+      return { l, f: { type: 'Feature' as const, properties: { id: l.id, color, dim: !!l.dim, off: lane[i], ...(img ? { img } : {}) }, geometry: { type: 'LineString' as const, coordinates: l.pts.map((p) => [p.lng, p.lat]) } } };
+    }).sort((a, b) => Number(!!b.l.dim) - Number(!!a.l.dim)).map((x) => x.f) });
   }, [net, loaded]);
 
-  // Joy tanlash boshlanganda darhol o'rtadagi nuqtani aytamiz
-  useEffect(() => { if (loaded && onCenter) tell(); }, [loaded, !!onCenter, bottomPad]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!loaded) return;
+    const plain = (n: string) => norm(n).replace(/ (mfy|qfy|shfy|fy)$/, '');
+    const f = MAHALLAS.flatMap((x) => {
+      const c = coordOf(x, mfyCoords), n = plain(x.n);
+      return !c || PLACES.some((p) => plain(p.name) === n && meters(p, c) < 2500) ? [] : [{ type: 'Feature' as const, properties: { n: x.n }, geometry: { type: 'Point' as const, coordinates: [c.lng, c.lat] } }];
+    });
+    (map.current?.getSource('mfy') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: f });
+  }, [loaded, mfyCoords]);
 
+  // Piyodalar yo'laklari: OpenStreetMap'dan olingani va admin chizgani
+  useEffect(() => {
+    if (!loaded) return;
+    const f = (ways: LatLng[][], own: boolean) => (ways.length ? [{ type: 'Feature' as const, properties: { own }, geometry: { type: 'MultiLineString' as const, coordinates: ways.map((w) => w.map((p) => [p.lng, p.lat])) } }] : []);
+    (map.current?.getSource('foot') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: [...f(footWays(), false), ...f((cfg.foot ?? []).map((x) => x.pts), true)] });
+  }, [loaded, cfg.foot]);
+
+  // Keng ekranmi (chapda panel)
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => { setWide(el.clientWidth >= 900); setTall(el.clientHeight); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Panel balandligi o'zgarsa: belgi turgan joy o'zgarmaydi, faqat ko'rinish suriladi
+  useEffect(() => {
+    if (!loaded) return;
+    const a = aim.current, left = a ? a.until - Date.now() : 0;
+    if (a && left > 0) map.current?.easeTo({ center: a.center, zoom: a.zoom, padding: padRef.current, duration: Math.max(250, left), ...(a.offset ? { offset: a.offset } : {}) });
+    else map.current?.easeTo({ padding: padRef.current, duration: 250 });
+  }, [loaded, pad.top, pad.bottom, pad.left]);
+  // Joy tanlashda kattalashtirish belgi atrofida bo'ladi, joy siljib ketmaydi
+  const pinned = !!onCenter;
   useEffect(() => {
     const m = map.current;
-    if (!m || !loaded || !follow || Date.now() - touched.current < 12000) return;
-    m.easeTo({ center: [follow.lng, follow.lat], zoom: Math.max(m.getZoom(), 14.5), offset: shift(), duration: 900 });
-  }, [follow?.lat, follow?.lng, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!m || !loaded) return;
+    m.scrollZoom.disable(); m.touchZoomRotate.disable();
+    if (pinned) { m.scrollZoom.enable({ around: 'center' }); m.touchZoomRotate.enable({ around: 'center' }); } else { m.scrollZoom.enable(); m.touchZoomRotate.enable(); }
+    m.touchZoomRotate.disableRotation();
+    if (pinned) m.doubleClickZoom.disable(); else m.doubleClickZoom.enable();
+  }, [loaded, pinned]);
+  // Joy tanlash boshlanganda darhol o'rtadagi nuqtani aytamiz
+  useEffect(() => { if (loaded && pinned) tell(); }, [loaded, pinned]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // MASHINA ORTIDAN YURISH: tezlikka qarab uzoqlashadi. Yangi joy kelmay qolsa, mashina to'xtagan hisoblanadi.
+  const mv = useRef<{ p: LatLng; t: number; v: number } | null>(null);
+  const goRef = useRef<() => void>(() => {});
+  goRef.current = () => {
+    const m = map.current, c = mv.current;
+    if (!m || !c || !follow) return;
+    if (held.current) { if (c.v > 2 && Date.now() - touched.current > 30_000) release(); else return; }
+    if (Date.now() - lastFit.current < 4000 || (followMoving && c.v < 2)) return;
+    const z = zoomForSpeed(c.v), dz = z - m.getZoom();
+    m.easeTo({ center: [c.p.lng, c.p.lat], zoom: Math.abs(dz) < 0.12 ? m.getZoom() : m.getZoom() + Math.max(-0.6, Math.min(0.6, dz)), duration: 1000, easing: (x) => x });
+  };
   useEffect(() => {
-    if (!centerOn || !map.current || !loaded) return;
-    map.current.easeTo({ center: [centerOn.lng, centerOn.lat], zoom: centerOn.zoom ?? (map.current.getZoom() < 12 ? 15.5 : map.current.getZoom()), offset: shift(), duration: 700 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [centerOn?.key, loaded]);
+    if (!follow) { mv.current = null; return; }
+    const t = Date.now(), c = mv.current, d = c ? (t - c.t) / 1000 : 0;
+    if (c && d < 0.3) return;
+    const v = speed ?? (c ? meters(c.p, follow) / d : 0);
+    mv.current = { p: follow, t, v: c ? c.v * 0.6 + v * 0.4 : v };
+    goRef.current();
+  }, [follow?.lat, follow?.lng, speed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const following = !!follow && loaded;
+  useEffect(() => {
+    if (!following) return;
+    goRef.current();
+    const t = setInterval(() => { const c = mv.current; if (c && Date.now() - c.t > 4000 && !document.hidden) { c.v *= 0.6; goRef.current(); } }, 1500);
+    return () => clearInterval(t);
+  }, [following]);
 
+  const forced = useRef<unknown>(undefined);
+  useEffect(() => {
+    const m = map.current;
+    if (!centerOn || !m || !loaded) return;
+    const f = centerOn.force ?? centerOn.key;
+    if (f !== forced.current) { forced.current = f; release(); } else if (held.current) return;
+    lastFit.current = Date.now() - 2500;
+    fly([centerOn.lng, centerOn.lat], centerOn.zoom ?? (m.getZoom() < 12 ? 15.5 : m.getZoom()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [centerOn?.key, centerOn?.force, loaded]);
+
+  const fitted = useRef<string | null>(null);
   useEffect(() => {
     const m = map.current;
     const feet = (walk ?? []).flat();
-    const line = route && route.length > 1 ? route : feet.length > 1 ? feet : net?.length ? net.flatMap((l) => l.pts) : base;
-    if (!fitKey || !m || !loaded || !line || line.length < 2) return;
+    const line = fitPts?.length ? fitPts : route && route.length > 1 ? route : feet.length > 1 ? feet : net?.length ? net.flatMap((l) => l.pts) : base;
+    if (!fitKey) { fitted.current = null; return; }
+    if (!m || !loaded || !line || line.length < 2) return;
+    const main = fitKey.split('|')[0];
+    if (main !== fitted.current) { fitted.current = main; release(); } else if (held.current) return;
     const b = new maplibregl.LngLatBounds();
     line.forEach((p) => b.extend([p.lng, p.lat]));
     if (line === route) walk?.forEach((w) => w.forEach((p) => b.extend([p.lng, p.lat])));
-    m.fitBounds(b, { padding: { top: 60 + topPad, left: 50, right: 86, bottom: 30 + bottomPad }, maxZoom: 16, duration: 700 });
+    lastFit.current = Date.now();
+    m.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+    const q = padRef.current;
+    const cam = m.cameraForBounds(b, { padding: { top: 60 + q.top, left: 50 + q.left, right: 86, bottom: 30 + q.bottom }, maxZoom: 16 });
+    m.setPadding(q);
+    // Ochiq qism o'rtasiga joylash: xarita to'ldirgichi (padding) markazni o'zi suradi
+    if (cam?.zoom != null) { const c = b.getCenter(); fly([c.lng, c.lat], cam.zoom, 700, [-18, 15]); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitKey, loaded, !!route, base ? base.length : 0, net ? net.length : 0]);
+  }, [fitKey, loaded, !!route, fitPts?.length, base ? base.length : 0, net ? net.length : 0]);
 
   // Belgi turgan joy kattalashtirganda siljib ketmasin
-  const zoom = (d: number) => {
-    const m = map.current;
-    if (!m) return;
-    const c = m.getContainer();
-    m.easeTo({ zoom: m.getZoom() + d, around: m.unproject([c.clientWidth / 2, c.clientHeight / 2 + shift()[1]]), duration: 250 });
-  };
+  const zoom = (d: number) => { hold(); map.current?.easeTo({ zoom: Math.round((map.current.getZoom() + d) * 2) / 2, duration: 250 }); };
+  const [num, unit] = (pinText ?? '').split(' ');
+  const ctl = 'flex h-12 w-12 items-center justify-center bg-white';
 
   return (
     <>
       <div ref={box} className="absolute inset-0 z-0" />
-      {onCenter && (
-        <div className="pointer-events-none absolute left-1/2 z-[460] -translate-x-1/2 -translate-y-full" style={{ top: `calc(50% + ${shift()[1]}px)` }} aria-hidden="true">
-          {pinText && !lift && <span className="absolute bottom-[60px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-navy px-3 py-1.5 text-sm font-extrabold text-white shadow-md">{pinText}</span>}
-          <span className={`absolute bottom-[-3px] left-1/2 h-1.5 w-3 -translate-x-1/2 rounded-full bg-navy/40 transition-opacity ${lift ? 'opacity-100' : 'opacity-0'}`} />
-          <svg className={`transition-transform duration-150 ${lift ? '-translate-y-3' : ''}`} width="44" height="56" viewBox="0 0 34 44" style={{ filter: 'drop-shadow(0 3px 4px rgba(11,31,77,.4))' }}><path d="M17 1C8 1 1 8 1 17c0 12 16 26 16 26s16-14 16-26C33 8 26 1 17 1z" fill="#1E6BFF" stroke="#fff" strokeWidth="2" /><circle cx="17" cy="17" r="6" fill="#fff" /></svg>
+      {pinned && (
+        <div className={`ug-pick ${lift ? 'up' : ''}`} style={{ left: `calc(50% + ${pad.left / 2}px)`, top: `calc(50% + ${(pad.top - pad.bottom) / 2}px)` }} aria-hidden="true">
+          <span className="ground" />
+          <span className="stick"><span className="head">{pinText && !lift ? <><b>{num}</b><i>{unit?.replace('daqiqa', 'daq')}</i></> : <u />}</span></span>
         </div>
       )}
-      <div className="absolute right-3 top-[30%] z-[450] flex flex-col overflow-hidden rounded-2xl bg-white shadow-md">
-        <button aria-label="Kattalashtirish" onClick={() => zoom(1)} className="flex h-12 w-12 items-center justify-center border-b border-line text-2xl font-bold text-ink">+</button>
-        <button aria-label="Kichiklashtirish" onClick={() => zoom(-1)} className="flex h-12 w-12 items-center justify-center text-2xl font-bold text-ink">−</button>
+      <div className="absolute right-3 z-[450] flex flex-col gap-2.5" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>
+        <div className={`flex-col overflow-hidden ${tall - pad.bottom - pad.top < 190 ? 'hidden' : 'flex'} rounded-2xl shadow-md`}>
+          <button aria-label="Kattalashtirish" onClick={() => zoom(1)} className={`${ctl} border-b border-line text-2xl font-bold`}>+</button>
+          <button aria-label="Kichiklashtirish" onClick={() => zoom(-1)} className={`${ctl} text-2xl font-bold`}>−</button>
+        </div>
+        {onLocate && <button aria-label="Mening joylashuvim" onClick={onLocate} className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-md ${free ? 'bg-brand text-white' : 'bg-white text-brand'}`}><Icon name="arrow" /></button>}
       </div>
       {err && (
         <div className="absolute left-3 right-3 top-[120px] z-[450] rounded-xl bg-white/95 px-3 py-2 text-center text-xs font-bold text-red-700 shadow">Xarita ochilmadi: {err}</div>

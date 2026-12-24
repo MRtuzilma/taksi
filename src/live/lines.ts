@@ -89,9 +89,35 @@ export function linesNear(lines: Line[], p: LatLng | null, mfy?: number): { line
     .sort((a, b) => Number(b.mine) - Number(a.mine) || a.m - b.m || a.line.no - b.line.no);
 }
 /** Yo'nalish chegarasi, admin o'zgartirmagan bo'lsa (metr) */
-export const REACH = 2000;
+export const REACH = 1000;
+/** Ekranda bir vaqtda ko'pi bilan shuncha yo'nalish ko'rsatiladi */
+export const LINES_MAX = 3;
+/** Bir-biridan yaxshi farqlanadigan ranglar: yo'nalish raqami bo'yicha beriladi */
+export const LINE_COLORS = ['#1E6BFF', '#D91E48', '#15803D', '#9333EA', '#D9480F', '#0E7490', '#BE185D', '#7A4B0C', '#3730A3', '#4D7C0F', '#991B1B', '#475569'];
+export const lineColor = (l: { no: number; color?: string }) => l.color ?? LINE_COLORS[(Math.max(1, l.no) - 1) % LINE_COLORS.length];
 /** Mahalladan (yoki belgilangan joydan) o'tadigan hamma yo'nalishlar */
 export const linesHere = (list: ReturnType<typeof linesNear>) => list.filter((x) => x.mine || x.m < (x.line.reach ?? REACH));
+
+/** Bitta yo'ldan o'tadigan yo'nalishlar ustma-ust tushmasin: har biriga alohida qator (0, 1, -1, 2, …) beriladi. */
+export function lanes(list: LatLng[][]): number[] {
+  const share = (a: LatLng[], b: LatLng[]) => { const step = Math.max(1, Math.floor(a.length / 40)); let n = 0, hit = 0; for (let i = 0; i < a.length; i += step) { n++; if (onPath(b, a[i]).m < 40) hit++; } return hit >= Math.max(2, n * 0.06); };
+  const out: number[] = [];
+  list.forEach((a, i) => {
+    const used = new Set(out.filter((_, k) => share(a, list[k]) || share(list[k], a)));
+    out[i] = [0, 1, -1, 2, -2, 3, -3].find((x) => !used.has(x)) ?? 0;
+  });
+  return out;
+}
+
+/** Bekatlarni o'zi qo'yadi: yo'l boshi va yo'l yonidagi qishloq, mahallalar yonida. Orasi kamida 800 m. */
+export function autoStops(path: LatLng[], places: { name: string; lat: number; lng: number }[], startName: string): Place[] {
+  if (path.length < 2) return [];
+  const len = pathLength(path), name = (n: string) => `${n.replace(/ (MFY|QFY|SHFY|FY)$/, '')} bekati`;
+  const near = places.map((p) => ({ p, on: onPath(path, p) })).filter((x) => x.on.m < 600 && x.on.done > 800 && x.on.done < len - 800).sort((a, b) => a.on.m - b.on.m);
+  const got: { d: number; s: Place }[] = [{ d: 0, s: { ...path[0], label: startName } }];
+  for (const { p, on } of near) if (got.length < 14 && got.every((g) => Math.abs(g.d - on.done) > 800 && g.s.label !== name(p.name))) got.push({ d: on.done, s: { lat: Math.round(on.at.lat * 1e5) / 1e5, lng: Math.round(on.at.lng * 1e5) / 1e5, label: name(p.name) } });
+  return got.sort((a, b) => a.d - b.d).map((x) => x.s);
+}
 
 /** Yo'lning bir bo'lagi: a dan b gacha (yo'l boshidan metrda) */
 function slice(path: LatLng[], a: ReturnType<typeof onPath>, b: ReturnType<typeof onPath>): LatLng[] {

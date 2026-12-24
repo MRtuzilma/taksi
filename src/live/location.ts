@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { inRegion } from './geo';
 import type { LatLng } from './types';
 
-export type GpsState = { pos: LatLng | null; error: string | null };
+export type GpsState = { pos: LatLng | null; error: string | null; speed?: number | null };
 
 export function useGps(enabled = true, fixed: LatLng | null = null): GpsState {
   const [s, setS] = useState<GpsState>({ pos: null, error: null });
@@ -14,7 +14,7 @@ export function useGps(enabled = true, fixed: LatLng | null = null): GpsState {
     if (fixed) { setS({ pos: fixed, error: null }); return; }
     let watchId: string | number | null = null;
     let stopped = false;
-    const ok = (lat: number, lng: number) => !stopped && setS(inRegion({ lat, lng }) ? { pos: { lat, lng }, error: null } : { pos: null, error: 'Siz Xorazmdan tashqaridasiz. Joyni ro‘yxatdan yoki xaritadan tanlang.' });
+    const ok = (lat: number, lng: number, speed?: number | null) => !stopped && setS(inRegion({ lat, lng }) ? { pos: { lat, lng }, error: null, speed: speed != null && speed >= 0 ? speed : null } : { pos: null, error: 'Siz Xorazmdan tashqaridasiz. Joyni ro‘yxatdan yoki xaritadan tanlang.' });
     const bad = (e?: unknown) => {
       const code = (e as { code?: number } | undefined)?.code;
       // 3 — vaqtincha signal yo'q: oxirgi ma'lum joy turaveradi
@@ -27,10 +27,10 @@ export function useGps(enabled = true, fixed: LatLng | null = null): GpsState {
           if (perm.location === 'denied') return bad();
           watchId = await Geolocation.watchPosition({ enableHighAccuracy: true, timeout: 20000 }, (p, err) => {
             if (err || !p) return bad();
-            ok(p.coords.latitude, p.coords.longitude);
+            ok(p.coords.latitude, p.coords.longitude, p.coords.speed);
           });
         } else if ('geolocation' in navigator) {
-          watchId = navigator.geolocation.watchPosition((p) => ok(p.coords.latitude, p.coords.longitude), bad, { enableHighAccuracy: true, timeout: 20000, maximumAge: 2000 });
+          watchId = navigator.geolocation.watchPosition((p) => ok(p.coords.latitude, p.coords.longitude, p.coords.speed), bad, { enableHighAccuracy: true, timeout: 20000, maximumAge: 2000 });
         } else bad();
       } catch { bad(); }
     })();

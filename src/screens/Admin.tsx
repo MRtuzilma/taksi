@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminMap } from '../components/AdminMap';
+import { FootEditor } from '../components/FootEditor';
 import { LineEditor } from '../components/LineEditor';
 import { MahallaList } from '../components/MahallaList';
 import { MAHALLAS, coordOf } from '../live/mahallas';
+import { lineColor } from '../live/lines';
 import { LineNo } from '../components/LinePicker';
 import { ConfirmButton, Icon, Wordmark } from '../components/ui';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../live/config';
@@ -33,7 +35,7 @@ function shrink(file: File, maxW: number, q: number): Promise<string> {
   });
 }
 
-const TABS = [['map', 'Xarita', 'map'], ['lines', 'Yo‘nalishlar', 'swap'], ['mfy', 'Mahallalar', 'home'], ['price', 'Tariflar', 'list'], ['more', 'Boshqa', 'menu']] as const;
+const TABS = [['map', 'Xarita', 'map'], ['lines', 'Yo‘nalishlar', 'swap'], ['foot', 'Piyoda yo‘lak', 'walk'], ['mfy', 'Mahallalar', 'home'], ['price', 'Tariflar', 'list'], ['more', 'Boshqa', 'menu']] as const;
 type Tab = (typeof TABS)[number][0];
 
 export default function Admin() {
@@ -77,7 +79,8 @@ export default function Admin() {
 
   const num = (k: 'damasSeat' | 'yengilSeat' | 'yengilPerKm' | 'yengilMin' | 'commissionPct') => (e: ChangeEvent<HTMLInputElement>) => edit({ ...c, [k]: Math.max(0, Number(e.target.value) || 0) });
 
-  const add = () => setLine({ id: newId('l'), no: Math.max(0, ...cfg.lines.map((l) => l.no)) + 1, name: '', stops: [], city: { lat: 41.5506, lng: 60.6317, label: '' } });
+  const blank = (all: Line[]): Line => ({ id: newId('l'), no: Math.max(0, ...all.map((l) => l.no)) + 1, name: '', stops: [], city: { lat: 41.5506, lng: 60.6317, label: '' } });
+  const add = () => setLine(blank(cfg.lines));
   return (
     <div className="flex h-full flex-col bg-[#F4F7FC] lg:flex-row">
       <header className="flex flex-none flex-col bg-navy text-white lg:w-[210px]">
@@ -92,7 +95,8 @@ export default function Admin() {
       </header>
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
       {tab === 'map' && <AdminMap onEdit={setLine} onAdd={add} />}
-    <div className={`h-full overflow-y-auto ${tab === 'map' ? 'hidden' : ''}`}>
+      {tab === 'foot' && <FootEditor onChange={(foot, t) => { live.publishConfig({ ...cfg, foot }); setC((x) => ({ ...x, foot })); say(t); }} />}
+    <div className={`h-full overflow-y-auto ${tab === 'map' || tab === 'foot' ? 'hidden' : ''}`}>
       <main className="mx-auto flex max-w-[1100px] flex-col gap-4 p-4 lg:p-6">
         
         {tab === 'lines' && <>
@@ -101,7 +105,7 @@ export default function Admin() {
           <p className="text-sm text-ink-2">Haydovchi yo‘nalish raqamini tanlaydi. Damas shu yo‘nalishdan chiqmaydi, yengil avto mahalla ichiga kirib odam oladi, keyin shu yo‘nalishda ketadi.</p>
           <div className="grid gap-3 xl:grid-cols-2">{cfg.lines.map((l) => (
             <button key={l.id} onClick={() => setLine(l)} className="flex items-center gap-3 rounded-2xl border-[1.5px] border-line p-3 text-left">
-              <LineNo no={l.no} />
+              <LineNo no={l.no} color={lineColor(l)} />
               <span className="min-w-0 flex-1"><span className="block font-extrabold leading-tight">{l.name}</span><span className="block text-[13px] text-ink-2">{l.stops.length + (l.extra?.length ?? 0)} bekat, {l.mfy?.length ?? 0} mahalla. Damas {som(l.damas || cfg.damasSeat)}, yengil {som(l.yengil || cfg.yengilSeat)}. Hozir {drivers.filter((d) => isLive(d, now) && d.lineId === l.id).length} mashina</span></span>
               <span className="flex-none text-sm font-extrabold text-brand">Tahrirlash</span>
             </button>
@@ -138,8 +142,8 @@ export default function Admin() {
         </section>
 
         <div className="flex flex-wrap gap-3">
-          <button onClick={() => { const tg = (c.tg ?? '').trim().replace(/^(https?:\/\/)?(t\.me\/|telegram\.me\/)?@?/i, ''); if (tg && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(tg)) return say('Telegram nomi noto‘g‘ri. Namuna: @taksipark'); const n = { ...c, tg: tg || undefined, commissionPct: Math.min(100, c.commissionPct), splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd }; live.publishConfig(n); setC(n); touched.current = false; say('Sozlamalar saqlandi va barcha telefonlarga yuborildi.'); }} className="h-12 rounded-xl bg-brand px-6 font-extrabold text-white">Saqlash</button>
-          <button onClick={() => edit({ ...DEFAULT_CONFIG, splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd })} className="h-12 rounded-xl border-[1.5px] border-line px-4 font-extrabold">Standart qiymatlar</button>
+          <button onClick={() => { const tg = (c.tg ?? '').trim().replace(/^(https?:\/\/)?(t\.me\/|telegram\.me\/)?@?/i, ''); if (tg && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(tg)) return say('Telegram nomi noto‘g‘ri. Namuna: @taksipark'); const n = { ...c, foot: cfg.foot, tg: tg || undefined, commissionPct: Math.min(100, c.commissionPct), splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd }; live.publishConfig(n); setC(n); touched.current = false; say('Sozlamalar saqlandi va barcha telefonlarga yuborildi.'); }} className="h-12 rounded-xl bg-brand px-6 font-extrabold text-white">Saqlash</button>
+          <button onClick={() => edit({ ...DEFAULT_CONFIG, splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd, foot: cfg.foot })} className="h-12 rounded-xl border-[1.5px] border-line px-4 font-extrabold">Standart qiymatlar</button>
         </div>
         </>}
 
@@ -171,9 +175,9 @@ export default function Admin() {
     </div>
       {mfy && <div className="absolute inset-0 z-[950]"><MahallaList title="Mahallalar joyi" extra={live.mfyCoords} {...mahallaTools} onClose={() => setMfy(false)} /></div>}
       {line && <div className="absolute inset-0 z-[950]"><LineEditor key={line.id} line={cfg.lines.find((l) => l.id === line.id) ?? line} used={cfg.lines.filter((l) => l.id !== line.id).map((l) => l.no)} prices={{ damas: cfg.damasSeat, yengil: cfg.yengilSeat }} extra={live.mfyCoords} mahallaTools={mahallaTools} onRemoveStop={live.clearStop}
-        onSave={(l) => saveLines([...cfg.lines.filter((x) => x.id !== l.id), l], `${l.no}-yo‘nalish saqlandi va hamma telefonga yuborildi.`)}
+        names={cfg.lines.filter((l) => l.id !== line.id).map((l) => l.name)} cityStop={cfg.lines[cfg.lines.length - 1]?.city} onSave={(l, next) => { const all = [...cfg.lines.filter((x) => x.id !== l.id), l]; saveLines(all, `${l.no}-yo‘nalish saqlandi va hamma telefonga yuborildi.`); if (next) setLine(blank(all)); }}
         onDelete={cfg.lines.some((l) => l.id === line.id) ? () => saveLines(cfg.lines.filter((x) => x.id !== line.id), 'Yo‘nalish o‘chirildi.') : undefined} onClose={() => setLine(null)} /></div>}
-      {msg && <p className="absolute left-1/2 top-4 z-[970] w-max max-w-[90%] -translate-x-1/2 rounded-xl bg-navy px-4 py-3 text-sm font-bold text-white shadow-lg" role="status">{msg}</p>}
+      {msg && <p className="absolute bottom-24 left-1/2 z-[970] w-max max-w-[90%] -translate-x-1/2 rounded-xl bg-navy px-4 py-3 text-sm font-bold text-white shadow-lg" role="status">{msg}</p>}
       </div>
     </div>
   );

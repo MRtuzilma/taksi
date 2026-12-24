@@ -48,12 +48,15 @@ export async function boardOptions(l: Line, dir: Direction, p: LatLng, fixed?: P
 const clean = (p: Place): Place => ({ lat: p.lat, lng: p.lng, label: p.label });
 
 export async function rideEnds(l: Line, dir: Direction, v: VehicleType, me: Place, dest: Place, habits: Habits = {}, want?: string | null): Promise<Ends> {
-  if (v === 'yengil') return { pickup: me, drop: dir === 'toCity' ? l.city : dest };
+  // Shaharga ketayotganda ham yo'l bo'yidagi istalgan joyda tushsa bo'ladi
+  const atCity = dir === 'toCity' && meters(dest, l.city) < 80;
+  const dropAt = async () => (atCity ? l.city : pickOption(await boardOptions(l, 'toMahalla', dest), () => undefined)!.o.at);
+  if (v === 'yengil') return { pickup: me, drop: dir === 'toCity' ? await dropAt() : dest };
   const list = await boardOptions(l, dir, me);
   const auto = pickOption(list, (k) => habits[habitKey(l.id, dir, k)])!;
   const own = want ? list.find((o) => o.key === want) : undefined;
   const o = own ?? auto.o;
-  const drop = dir === 'toCity' ? l.city : pickOption(await boardOptions(l, 'toCity', dest), () => undefined)!.o.at;
+  const drop = await dropAt();
   return { pickup: o.at, drop, walk: o.w, options: list, chosen: o.key, liked: !own && auto.liked };
 }
 

@@ -11,6 +11,7 @@
 //   ROOT/msg/<buyurtmaId>/<xabarId> yo'lovchi va haydovchi yozishmasi
 //   ROOT/pln/<rejaId>               rejali reys (haydovchi yozadi)
 //   ROOT/bok/<rejaId>/<yo'lovchiId> rejali reysdan band qilingan joy (yo'lovchi yozadi)
+//   ROOT/ask/<so'rovId>             bron so'rovi: yo'lovchi yozadi, haydovchi javob beradi
 //   ROOT/tel/<buyurtmaId>/<kim>       shifrlangan telefon raqami
 //   ROOT/loc/<buyurtmaId>           yo'lovchining turgan joyi, faqat haydovchisi o'qiy oladi (shifrlangan)
 //   ROOT/sig/<buyurtmaId>/<kimga>/<kimdan>  qo'ng'iroq signali (shifrlangan, saqlanmaydi)
@@ -21,11 +22,12 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { DEFAULT_CONFIG, TOPIC_ROOT } from './config';
 import { assignWins, mergeOrder } from './dispatch';
 import { coordFits, setCustomMahallas } from './mahallas';
+import { setFoot } from './foot';
 import { getKeys, type Keys } from './contact';
 import { lineDistance } from './lines';
 import { planAlive } from './plans';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
-import type { Assign, Booking, Config, Decline, DriverPresence, ExtraStop, LatLng, Msg, Offer, Order, OrderView, Place, Plan, Profile } from './types';
+import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, LatLng, Msg, Offer, Order, OrderView, Place, Plan, Profile } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
@@ -37,6 +39,7 @@ interface Raw {
   tels: Record<string, Record<string, string>>;
   plans: Record<string, Plan>;
   books: Record<string, Record<string, Booking>>;
+  asks: Record<string, Ask>;
   mfy: Record<number, LatLng>;
   stops: Record<string, ExtraStop>;
   mains: Record<string, Place>;
@@ -44,7 +47,7 @@ interface Raw {
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, mfy: {}, stops: {}, mains: {}, locs: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -109,7 +112,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
           if (!g || !g.size) return;
           const r = rawRef.current;
           const keep = <T,>(kind: string, m: Record<string, T>) => Object.fromEntries(Object.entries(m).filter(([id]) => g.has(`${kind}/${id}`))) as Record<string, T>;
-          const n = { ...r, drivers: keep('drv', r.drivers), orders: keep('ord', r.orders), offers: keep('ofr', r.offers), assigns: keep('asg', r.assigns), plans: keep('pln', r.plans), stops: keep('stp', r.stops), mains: keep('mst', r.mains),
+          const n = { ...r, drivers: keep('drv', r.drivers), orders: keep('ord', r.orders), offers: keep('ofr', r.offers), assigns: keep('asg', r.assigns), plans: keep('pln', r.plans), asks: keep('ask', r.asks), stops: keep('stp', r.stops), mains: keep('mst', r.mains),
             books: Object.fromEntries(Object.entries(r.books).map(([p, m]) => [p, Object.fromEntries(Object.entries(m).filter(([u]) => g.has(`bok/${p}/${u}`)))])) };
           rawRef.current = n;
           setRaw(n);
@@ -156,7 +159,10 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
   }, [raw.cfg, raw.stops, raw.mains]);
 
   setCustomMahallas(raw.cfg.mfyAdd);
+  setFoot(raw.cfg.foot);
   const plans = useMemo(() => Object.values(raw.plans).filter((p) => planAlive(p, now)).sort((a, b) => a.at - b.at), [raw.plans, now]);
+
+  const asks = useMemo(() => Object.values(raw.asks).filter((a) => a.at > now).sort((a, b) => a.at - b.at), [raw.asks, now]);
 
   // Boshqa tumanga tushib qolgan (adashib yuborilgan) nuqtalar hisobga olinmaydi
   const mfyCoords = useMemo(() => Object.fromEntries(Object.entries(raw.mfy).filter(([id, p]) => coordFits(Number(id), p))) as Record<number, LatLng>, [raw.mfy, raw.cfg.mfyAdd]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -184,6 +190,9 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     sendSignal: (orderId: string, to: string, me: string, s: string) => tr.current?.publish(`sig/${orderId}/${to}/${me}`, s, false, true),
     onSignal: (f: (orderId: string, to: string, from: string, body: string) => void) => { listeners.current.add(f); return () => { listeners.current.delete(f); }; },
     plans,
+    asks,
+    publishAsk: (a: Ask) => publish(`ask/${a.id}`, a),
+    clearAsk: (id: string) => publish(`ask/${id}`, null),
     bookings: (planId: string) => Object.values(raw.books[planId] ?? {}),
     publishPlan: (p: Plan) => publish(`pln/${p.id}`, p),
     clearPlan: (id: string) => { Object.keys(rawRef.current.books[id] ?? {}).forEach((u) => publish(`bok/${id}/${u}`, null)); publish(`pln/${id}`, null); },
@@ -244,6 +253,7 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     case 'mst': return { ...r, mains: put(r.mains) };
     case 'stp': return { ...r, stops: put(r.stops) };
     case 'pln': return { ...r, plans: put(r.plans) };
+    case 'ask': return { ...r, asks: put(r.asks) };
     case 'bok': return { ...r, books: put2(r.books) };
     case 'msg': return { ...r, msgs: put2(r.msgs) };
     case 'mfy': {

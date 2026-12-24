@@ -1,11 +1,9 @@
 # SHAHARGA — Android APK'ni avtomatik yig'ish.
-# Har safar shu tarmoqqa (urganchga-apk) kod yuklanganda ishga tushadi.
+# Hozircha faqat qo'lda ishga tushadi: GitHub → Actions → «APK yig'ish» → Run workflow.
 # Tayyor APK: GitHub → Releases (yoki Actions → oxirgi ish → Artifacts).
 name: APK yig'ish
 
 on:
-  push:
-    branches: [urganchga-apk]
   workflow_dispatch:
 
 permissions:

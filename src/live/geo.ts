@@ -106,3 +106,11 @@ export function fmtMin(s: number): string {
 export function som(n: number): string {
   return Math.round(n).toLocaleString('ru-RU').replace(/\u00a0|,/g, ' ') + ' so‘m';
 }
+
+/** Tezlikka mos masshtab: to'xtaganda yaqin, tez yurganda uzoqroq ko'rinadi. */
+export function zoomForSpeed(ms: number): number {
+  const k = ms * 3.6, T = [[0, 17], [10, 16.7], [25, 16], [45, 15.3], [70, 14.6], [100, 14], [150, 13.4]];
+  if (k >= 150) return 13.4;
+  const i = T.findIndex((t) => t[0] > k), [a, b] = [T[i - 1], T[i]];
+  return a[1] + ((b[1] - a[1]) * (k - a[0])) / (b[0] - a[0]);
+}

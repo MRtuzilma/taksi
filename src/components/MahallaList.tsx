@@ -1,5 +1,5 @@
 // MAHALLALAR RO'YXATI (admin): joyini xaritada belgilash, yangisini qo'shish; yo'nalishga biriktirishda — tanlash.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DISTRICTS, MAHALLAS, URGANCH_SHAHRI, coordOf, districtIdAt, districtName, mahallasOf, norm, type Mahalla } from '../live/mahallas';
 import { inUrganch } from '../live/places';
 import { useLive } from '../live/LiveStore';
@@ -25,6 +25,9 @@ export function MahallaList({ title, extra, start, picked, onPicked, onPlace, on
   const [bekat, setBekat] = useState<Mahalla | null>(null);
   const [center, setCenter] = useState<LatLng | null>(null);
   const [first] = useState(() => picked ?? []); // oldin tanlanganlari tepada turadi
+  // Tanlangan tuman tugmasi faqat tuman almashganda ko'rinadigan joyga suriladi (aks holda ro'yxat boshiga qaytib ketadi)
+  const chip = useRef<HTMLButtonElement>(null);
+  useEffect(() => { const b = chip.current, r = b?.parentElement; if (b && r) r.scrollLeft = b.offsetLeft - (r.clientWidth - b.clientWidth) / 2; }, [d, !norm(q), !!edit, !!bekat]); // eslint-disable-line react-hooks/exhaustive-deps
   const nq = norm(q);
   // Qidirganda hamma tuman bo'yicha topiladi
   const list = (nq ? MAHALLAS.filter((m) => norm(m.n).includes(nq)).slice(0, 80) : mahallasOf(d)).filter((m) => !only || !coordOf(m, extra))
@@ -57,8 +60,8 @@ export function MahallaList({ title, extra, start, picked, onPicked, onPlace, on
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mahalla nomi" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-base font-semibold !outline-none" />
         </label>
         {!nq && (
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {DISTRICTS.map((x) => <button key={x.id} ref={(el) => { if (el && x.id === d) el.scrollIntoView({ block: 'nearest', inline: 'center' }); }} aria-pressed={x.id === d} onClick={() => setD(x.id)} className={`h-10 flex-none rounded-full px-3.5 text-sm font-bold ${x.id === d ? 'bg-navy text-white' : 'bg-[#F1F5FC]'}`}>{x.n.replace(/ tumani$/, '')}</button>)}
+          <div className="relative flex gap-2 overflow-x-auto pb-1">
+            {DISTRICTS.map((x) => <button key={x.id} ref={x.id === d ? chip : undefined} aria-pressed={x.id === d} onClick={() => setD(x.id)} className={`h-10 flex-none rounded-full px-3.5 text-sm font-bold ${x.id === d ? 'bg-navy text-white' : 'bg-[#F1F5FC]'}`}>{x.n.replace(/ tumani$/, '')}</button>)}
           </div>
         )}
         <div className="flex items-center justify-between gap-3">

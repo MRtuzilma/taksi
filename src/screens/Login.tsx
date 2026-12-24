@@ -1,12 +1,15 @@
 // KIRISH (SINOV): faqat ism. Telefon raqami va SMS tasdiqlash keyingi bosqichda qo'shiladi.
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Chip, Header, PrimaryButton, Screen, SectionLabel } from '../components/ui';
+import { MahallaPicker } from '../components/MahallaPicker';
+import { Chip, Header, Icon, Overlay, PrimaryButton, Screen, SectionLabel } from '../components/ui';
 import { COLORS, sideView } from '../components/cars';
 import { CAPACITY } from '../live/config';
 import { cleanPhone, showPhone } from '../live/contact';
 import { newId, useLive } from '../live/LiveStore';
+import { lineColor } from '../live/lines';
 import { LineNo, LinePicker } from '../components/LinePicker';
+import { mahallaCoord } from '../live/mahallas';
 import { useGps } from '../live/location';
 import type { VehicleType } from '../live/types';
 
@@ -14,13 +17,15 @@ export default function Login() {
   const { role } = useParams();
   const isDriver = role === 'driver';
   const nav = useNavigate();
-  const { setProfile, profile: cur, lastProfile, cfg, fixedGps } = useLive();
+  const { setProfile, profile: cur, lastProfile, cfg, fixedGps, mfyCoords, publishMfyCoord } = useLive();
   // Oldin kirgan bo'lsa, ism va mashina ma'lumoti tayyor turadi
   const profile = cur?.role === role ? cur : lastProfile(isDriver ? 'driver' : 'passenger');
   const gps = useGps(isDriver, fixedGps);
   const [lineId, setLineId] = useState(profile?.lineId);
   const line = cfg.lines.find((l) => l.id === lineId) ?? (cfg.lines.length === 1 ? cfg.lines[0] : undefined);
   const [picking, setPicking] = useState(false);
+  const [mfy, setMfy] = useState<{ id: number; n: string; d: number } | null>(profile?.mahallaId && profile.mahalla ? { id: profile.mahallaId, n: profile.mahalla, d: profile.districtId ?? 0 } : null);
+  const [mfyOpen, setMfyOpen] = useState(false);
   const [name, setName] = useState(profile?.name ?? '');
   const [vehicle, setVehicle] = useState<VehicleType>(profile?.vehicle ?? 'damas');
   const [plate, setPlate] = useState(profile?.plate ?? '');
@@ -43,13 +48,14 @@ export default function Login() {
       name: name.trim(),
       phone: typed ? cleanPhone(phone)! : undefined,
       role: isDriver ? 'driver' : 'passenger',
-      ...(isDriver ? { vehicle, color: vehicle === 'yengil' ? color : 'oq', plate: plate.trim().toUpperCase(), capacity: cap, lineId: line?.id } : {}),
+      ...(isDriver ? { vehicle, color: vehicle === 'yengil' ? color : 'oq', plate: plate.trim().toUpperCase(), capacity: cap, lineId: line?.id, mahalla: mfy?.n, mahallaId: mfy?.id, districtId: mfy?.d } : {}),
     });
     nav(isDriver ? '/haydovchi' : '/yolovchi', { replace: true });
   }
 
   return (
-    <Screen className="gap-4 overflow-y-auto p-5">
+    <div className="relative h-full">
+    <Screen className="gap-4 p-5">
       <Header title={isDriver ? 'Haydovchi' : 'Yo‘lovchi'} back="/" />
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] font-bold">Ismingiz</span>
@@ -84,14 +90,20 @@ export default function Login() {
               <p className="-mt-2 text-[13px] text-ink-2">Yo‘lovchi mashinangizni xaritada shu rangda ko‘radi.</p>
             </>
           )}
+          <SectionLabel>MAHALLANGIZ</SectionLabel>
+          <button onClick={() => setMfyOpen(true)} className="flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] border-line px-3 py-2 text-left">
+            <Icon name="home" className="flex-none text-brand" />
+            <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{mfy?.n ?? 'Mahallangizni tanlang'}</span>
+            <span className="flex-none text-sm font-extrabold text-brand">{mfy ? 'Almashtirish' : 'Tanlash'}</span>
+          </button>
+          <p className="-mt-2 text-[13px] text-ink-2">Shu mahalladan yoki yonidan o‘tadigan yo‘nalishlar taklif qilinadi.</p>
           <SectionLabel>YO‘NALISH</SectionLabel>
           <button onClick={() => setPicking(true)} className="flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] border-line px-3 py-2 text-left">
-            {line && <LineNo no={line.no} />}
+            {line && <LineNo no={line.no} color={lineColor(line)} />}
             <span className="min-w-0 flex-1 text-[15px] font-extrabold">{line ? line.name : cfg.lines.length ? 'Yo‘nalish raqamini tanlang' : 'Admin hali yo‘nalish tuzmagan'}</span>
             <span className="flex-none text-sm font-extrabold text-brand">{line ? 'Almashtirish' : 'Tanlash'}</span>
           </button>
           {vehicle === 'yengil' && <p className="-mt-2 text-[13px] text-ink-2">Birga ketadigan yo‘lovchilar shu yo‘nalish bo‘yicha keladi. Butun mashinani olganlar esa istalgan manzilga chaqiradi.</p>}
-          {picking && <LinePicker title="Qaysi yo‘nalishda yurasiz?" lines={cfg.lines} at={gps.pos} current={lineId} onPick={(l) => { setLineId(l.id); setPicking(false); }} onClose={() => setPicking(false)} />}
           <div className="flex items-center justify-between">
             <span className="text-[15px] font-bold">Yo‘lovchi o‘rinlari</span>
             <span className="flex items-center gap-3">
@@ -106,5 +118,10 @@ export default function Login() {
       {err && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{err}</p>}
       <div className="mt-auto"><PrimaryButton onClick={go}>{cur ? 'Saqlash' : 'Kirish'}</PrimaryButton></div>
     </Screen>
+    {(mfyOpen || picking) && <div className="absolute inset-0 z-[900] mx-auto max-w-[520px]">
+          {mfyOpen && <Overlay title="Mahallangiz" onClose={() => setMfyOpen(false)}><MahallaPicker gps={gps.pos} gpsError={gps.error} extra={mfyCoords} onPick={(d, m, sure) => { setMfy({ id: m.id, n: m.n, d: d.id }); if (sure && gps.pos) publishMfyCoord(m.id, gps.pos); setMfyOpen(false); }} /></Overlay>}
+          {picking && <LinePicker title="Qaysi yo‘nalishda yurasiz?" lines={cfg.lines} at={mahallaCoord(mfy?.id, mfyCoords) ?? gps.pos} mfy={mfy?.id} current={lineId} onPick={(l) => { setLineId(l.id); setPicking(false); }} onClose={() => setPicking(false)} />}
+    </div>}
+    </div>
   );
 }

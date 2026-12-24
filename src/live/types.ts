@@ -27,8 +27,10 @@ export interface Line {
   city: Place;
   /** Yo'nalish qaysi yo'ldan yurishi: boshi va kerak bo'lsa oraliq nuqtalar. Oxiri — shahar bekati */
   way?: LatLng[];
-  /** Chegara: yo'ldan shuncha metrgacha turgan yo'lovchiga bu yo'nalish taklif qilinadi (standart 2000) */
+  /** Chegara: yo'ldan shuncha metrgacha turgan yo'lovchiga bu yo'nalish taklif qilinadi (standart 1000) */
   reach?: number;
+  /** Xaritadagi rangi (bo'lmasa raqamiga qarab beriladi) */
+  color?: string;
   /** Haydovchilar belgilagan bekatlar. Yo'nalish chizig'ini o'zgartirmaydi, sozlamada saqlanmaydi */
   extra?: ExtraStop[];
   /** Admin biriktirgan mahallalar (raqamlari): shu mahalladan odam oladi */
@@ -70,6 +72,8 @@ export interface DriverPresence extends LatLng {
   taken?: number[];
   dir?: Direction;
   lineId?: string;
+  /** Ochiq kalit: taklif kelgan haydovchi yo'lovchining turgan joyini ocha oladi */
+  pk?: string;
   /** Hozirgi safarini tugatishiga qolgan vaqt (soniya): yarim yo'ldan keyin qaytishga odam qidiradi */
   lead?: number;
   online: boolean;
@@ -139,6 +143,30 @@ export interface Booking {
   ts: number;
 }
 
+/** BRON SO'ROVI: yo'lovchi ishlab turgan mashinani kerakli vaqtga so'raydi. Haydovchi rozi bo'lsa, rejali reys ochiladi. */
+export interface Ask {
+  id: string;
+  pid: string;
+  pname: string;
+  pk?: string;
+  driverId: string;
+  driverName: string;
+  plate: string;
+  vehicle: VehicleType;
+  color?: string;
+  lineId: string;
+  dir: Direction;
+  seats: number;
+  pickup: Place;
+  drop: Place;
+  walk?: Walk;
+  price: number;
+  /** Ketish vaqti */
+  at: number;
+  state: 'sent' | 'yes' | 'no';
+  ts: number;
+}
+
 /** Qaysi haydovchiga navbat bilan taklif yuborilgani (yo'lovchi ilovasi boshqaradi). */
 export interface Offer {
   orderId: string;
@@ -172,6 +200,8 @@ export interface Assign {
   ts: number;
 }
 
+export interface FootPath { id: string; pts: LatLng[] }
+
 export interface Config {
   lines: Line[];
   yengilSeat: number; // yengil avtoda «Birga» 1 kishi narxi (standart)
@@ -182,6 +212,8 @@ export interface Config {
   yengilPerKm: number;
   yengilMin: number;
   commissionPct: number;
+  /** Admin chizgan piyodalar yo'laklari: odamlar doim shu yerdan kesib o'tadi */
+  foot?: FootPath[];
   splash?: string; // kirish ekrani rasmi (kichraytirilgan)
 }
 

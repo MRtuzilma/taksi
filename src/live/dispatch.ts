@@ -20,20 +20,29 @@ export function onLine(d: { lineId?: string; dir?: string }, o: { lineId?: strin
   return d.lineId === o.lineId && (!d.dir || !o.dir || d.dir === o.dir);
 }
 
+/** Yo'nalish belgilamagan yengil avto: yo'lovchi yaqinida (3 km) tursa, uni ham olib keta oladi. */
+export const ROAM = 3000;
+const roams = (d: DriverPresence, o: { vehicle: VehicleType; pickup?: LatLng }) => o.vehicle === 'yengil' && d.vehicle === 'yengil' && !d.lineId && !!o.pickup && meters(d, o.pickup) < ROAM;
+
+/** Oldindan band qilishda ko'rinadigan mashinalar: shu yo'nalishda shu tomonga ketayotganlari va mahalladagi yo'nalishsiz yengil avtolar, yaqindan uzoqqa. */
+export function bookableCars(v: VehicleType, lineId: string, dir: string, from: LatLng, drivers: DriverPresence[], now: number): DriverPresence[] {
+  return drivers.filter((d) => isLive(d, now) && d.vehicle === v && (onLine(d, { lineId, dir }) || roams(d, { vehicle: v, pickup: from }))).sort((a, b) => meters(a, from) - meters(b, from));
+}
+
 /** Damas buyurtmasini yengil avto ham ola oladi (yo'nalishda Damas bo'lmasa), teskarisi mumkin emas. */
 const vehicleFits = (d: DriverPresence, o: Pick<Order, 'vehicle' | 'lineId'>) => d.vehicle === o.vehicle || (o.vehicle === 'damas' && d.vehicle === 'yengil' && !!o.lineId);
 
 /** Shu buyurtmani shu haydovchi ola oladimi: tur, yo'nalish raqami, bo'sh o'rin. */
 export function canServe(d: DriverPresence, o: Order): boolean {
   if (!vehicleFits(d, o)) return false;
-  if (o.lineId && !onLine(d, o)) return false;
+  if (o.lineId && !onLine(d, o) && !roams(d, o)) return false;
   return d.free >= o.seats;
 }
 
-type Ask = Pick<Order, 'vehicle' | 'lineId' | 'dir'>;
+type Want = Pick<Order, 'vehicle' | 'lineId' | 'dir'> & { pickup?: LatLng };
 /** Shu yo'nalishda ishlayotgan mashinalar. Bo'sh joyli Damas bo'lmasa, uning o'rniga yengil avtolar. */
-export function carsFor(o: Ask, drivers: DriverPresence[], now: number, seats = 1, skip: string[] = []): DriverPresence[] {
-  const l = drivers.filter((d) => isLive(d, now) && d.free >= seats && !skip.includes(d.id) && vehicleFits(d, o) && (!o.lineId || onLine(d, o)));
+export function carsFor(o: Want, drivers: DriverPresence[], now: number, seats = 1, skip: string[] = []): DriverPresence[] {
+  const l = drivers.filter((d) => isLive(d, now) && d.free >= seats && !skip.includes(d.id) && vehicleFits(d, o) && (!o.lineId || onLine(d, o) || roams(d, o)));
   const own = l.filter((d) => d.vehicle === o.vehicle);
   return own.length ? own : l;
 }

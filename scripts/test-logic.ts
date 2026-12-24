@@ -1,10 +1,12 @@
-import { RETRY_AUTO, RETRY_REFUSED, WAIT_LIMIT, assignWins, canServe, etaSeconds, giveSeats, isLive, splitPlan, seatsTaken, mergeOrder, nextOfferTarget, nextTarget, seatPrice, yengilPrice, damasPrice, commission } from '../src/live/dispatch';
+import { bookableCars, RETRY_AUTO, RETRY_REFUSED, WAIT_LIMIT, assignWins, canServe, etaSeconds, giveSeats, isLive, splitPlan, seatsTaken, mergeOrder, nextOfferTarget, nextTarget, seatPrice, yengilPrice, damasPrice, commission } from '../src/live/dispatch';
 import { applyMessage } from '../src/live/LiveStore';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../src/live/config';
 import { MAHALLAS, describe, districtAt, guessMahalla, norm } from '../src/live/mahallas';
-import { addWay, boardStops, cityHalf, dirAt, nearestStop, linesHere, linesNear, snapStop, unspur } from '../src/live/lines';
+import { ownFoot, setFoot } from '../src/live/foot';
+import { autoStops, addWay, boardStops, cityHalf, dirAt, nearestStop, lanes, lineColor, linesHere, linesNear, snapStop, unspur } from '../src/live/lines';
 import { planSeats } from '../src/live/plans';
 import { pickOption, turnTo, stepOf, learn, type Option, type Step } from '../src/live/ride';
+import { zoomForSpeed } from '../src/live/geo';
 import { trimPath } from '../src/live/walk';
 import { seatList } from '../src/components/cars';
 import type { Assign, Booking, Plan, DriverPresence, Order, OrderView } from '../src/live/types';
@@ -112,6 +114,23 @@ check('Joyida turganda GPS sakrashi almashtirmaydi', turnTo(go(20, 0, 12), 'shar
 check('Tanlov eslab qolinadi', learn(learn({}, 'x', 1), 'x', 2).x.n === 2);
 const mid = { lat: (L1.stops[0].lat + L1.stops[1].lat) / 2, lng: (L1.stops[0].lng + L1.stops[1].lng) / 2 };
 check('Haydovchi bekati tartibda o‘z o‘rnida', boardStops({ ...L1, extra: [{ ...mid, id: 'e', lineId: 'l1', label: 'O‘rta', by: 'd', byName: 'D', ts: 1 }] }).some((x, i, a) => x.label === 'O‘rta' && i > 0 && i < a.length));
+
+check('Tez yursa xarita uzoqlashadi, to‘xtasa yaqinlashadi', zoomForSpeed(0) === 17 && zoomForSpeed(8) > zoomForSpeed(20) && zoomForSpeed(60) === 13.4);
+check('Bir yo‘ldagi yo‘nalishlar yonma-yon chiziladi', (() => { const a = Array.from({ length: 30 }, (_, i) => P(i * 100)), b = a.slice(5), c = Array.from({ length: 30 }, (_, i) => P(i * 100, 5000)); return lanes([a, b, c]).join() === '0,1,0'; })());
+{
+  const a = autoStops([P(0), P(10000)], [{ name: 'Yaqin MFY', ...P(3000, 200) }, { name: 'Zich', ...P(3300, 300) }, { name: 'Uzoq', ...P(5000, 3000) }, { name: 'Shaharda', ...P(9800) }], 'Bosh bekati');
+  check('Bekatlar o‘zi qo‘yiladi: yaqin qishloqlar, orasi 800 m dan kam emas', a.map((x) => x.label).join() === 'Bosh bekati,Yaqin bekati');
+  setFoot([{ pts: [P(0), P(52)] }]);
+  check('Admin yo‘lagi har 5 metrda bo‘linadi', ownFoot()[0].length === 12);
+  setFoot(undefined);
+}
+check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7, 8, 9].map((no) => lineColor({ no }))).size === 9);
+{
+  const me = { lat: 41.47, lng: 60.79 }, y = (id: string, lat: number, x: Partial<DriverPresence>) => drv(id, lat, { lng: 60.79, vehicle: 'yengil', capacity: 4, free: 4, ...x });
+  const l = [y('yol', 41.5, { lineId: 'l1', dir: 'toCity' }), y('teskari', 41.471, { lineId: 'l1', dir: 'toMahalla' }), y('erkin', 41.475, { lineId: undefined }), y('uzoq', 41.6, { lineId: undefined }), drv('d', 41.47, { lineId: 'l1', dir: 'toCity' })];
+  check('Bron: yo‘nalishdagi va mahalladagi yo‘nalishsiz yengil avtolar', bookableCars('yengil', 'l1', 'toCity', me, l, now).map((d) => d.id).join() === 'erkin,yol');
+  check('Bron: Damasda faqat shu yo‘nalishdagilar', bookableCars('damas', 'l1', 'toCity', me, l, now).map((d) => d.id).join() === 'd');
+}
 
 console.log(`\nHammasi to‘g‘ri: ${ok} ta tekshiruv.`);
 // (qo'shimcha) sinov harakati marshrut bo'ylab oldinga siljiydi

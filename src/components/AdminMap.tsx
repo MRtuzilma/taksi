@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { isLive } from '../live/dispatch';
 import { fmtKm, som } from '../live/geo';
 import { useLive } from '../live/LiveStore';
-import { boardStops, linePath } from '../live/lines';
+import { boardStops, linePath, lineColor } from '../live/lines';
 import type { DriverPresence, LatLng, Line, OrderView } from '../live/types';
 import { norm } from '../live/mahallas';
 import { LiveMap, type Mark } from './LiveMap';
@@ -48,7 +48,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
   const where = (o: OrderView): LatLng => (o.state === 'riding' ? cars.find((d) => d.id === o.assign?.driverId) ?? o.pickup : o.pickup);
   const choose = (id: string) => { setSel(id); setPick(null); setGo(null); };
 
-  const net = useMemo(() => cfg.lines.filter((l) => paths[l.id] && (sel === 'all' || sel === l.id)).map((l) => ({ id: l.id, pts: paths[l.id] })), [cfg.lines, paths, sel]);
+  const net = useMemo(() => cfg.lines.filter((l) => paths[l.id] && (sel === 'all' || sel === l.id)).map((l) => ({ id: l.id, pts: paths[l.id], color: lineColor(l), no: l.no })), [cfg.lines, paths, sel]);
   const marks = useMemo<Mark[]>(() => {
     const m: Mark[] = [];
     if (line) { boardStops(line).forEach((s, i) => m.push({ id: 's' + i, lat: s.lat, lng: s.lng, kind: s.main ? 'main' : 'stop', label: s.label })); m.push({ id: 'city', lat: line.city.lat, lng: line.city.lng, kind: 'city', label: line.city.label }); }
@@ -62,11 +62,11 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
   const chip = (k: keyof typeof show, t: string, n: number) => (
     <button aria-pressed={show[k]} onClick={() => setShow((s) => ({ ...s, [k]: !s[k] }))} className={`flex h-11 flex-none items-center gap-2 rounded-xl px-3 text-sm font-bold shadow-md ${show[k] ? 'bg-white' : 'bg-white/80 text-ink-3 line-through'}`}>{t}<b className="tabular-nums">{n}</b></button>
   );
-  const row = (id: string, no: number | null, name: string) => {
+  const row = (id: string, no: number | null, name: string, color?: string) => {
     const c = count(id), on = sel === id;
     return (
       <button key={id} aria-pressed={on} onClick={() => { choose(id); setOpen(false); }} className={`flex w-full flex-none items-center gap-2.5 rounded-xl px-2 py-2 text-left ${on ? 'bg-brand-soft' : 'hover:bg-[#F4F7FC]'}`}>
-        {no != null ? <LineNo no={no} /> : <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#E6ECF5]"><Icon name={id === 'all' ? 'swap' : 'user'} size={18} /></span>}
+        {no != null ? <LineNo no={no} color={color} /> : <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#E6ECF5]"><Icon name={id === 'all' ? 'swap' : 'user'} size={18} /></span>}
         <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-bold">{name}</span><span className="block whitespace-nowrap text-[13px] text-ink-2">{c.d} Damas, {c.y} yengil, {c.p} buyurtma</span></span>
       </button>
     );
@@ -80,7 +80,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
         <LiveMap marks={marks} net={net} onNet={sel === 'all' ? choose : undefined} fitKey={net.length ? 'n' + sel : null} centerOn={go} topPad={50} />
         <div className="absolute left-3 right-3 top-3 z-[500] flex gap-2 overflow-x-auto pb-2">
           <button aria-expanded={open} onClick={() => { setQ(''); setOpen(!open); }} className="flex h-11 flex-none items-center gap-2 rounded-xl bg-navy pl-3 pr-2.5 text-sm font-extrabold text-white shadow-md">
-            {line && <span className="flex h-7 min-w-7 items-center justify-center rounded-lg bg-white px-1 text-navy tabular-nums">{line.no}</span>}<span className="max-w-[150px] truncate">{line ? line.name : sel === 'none' ? 'Yo‘nalishsiz' : 'Yo‘nalishlar'}</span><Icon name="next" size={16} className={open ? '-rotate-90' : 'rotate-90'} />
+            {line && <span style={{ background: lineColor(line) }} className="flex h-7 min-w-7 items-center justify-center rounded-lg px-1 tabular-nums ring-2 ring-white">{line.no}</span>}<span className="max-w-[150px] truncate">{line ? line.name : sel === 'none' ? 'Yo‘nalishsiz' : 'Yo‘nalishlar'}</span><Icon name="next" size={16} className={open ? '-rotate-90' : 'rotate-90'} />
           </button>
           {chip('damas', 'Damas', cars.filter((d) => d.vehicle === 'damas' && inSel(lineOfCar(d))).length)}
           {chip('yengil', 'Yengil avto', cars.filter((d) => d.vehicle === 'yengil' && inSel(lineOfCar(d))).length)}
@@ -93,7 +93,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
               {cfg.lines.length > 6 && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Raqami yoki nomi" aria-label="Yo‘nalish qidirish" className="mb-1 h-11 flex-none rounded-xl border-[1.5px] border-line px-3 font-semibold outline-none focus:border-brand" />}
               <div className="min-h-0 overflow-y-auto">
                 {!q && row('all', null, 'Hamma yo‘nalishlar')}
-                {[...cfg.lines].sort((a, b) => a.no - b.no).filter((l) => !q || String(l.no) === q.trim() || norm(l.name).includes(norm(q))).map((l) => row(l.id, l.no, l.name))}
+                {[...cfg.lines].sort((a, b) => a.no - b.no).filter((l) => !q || String(l.no) === q.trim() || norm(l.name).includes(norm(q))).map((l) => row(l.id, l.no, l.name, lineColor(l)))}
                 {!q && (none.d + none.y + none.p > 0 || sel === 'none') && row('none', null, 'Yo‘nalishsiz')}
               </div>
               <button onClick={() => { setOpen(false); onAdd(); }} className="mt-1 h-11 flex-none rounded-xl bg-brand-soft text-sm font-extrabold text-brand">Yangi yo‘nalish chizish</button>
@@ -105,7 +105,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
 
       {/* Tafsilot va ro'yxat */}
       <aside aria-label="Mashinalar va yo‘lovchilar" className="flex max-h-[42%] flex-none flex-col gap-4 overflow-y-auto border-line bg-white p-4 max-lg:border-t lg:max-h-none lg:w-[330px] lg:border-l">
-        {line && <div className="flex items-center gap-3"><LineNo no={line.no} /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate">{line.name}</b><span className="text-[13px] text-ink-2">{line.stops.length + (line.extra?.length ?? 0) + 1} bekat</span></span><button onClick={() => onEdit(line)} className="h-11 flex-none rounded-xl bg-[#F1F5FC] px-3 text-sm font-extrabold text-brand">Tahrirlash</button></div>}
+        {line && <div className="flex items-center gap-3"><LineNo no={line.no} color={lineColor(line)} /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate">{line.name}</b><span className="text-[13px] text-ink-2">{line.stops.length + (line.extra?.length ?? 0) + 1} bekat</span></span><button onClick={() => onEdit(line)} className="h-11 flex-none rounded-xl bg-[#F1F5FC] px-3 text-sm font-extrabold text-brand">Tahrirlash</button></div>}
         {car && (
           <div className="rounded-2xl bg-brand-soft p-3.5">
             <div className="flex items-center gap-3"><span aria-hidden="true" className="block h-[42px] w-[72px] flex-none" dangerouslySetInnerHTML={{ __html: sideView(car.vehicle, car.color) }} /><span className="min-w-0 leading-tight"><b className="block text-lg">{car.plate}</b><span className="text-sm text-ink-2">{car.name}. {[colorName(car.vehicle, car.color), car.vehicle === 'damas' ? 'Damas' : 'yengil avto'].filter(Boolean).join(' ')}</span></span></div>

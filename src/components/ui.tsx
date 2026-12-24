@@ -85,7 +85,7 @@ export function Chip({ active, children, onClick, className = '' }: { active: bo
 /** Butun ekranni egallaydigan oyna (profil, qidiruv, yozishma). */
 export function Overlay({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   return (
-    <div role="dialog" aria-label={title} className="absolute inset-0 z-[900] flex flex-col bg-white">
+    <div role="dialog" aria-label={title} className="ovl absolute inset-0 z-[900] flex flex-col bg-white">
       <div className="flex flex-none items-center gap-3 px-4 pb-3 pt-4">
         <button aria-label="Orqaga" onClick={onClose} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-[#F1F5FC]"><Icon name="back" /></button>
         <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold">{title}</h1>
@@ -156,6 +156,8 @@ const PATHS: Record<string, ReactNode> = {
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-7 8-7s8 3 8 7" /></>,
   pin: <><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>,
   locate: <><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></>,
+  walk: <><circle cx="13" cy="4" r="1.8" /><path d="M7 21l3-7M10 14l-1-5 4-1.500 2 3 3 1M9 9l-3 2v3M10 14l4 2.500V21" /></>,
+  arrow: <path d="M20.500 3.500L3 10.800l7.300 2.900 2.900 7.300z" fill="currentColor" />,
   swap: <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />,
   home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>,
