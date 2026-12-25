@@ -257,8 +257,8 @@ export interface Assign {
 
 export interface FootPath { id: string; pts: LatLng[]; v?: number; del?: boolean }
 
-/** ADMIN YO'L TUZATISHI (avtomobil uchun): add — xaritada yo'q yo'l, use — shu yo'ldan yursin, ban — shu yo'ldan yurmasin */
-export interface RoadFix { id: string; kind: 'add' | 'use' | 'ban'; pts: LatLng[]; v?: number; del?: boolean }
+/** ADMIN YO'L TUZATISHI (avtomobil uchun): add — xaritada yo'q yo'l, use — shu yo'ldan yursin, ban — shu yo'ldan yurmasin, noback — bu joyda orqaga qayrilmasin (bitta nuqta) */
+export interface RoadFix { id: string; kind: 'add' | 'use' | 'ban' | 'noback'; pts: LatLng[]; v?: number; del?: boolean }
 /** Tariflar: ko'p chaqirilgani birinchi turadi */
 export type Tier = 'damas' | 'birga' | 'butun' | 'komfort';
 /** Bitta yo'lovchi oylar bo'yicha qaysi tarifni necha marta chaqirgani */

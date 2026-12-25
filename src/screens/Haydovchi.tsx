@@ -420,7 +420,7 @@ export default function Haydovchi() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pos, jobSig, spotSig, people, offered?.id, wholeO?.id, waiting.map((o) => o.id + o.state).join(), drivers, now, dir, placing, line]);
 
-  const net = useMemo<NetLine[]>(() => (trip ? [{ id: 'trip', pts: trip, color: '#00A896' }] : line && pts ? [{ id: line.id, pts, color: lineColor(line), no: line.no }] : []), [line, pts, trip]);
+  const net = useMemo<NetLine[]>(() => (line && pts ? [{ id: line.id, pts, color: lineColor(line), no: line.no }] : []), [line, pts]);
   /** Taklif kelganda: mashina, yo'lovchi va u chiqadigan bekat bitta ekranga sig'adi */
   const seeNew = offered && see(offered).from && !target && pos ? [pos, offered.pickup, ...(offered.lineId || !see(offered).to ? [] : [offered.drop]), ...(people[offered.id] ? [people[offered.id].at] : [])] : null;
   // Bron so'rovlari
@@ -462,7 +462,7 @@ export default function Haydovchi() {
 
   return (
     <div className="stage relative h-full w-full overflow-hidden bg-canvas">
-      <LiveMap panel marks={marks} walk={walks} net={placing || (rt && !trip) ? undefined : net} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} routeColor="#00A896" topPad={line ? 175 : 125} bottomPad={sheetH}
+      <LiveMap panel marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={line ? 175 : 125} bottomPad={sheetH}
         fitKey={placing ? null : target ? `${target.order.id}:${target.kind}${target.kind === 'pickup' && people[target.order.id] ? '|p' : ''}` : seeNew ? `of${offered!.id}|${seeNew.length}` : walks.some((w) => w.length > 1) ? 'w' + waitFor.map((j) => j.id).join() : line ? `line:${line.id}` : null} follow={!placing && !offered && pos ? pos : null} onLocate={!placing && pos ? () => setCenterKey(Date.now()) : undefined}
         onCenter={placing ? setCenter : undefined}
         centerOn={placing ? { ...(pos ?? cfg.lines[0]?.city ?? { lat: 41.55, lng: 60.63 }), key: 'pl' + placing, zoom: 15 } : pos && (centerKey || !line) ? { ...pos, key: centerKey || 'first', zoom: centerKey ? 16 : 13 } : null} />

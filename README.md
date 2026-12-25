@@ -4,6 +4,7 @@
 
 ## v0.23 da nima yangi
 - **Yo'l harakati qoidasi:** `scripts/roads.mjs` yo'l tarmog'ini to'g'ridan-to'g'ri OpenStreetMap'dan yasaydi (`UGR2`): bir tomonlama yo'llar, ajratilgan qatnov qismlari, aylanma harakat, burilish taqiqlari. `offlineRouter.ts` qarama-qarshi tomondan yurmaydi, yo'l o'rtasida orqaga qaytmaydi, mashina yurayotgan tomonini hisobga oladi. Damas qaytishda o'z qatnov qismidan yuradi (`lines.ts`, `wayBack`).
+- **Qayrilish (v0.23.1):** tez yo'l ustidan o'tgan ko'cha endi chorraha emas; ajratgich uchida keskin qayrilmaydi, hovli orqali kesib o'tmaydi; admin «Bu yerda qayrilmasin» deb belgilaydi (`RoadFix.kind = 'noback'`).
 - **Ovozli yo'l ko'rsatish:** `src/live/guide.ts` (300 m qolganda va joyida), haydovchi menyusida o'chiriladi.
 - **Haydovchi yulduzi:** `driverStars`, `act/<haydovchi>` (voz kechish kamaytiradi, ketma-ket safarlar oshiradi); yulduzga qarab buyurtma ma'lumoti `seeOf`.
 - **Baholash:** `src/components/Rate.tsx`, bo'limlar bo'yicha. **Tushadigan bekat:** `DropAsk.tsx`, tanlanmasa safardan o'rganadi.

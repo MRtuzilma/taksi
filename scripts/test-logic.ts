@@ -207,6 +207,22 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   }
   check(`Qarama-qarshi tomondan yurilmaydi (${n} ta yo‘l, katta yo‘llarda)`, n > 250 && bad === 0);
   check('Yo‘l o‘rtasida orqaga qaytilmaydi', u180 === 0);
+  // Shaharda: ajratgich uchida keskin qayrilmaydi, tez yo'lga ko'prik ustidan tushib bo'lmaydi, admin taqiqlagan joyda qayrilmaydi
+  let hair = 0, backs = 0, city = 0, at0: LatLng | null = null, pair: [LatLng, LatLng] | null = null;
+  for (let k = 0; k < 400; k++) {
+    const q = () => ({ lat: 41.552 + (rnd() - 0.5) * 0.06, lng: 60.632 + (rnd() - 0.5) * 0.08 }), a = q(), b = q(), r = findRoute(g, a, b);
+    if (!r) continue;
+    city++;
+    const w = r.turns.find((t) => t.kind === 'back'); if (w) { backs++; at0 ??= w; pair ??= [a, b]; }
+    for (let i = 2; i < r.points.length - 2; i++) {
+      const u = r.points[i - 1], v = r.points[i], z = r.points[i + 1], x1 = (v.lng - u.lng) * 0.75, y1 = v.lat - u.lat, x2 = (z.lng - v.lng) * 0.75, y2 = z.lat - v.lat, i1 = at.get(kk(u)), i2 = at.get(kk(v)), i3 = at.get(kk(z));
+      if (i1 == null || i2 == null || i3 == null || (x1 * x2 + y1 * y2) / (Math.hypot(x1, y1) * Math.hypot(x2, y2) || 1) > -0.9) continue;
+      const rv = edge(i2, i1); if (rv >= 0 && g.flag[rv] & 1) hair++;
+    }
+  }
+  console.log(`  Shaharda ${city} ta yo'ldan ${backs} tasida ortga qayrilish bor, keskin burchak ${hair} ta`);
+  check('Ajratgich uchida keskin qayrilmaydi, ortga qayrilish kam', city > 300 && hair <= 1 && backs / city < 0.08);
+  if (at0 && pair) { const r = findRoute(patchGraph(g, [{ id: 'q', kind: 'noback', pts: [{ lat: at0.lat, lng: at0.lng }] }]), pair[0], pair[1]); check('Admin «qayrilmasin» degan joyda qayrilmaydi', !!r && !r.turns.some((t) => t.kind === 'back' && Math.hypot((t.lat - at0!.lat) * 111320, (t.lng - at0!.lng) * 83300) < 30)); }
   // Mashina yurayotgan tomoniga qarab boshlaydi
   let turned = 0, tried = 0;
   for (let k = 0; k < 40; k++) {

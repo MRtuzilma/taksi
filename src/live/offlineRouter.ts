@@ -16,6 +16,8 @@ export interface Graph {
   /** Burilish taqiqlari: chorraha → «qayerdan,qayerga» */
   ban: Map<number, Set<string>>;
   /** Har bir bo'lakning teskarisi va boshlanish tuguni (birinchi marshrutda hisoblanadi) */
+  /** Admin belgilagan joylar: bu yerda orqaga qayrilib bo'lmaydi */
+  noBack?: LatLng[];
   rev?: Int32Array;
   src?: Uint32Array;
   /** Admin tuzatishlari: har bir bo'lakning "narxi" shuncha barobar (kam — afzal) */
@@ -83,7 +85,7 @@ export let roadVersion = 0;
 export function setRoads(list: RoadFix[] | undefined) {
   const sig = JSON.stringify((list ?? []).map((r) => [r.id, r.v, r.kind, r.pts.length]));
   if (fixSrc === sig || (!fixSrc && !list?.length)) return;
-  fixSrc = sig; fixes = (list ?? []).filter((r) => r.pts.length > 1); roadVersion++;
+  fixSrc = sig; fixes = (list ?? []).filter((r) => r.pts.length > (r.kind === 'noback' ? 0 : 1)); roadVersion++;
 }
 export async function loadGraph(): Promise<Graph | null> {
   const g = await baseGraph();
@@ -122,8 +124,8 @@ export function patchGraph(g: Graph, list: RoadFix[]): Graph {
   }
   const grid = new Map(g.grid);
   for (let i = g.n; i < n; i++) { const k = key(lat[i], lng[i]); grid.set(k, [...(grid.get(k) ?? []), i]); }
-  const out: Graph = { n, lat: Float64Array.from(lat), lng: Float64Array.from(lng), off, tgt, wt, grid, flag, ban: g.ban, mul, minMul: 1 };
-  for (const r of list) if (r.kind !== 'add') {
+  const out: Graph = { n, lat: Float64Array.from(lat), lng: Float64Array.from(lng), off, tgt, wt, grid, flag, ban: g.ban, mul, minMul: 1, noBack: list.filter((r) => r.kind === 'noback').map((r) => r.pts[0]) };
+  for (const r of list) if (r.kind === 'use' || r.kind === 'ban') {
     const near = (a: number, b: number) => { // nuqta chizilgan yo'l ustidami (10 m)
       const k = Math.cos((a * Math.PI) / 180);
       return r.pts.some((p, i) => { if (!i) return false; const s = r.pts[i - 1], dx = (p.lng - s.lng) * k, dy = p.lat - s.lat, t = Math.max(0, Math.min(1, ((b - s.lng) * k * dx + (a - s.lat) * dy) / (dx * dx + dy * dy || 1e-15))); return dist(a, b, s.lat + dy * t, s.lng + (p.lng - s.lng) * t) < 10; });
@@ -268,15 +270,15 @@ function sides(g: Graph, p: LatLng, heading: number | undefined, wrong: boolean)
 /** shortest=true: faqat masofa bo'yicha (tekshirish uchun) */
 export function findRoute(g: Graph, from: LatLng, to: LatLng, shortest = false, heading?: number): OfflineRoute | null {
   if (!g.rev) prepare(g);
-  // Avval faqat qoida bo'yicha. Xarita ma'lumoti xato bo'lib, yo'l topilmasagina — taqiqlangan bo'lakdan ham (juda qimmat).
-  return search(g, from, to, shortest, heading, false) ?? search(g, from, to, shortest, heading, true);
+  // Avval qoida bo'yicha; topilmasa — keskin qayrilish bilan; u ham bo'lmasa (xarita xatosi) — taqiqlangan bo'lakdan (juda qimmat)
+  return search(g, from, to, shortest, heading, false, false) ?? search(g, from, to, shortest, heading, false, true) ?? search(g, from, to, shortest, heading, true, true);
 }
-function search(g: Graph, from: LatLng, to: LatLng, shortest: boolean, heading: number | undefined, wrong: boolean): OfflineRoute | null {
+function search(g: Graph, from: LatLng, to: LatLng, shortest: boolean, heading: number | undefined, wrong: boolean, loose: boolean): OfflineRoute | null {
   const A = sides(g, from, heading, wrong), B = sides(g, to, undefined, wrong);
   if (!A || !B || A.d > 800 || B.d > 800 || !A.list.length || !B.list.length) return null;
   const { off, tgt, wt, flag, lat, lng } = g, src = g.src!, rev = g.rev!, m = tgt.length;
   const elen = (e: number) => dist(lat[src[e]], lng[src[e]], lat[tgt[e]], lng[tgt[e]]);
-  const price = (e: number, len: number) => (shortest ? len / BEST : roadCost0(len, wt[e]) * (g.mul?.[e] ?? 1)) * (flag[e] & 1 ? 25 : 1);
+  const price = (e: number, len: number) => (shortest ? len / BEST : roadCost0(len, wt[e]) * (g.mul?.[e] ?? 1) * (len / (wt[e] || 1) < 4.3 ? 2.2 : 1)) * (flag[e] & 1 ? 25 : 1); // hovli va yoqilg'i shoxobchasi orqali kesib o'tilmaydi
   const part = (s: Side, len: number) => (s.len ? (price(s.e, s.len) * len) / s.len : 0);
   const cost = new Float64Array(m).fill(Infinity), prev = new Int32Array(m).fill(-1), done = new Uint8Array(m), first = new Map<number, Side>(), goal = new Map<number, Side[]>();
   const h = new Heap(), guess = (i: number) => (Math.max(0, dist(lat[i], lng[i], to.lat, to.lng) - B.d - 45) / BEST) * (shortest ? 1 : g.minMul ?? 1);
@@ -287,8 +289,32 @@ function search(g: Graph, from: LatLng, to: LatLng, shortest: boolean, heading: 
     const c = part(a, a.len - a.m) + a.add / 50;
     if (c < cost[a.e]) { cost[a.e] = c; first.set(a.e, a); h.push(c + guess(tgt[a.e]), a.e); }
   }
+  const dirOf = (e: number) => (Math.atan2((lng[tgt[e]] - lng[src[e]]) * Math.cos((lat[src[e]] * Math.PI) / 180), lat[tgt[e]] - lat[src[e]]) * 180) / Math.PI;
+  /**
+   * ORQAGA QAYRILISH: oxirgi 60 metr ichida mashina teskari tomonga buriladimi. Navigatorlardagidek:
+   * ajratgich tugagan yoki yo'llar qo'shilgan joyda keskin qayrilib bo'lmaydi; ajratgich oralig'idan yoki chorrahadan mumkin, lekin faqat boshqa qulay yo'l bo'lmasa.
+   */
+  const back = (e: number, f: number): number => {
+    const df = dirOf(f), v = tgt[e];
+    let p = e, mid = 0, mild = Math.abs(swing(dirOf(e), df));
+    if (mild > 150) mid = -1;
+    else for (;;) {
+      if (elen(p) > 60 - mid) break;
+      mid += elen(p);
+      const q = prev[p];
+      if (q < 0 || first.has(p)) return 0;
+      mild = Math.max(mild, Math.abs(swing(dirOf(q), dirOf(p)))); p = q;
+      if (Math.abs(swing(dirOf(p), df)) > 150) break;
+      if (mid >= 60) return 0;
+    }
+    if (mid >= 0 && Math.abs(swing(dirOf(p), df)) <= 150) return 0;
+    if (g.noBack?.some((b) => dist(b.lat, b.lng, lat[v], lng[v]) < 65)) return loose ? 150 : Infinity;
+    const slow = (x: number) => (elen(x) / (wt[x] || 1)) * 3.6 < 40 && !(flag[rev[x]] & 1);
+    if (mid < 0 || mild > 125) return slow(e) && slow(f) ? 8 : loose ? 100 : Infinity; // keskin burchak: faqat kichik ko'chada
+    return 9; // ajratgich oralig'i yoki chorraha: 500 metrcha ortiq yo'lga teng
+  };
   /** e dan f ga o'tish narxi; mumkin bo'lmasa cheksiz */
-  const pass = (e: number, f: number) => {
+  const turnCost = (e: number, f: number) => {
     const v = tgt[e], deg = off[v + 1] - off[v];
     if (flag[f] & 1 && !wrong) return Infinity;
     if (f === rev[e]) return deg === 1 || wrong ? 4 : Infinity; // yo'l o'rtasida yoki chorrahada orqaga qaytilmaydi, faqat boshi berk joyda
@@ -298,6 +324,7 @@ function search(g: Graph, from: LatLng, to: LatLng, shortest: boolean, heading: 
     const cos = (ax * bx + ay * by) / (Math.hypot(ax, ay) * Math.hypot(bx, by) || 1e-12);
     return cos > 0.75 ? 0 : cos < -0.8 ? 2.5 : ax * by - ay * bx > 0 ? 0.8 : 0.4; // chapga burilish o'ngga qaraganda qiyinroq
   };
+  const pass = (e: number, f: number) => { const t = turnCost(e, f); if (t === Infinity || shortest || f === rev[e]) return t; const n = off[tgt[e] + 1] - off[tgt[e]]; return n < 3 && elen(e) > 60 ? t : t + back(e, f); };
   let steps = 0;
   while (h.size) {
     if (h.k[0] >= best) break;
@@ -346,13 +373,13 @@ function away(road: LatLng[], i: number, m: number, step: 1 | -1): LatLng {
 }
 /** Burilishlar: faqat chorrahada. Yo'lning o'zi egilgan joyda «buriling» deyilmaydi. road[i+1] — list[i] bo'lakning oxiri. */
 function turnsOf(g: Graph, list: number[], road: LatLng[]): Turn[] {
-  const raw: (Turn & { a: number; done: number })[] = [], src = g.src!;
-  let done = 0, ring: (Turn & { a: number; done: number }) | null = null;
+  const raw: (Turn & { a: number; done: number; i: number })[] = [], src = g.src!;
+  let done = 0, ring: (Turn & { a: number; done: number; i: number }) | null = null;
   for (let i = 0; i + 1 < list.length; i++) {
     const p = road[i + 1], v = g.tgt[list[i]];
     done += dist(road[i].lat, road[i].lng, p.lat, p.lng);
     const inRing = !!(g.flag[list[i]] & 2), toRing = !!(g.flag[list[i + 1]] & 2);
-    if (toRing && !inRing) { ring = { ...p, kind: 'ring', exit: 0, a: 0, done }; raw.push(ring); continue; }
+    if (toRing && !inRing) { ring = { ...p, kind: 'ring', exit: 0, a: 0, done, i: i + 1 }; raw.push(ring); continue; }
     if (inRing) { // chiqishlar sanaladi
       if (ring) for (let e = g.off[v]; e < g.off[v + 1]; e++) if (!(g.flag[e] & 3)) { ring.exit!++; break; }
       if (!toRing) ring = null;
@@ -365,14 +392,18 @@ function turnsOf(g: Graph, list: number[], road: LatLng[]): Turn[] {
     if (g.off[v + 1] - g.off[v] < 3 && Math.abs(a) < 150) continue;
     if (ways < 2 && Math.abs(a) < 60) continue; // boshqa yo'l yo'q, shunchaki egilgan
     if (Math.abs(a) < 38) continue;
-    raw.push({ ...p, kind: Math.abs(a) > 150 ? 'back' : a > 0 ? 'right' : 'left', a, done });
+    raw.push({ ...p, kind: Math.abs(a) > 150 ? 'back' : a > 0 ? 'right' : 'left', a, done, i: i + 1 });
   }
   // O'rtasi ajratilgan yo'lda qayrilish: ketma-ket ikki marta bir tomonga — bu «ortga qayrilish»
   const out: typeof raw = [];
   for (const t of raw) {
-    const w = out[out.length - 1];
-    if (w && w.kind === t.kind && (t.kind === 'left' || t.kind === 'right') && t.done - w.done < 60 && Math.abs(w.a + t.a) > 145) { out[out.length - 1] = { ...w, kind: 'back', a: 180 }; continue; }
-    if (w && w.kind === t.kind && t.kind !== 'ring' && t.done - w.done < 15) continue; // bitta burilish ikki nuqtaga bo'lingan
+    const w = out[out.length - 1], gap = w ? t.done - w.done : Infinity;
+    if (w && gap < 60 && t.kind !== 'ring' && w.kind !== 'ring') {
+      // Ikkala nuqtadan oldingi va keyingi tomon solishtiriladi: 90° bo'lsa — oddiy burilish, 180° ga yaqin bo'lsagina — qayrilish
+      const all = swing(bearing(away(road, w.i, 18, -1), road[w.i]), bearing(road[t.i], away(road, t.i, 18, 1)));
+      if (Math.abs(all) > 150 && (w.kind === t.kind || w.kind === 'back' || t.kind === 'back')) { out[out.length - 1] = { ...w, kind: 'back', a: all }; continue; }
+      if (gap < 28) { out.pop(); if (Math.abs(all) >= 38) out.push({ ...w, i: w.i, kind: all > 0 ? 'right' : 'left', a: all }); continue; }
+    }
     out.push(t);
   }
   return out.map(({ lat, lng, kind, exit }) => ({ lat, lng, kind, ...(kind === 'ring' ? { exit: Math.max(1, exit ?? 1) } : {}) }));

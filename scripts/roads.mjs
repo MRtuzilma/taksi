@@ -28,7 +28,8 @@ for (const line of fs.readFileSync(SRC, 'utf8').split('\n')) {
 const X = [], Y = [], grid = new Map();
 const gk = (x, y) => Math.floor(x / TOL) * 1e8 + Math.floor(y / TOL);
 /** Shu joydagi tugun (2,5 m ichida bor bo'lsa — o'sha) */
-function node(x, y) {
+function node(x, y, own = false) {
+  if (own) { Y.push(y); return X.push(x) - 1; } // katta yo'l nuqtasi: yonidagi ko'chaga o'zicha ulanmaydi
   let best = -1, bd = TOL;
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const n of grid.get((Math.floor(x / TOL) + i) * 1e8 + Math.floor(y / TOL) + j) ?? []) { const d = Math.hypot(X[n] - x, Y[n] - y); if (d < bd) { bd = d; best = n; } }
   if (best >= 0) return best;
@@ -50,6 +51,10 @@ const put = (a, c, v, way, one, ring) => {
   const k = a * 4e6 + c, o = edges.get(k);
   if (o) { o.v = Math.max(o.v, v); o.f ||= one >= 0; o.r ||= one <= 0; } else edges.set(k, { v, way, ring, f: one >= 0, r: one <= 0 });
 };
+// Bir tomonlama va katta yo'llar faqat OpenStreetMap'da ulangan joyida ulanadi: tez yo'l ustidan o'tgan ko'cha chorraha emas
+const strict = (v, one) => one !== 0 || v >= 55;
+const big = new Set();
+for (const w of ways) { const v = KMH[(w.t.highway ?? '').replace('_link', '')]; if (v && strict(v, oneWay(w.t))) for (const n of w.n) big.add(n); }
 const lines = [], used = new Map(); // OSM tuguni → bizning tugun
 let oneKm = 0;
 for (const w of ways) {
@@ -60,7 +65,7 @@ for (const w of ways) {
   for (const n of w.n) {
     const p = pos.get(n), lng = p && xLng(p[0]), lat = p && yLat(p[1]);
     if (!p || lng < BOX[0] || lng > BOX[2] || lat < BOX[1] || lat > BOX[3]) { was = -1; continue; }
-    const i = used.get(n) ?? node(p[0], p[1]); used.set(n, i);
+    const i = used.get(n) ?? node(p[0], p[1], big.has(n)); used.set(n, i);
     if (was >= 0 && was !== i) { lines.push([was, i, v, w.id, one, level, ring]); if (one) oneKm += Math.hypot(X[i] - X[was], Y[i] - Y[was]) / 1000; }
     was = i;
   }
@@ -76,6 +81,7 @@ for (const list of cells.values()) for (let i = 0; i < list.length; i++) for (le
   const s = Math.min(list[i], list[j]), u = Math.max(list[i], list[j]), id = s * 1e6 + u;
   if (done.has(id)) continue; done.add(id);
   const [a, c] = segs[s], [d, e] = segs[u];
+  if (strict(segs[s][2], segs[s][4]) || strict(segs[u][2], segs[u][4])) continue;
   if (segs[s][5] !== segs[u][5]) continue; // ko'prik ustidagi va ostidagi yo'llar ulanmaydi
   const rx = X[c] - X[a], ry = Y[c] - Y[a], sx = X[e] - X[d], sy = Y[e] - Y[d], q = rx * sy - ry * sx;
   // uchlari boshqasining ustida (2,5 m)
@@ -120,9 +126,9 @@ const comp = new Int32Array(X.length).fill(-1), size = [];
 for (let i = 0; i < X.length; i++) if (comp[i] < 0 && adj[i].length) { const c = size.length, st = [i]; comp[i] = c; let n = 0; while (st.length) { const u = st.pop(); n++; for (const [o] of adj[u]) if (comp[o] < 0) { comp[o] = c; st.push(o); } } size.push(n); }
 const main = size.indexOf(Math.max(...size)), keep = new Set([main]);
 const near = new Map(), NC = 60 / M;
-for (let i = 0; i < X.length; i++) if (comp[i] === main) { const k = Math.floor(X[i] / NC) * 1e8 + Math.floor(Y[i] / NC); (near.get(k) ?? near.set(k, []).get(k)).push(i); }
+for (let i = 0; i < X.length; i++) if (comp[i] === main && adj[i].every((q) => q[1] < 55 && q[2])) { const k = Math.floor(X[i] / NC) * 1e8 + Math.floor(Y[i] / NC); (near.get(k) ?? near.set(k, []).get(k)).push(i); }
 const link = new Map();
-for (let i = 0; i < X.length; i++) if (comp[i] >= 0 && comp[i] !== main) for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (const n of near.get((Math.floor(X[i] / NC) + x) * 1e8 + Math.floor(Y[i] / NC) + y) ?? []) { const d = Math.hypot(X[i] - X[n], Y[i] - Y[n]); if (d < NC && d < (link.get(comp[i])?.d ?? Infinity)) link.set(comp[i], { d, i, n }); }
+for (let i = 0; i < X.length; i++) if (comp[i] >= 0 && comp[i] !== main && adj[i].every((q) => q[1] < 55 && q[2])) for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (const n of near.get((Math.floor(X[i] / NC) + x) * 1e8 + Math.floor(Y[i] / NC) + y) ?? []) { const d = Math.hypot(X[i] - X[n], Y[i] - Y[n]); if (d < NC && d < (link.get(comp[i])?.d ?? Infinity)) link.set(comp[i], { d, i, n }); }
 for (const [c, l] of link) { keep.add(c); adj[l.i].push([l.n, 10, true]); adj[l.n].push([l.i, 10, true]); }
 // 5) Yozish: UGR2 — tugunlar, qo'shnilar, vaqt, belgi (1 — taqiqlangan tomon, 2 — aylanma harakat) va burilish taqiqlari
 const id = new Int32Array(X.length).fill(-1); let n = 0;

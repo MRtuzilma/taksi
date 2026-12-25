@@ -19,7 +19,7 @@ import type { LatLng } from '../live/types';
 import { badgeColors, topView } from './cars';
 import { Icon } from './ui';
 
-export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road' | 'hail';
+export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road' | 'hail' | 'noback';
 export interface Mark {
   id: string;
   lat: number;
@@ -51,17 +51,22 @@ function render(el: HTMLElement, kind: MarkKind, label: string, color?: string) 
     case 'stop': case 'main': el.className = `ug-stop${kind === 'main' ? ' ug-main' : ''}`; el.innerHTML = `<span>${kind === 'main' ? STAR : ''}</span><b>${esc}<u>Tanlash</u></b>`; break;
     case 'walker': el.className = 'ug-stop ug-walker'; el.innerHTML = `<span><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><circle cx="13" cy="4" r="2.300"/><path d="M9.800 8.900 7 23h2.100l1.800-8 2.100 2v6h2v-7.500l-2.100-2 .6-3A7.300 7.300 0 0 0 19 13v-2a5 5 0 0 1-4.300-2.400l-1-1.600a2 2 0 0 0-2.500-.8L6 8.300V13h2V9.600z"/></svg></span><b>${esc}</b>`; break;
     case 'hail': el.className = 'ug-hail'; el.innerHTML = `${HAIL}${esc ? `<b>${esc}</b>` : ''}`; break;
+    case 'noback': el.innerHTML = NOBACK; break;
     case 'road': el.className = 'ug-stop ug-road'; el.innerHTML = `<span></span><b>${esc}</b>`; break;
     case 'city': el.className = 'ug-stop ug-city'; el.innerHTML = `<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#12CDBB"><path d="M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.700V21h-3v-2H7v2H4v-2.300A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zm0 3v6h14V6zm2 8.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b>${esc}</b>`; break;
   }
 }
-/** Mashina to'xtatayotgan yo'lovchi: beldan yuqorisi, ekranga qarab o'ng qo'lini ko'targan. Oq hoshiya xaritada ajratib turadi */
-const HAIL = `<svg width="40" height="44" viewBox="3 0 40 44" style="overflow:visible" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#fff"><path d="M12.5 41v-6.200c0-4.300 3.400-7.300 7.700-7.300h5.600c4.700 0 8.200 3.300 8.200 7.800V41z" fill="#fff" stroke-width="4.500"/><path d="M15.200 32.500 8.600 25.500 7.600 13.500" stroke-width="9.800"/><path d="M7.600 10.500v-1M23 17h.01" stroke-width="10"/><circle cx="23" cy="16.500" r="7.500" fill="#fff" stroke-width="4.500"/></g><path d="M15.200 32.500 8.600 25.500 7.600 13.500" stroke="#E8920C" stroke-width="5.600"/><path d="M7.600 11.500V9" stroke="#E8920C" stroke-width="5.800"/><path d="M12.5 41v-6.200c0-4.300 3.400-7.300 7.700-7.300h5.600c4.700 0 8.200 3.300 8.200 7.800V41z" fill="#E8920C"/><circle cx="23" cy="16.500" r="7.500" fill="#E8920C"/><path d="M20.300 16.200v.6M25.700 16.200v.6" stroke="#fff" stroke-width="1.800"/><path d="M21 19.700c1.200 1 2.800 1 4 0" stroke="#fff" stroke-width="1.300"/></svg>`;
+/** Mashina to'xtatayotgan yo'lovchi: bosh, gavda va ko'tarilgan o'ng qo'l, yuzsiz. Logotip rangidan sal to'qroq */
+const HAIL_BODY = 'M13 40v-4.500a8.500 8.500 0 0 1 8.500-8.500h3a8.500 8.500 0 0 1 8.500 8.500V40z', HAIL_ARM = 'M15.800 33 9 25.500V11.500';
+const HAIL = `<svg width="36" height="40" viewBox="5 2 36 40" style="overflow:visible" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#fff" fill="#fff"><path d="${HAIL_BODY}" stroke-width="4"/><path d="${HAIL_ARM}" stroke-width="9" fill="none"/><circle cx="23" cy="17" r="6.500" stroke-width="4"/></g><g fill="#0EA99B"><path d="${HAIL_BODY}"/><path d="${HAIL_ARM}" stroke="#0EA99B" stroke-width="5" fill="none"/><circle cx="23" cy="17" r="6.500"/></g></svg>`;
+/** Admin: bu joyda qayrilib bo'lmaydi */
+const NOBACK = '<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="17" r="14.500" fill="#fff" stroke="#D4574E" stroke-width="4"/><path d="M12.500 24v-9a4.500 4.500 0 0 1 9 0v5M18.500 18l3 3.200 3-3.200" stroke="#101817" stroke-width="2.600"/><path d="M7.500 7.500l19 19" stroke="#D4574E" stroke-width="3"/></svg>';
+const NEXT = '#6FD9CE';
 const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#101817"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.900z"/></svg>';
 /** Nomi bosilganda chiqadigan belgilar */
 const NAMED = (k: MarkKind) => k === 'stop' || k === 'main' || k === 'walker' || k === 'road' || k === 'city';
 const SIZE: Record<MarkKind, [number, number]> = {
-  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [34, 44], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [40, 44],
+  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [34, 44], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [36, 40], noback: [34, 34],
 };
 
 interface Props {
@@ -73,6 +78,8 @@ interface Props {
   net?: NetLine[];
   onNet?: (id: string) => void;
   routeColor?: string;
+  /** Marshrutdan keyingi yo'l (yo'lovchidan manzilgacha): uzuk-uzuk, oldinga siljib turadi */
+  next?: LatLng[] | null;
   /** `near` — barmoq xatosi: shu masshtabda 24 nuqta necha metr */
   onMapClick?: (p: LatLng, near: number) => void;
   /** Bu qiymat (key) o'zgarganda xarita shu nuqtaga suriladi. */
@@ -123,7 +130,7 @@ function badge(no: number, color: string): ImageData {
 /** 16-masshtabda to'liq, uzoqlashgan sari kichrayadi */
 export const carScale = (z: number) => Math.max(0.36, Math.min(0.86, 0.79 * 2 ** ((z - 15.6) * 0.42)));
 
-export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#00A896', onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null }: Props) {
+export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#4CCFC2', next = null, onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null }: Props) {
   const { mfyCoords, cfg } = useLive();
   const { dark, tilt } = useLook();
   const darkRef = useRef(dark);
@@ -277,6 +284,9 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           m.addLayer({ id: 'walk', type: 'line', source: 'walk', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#47524F', 'line-width': 5, 'line-dasharray': [0, 2, 2] } });
           m.addSource('foot', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'foot', type: 'line', source: 'foot', minzoom: 12.5, paint: { 'line-color': ['case', ['get', 'own'], '#00897D', '#98A5A2'], 'line-width': ['case', ['get', 'own'], 3.5, 1.6], 'line-dasharray': [2, 1.3] } }, 'walk');
+          m.addSource('next', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          m.addLayer({ id: 'next-case', type: 'line', source: 'next', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 9 } });
+          m.addLayer({ id: 'next', type: 'line', source: 'next', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': NEXT, 'line-width': 5.5, 'line-dasharray': [0, 2, 2] } });
           m.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 11 } });
           m.addSource('route-near', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -379,8 +389,12 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     if (!loaded) return;
     (map.current?.getSource('walk') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: (walk ?? []).filter((w) => w.length > 1).map((w) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: w.map((p) => [p.lng, p.lat]) } })) });
   }, [walk, loaded]);
+  useEffect(() => {
+    if (!loaded) return;
+    (map.current?.getSource('next') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: next && next.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: next.map((p) => [p.lng, p.lat]) } }] : [] });
+  }, [next, loaded]);
   // Yurish chizig'i: uzuk-uzuk ko'k chiziq bekat tomonga siljib turadi
-  const moving = !!walk?.some((w) => w.length > 1);
+  const moving = !!walk?.some((w) => w.length > 1) || !!(next && next.length > 1);
   useEffect(() => {
     const m = map.current;
     if (!loaded || !m || !moving || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -389,7 +403,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     const t = setInterval(() => {
       if (document.hidden || !m.getLayer('walk')) return;
       const s = (i++ % (2 * N)) / N * 2; // 0…4: chiziqcha oldinga suriladi
-      m.setPaintProperty('walk', 'line-dasharray', s <= G ? [0, s, D, G - s] : [s - G, G, D - (s - G), 0]);
+      for (const l of ['walk', 'next']) m.setPaintProperty(l, 'line-dasharray', s <= G ? [0, s, D, G - s] : [s - G, G, D - (s - G), 0]);
     }, 140);
     return () => clearInterval(t);
   }, [moving, loaded]);
@@ -522,6 +536,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     if (main !== fitted.current) { fitted.current = main; release(); } else if (held.current) return;
     const b = new maplibregl.LngLatBounds();
     line.forEach((p) => b.extend([p.lng, p.lat]));
+    if (line === route) next?.forEach((p) => b.extend([p.lng, p.lat])); // keyingi yo'l ham ekranga sig'sin
     if (line === route) walk?.forEach((w) => w.forEach((p) => b.extend([p.lng, p.lat])));
     lastFit.current = Date.now();
     m.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
@@ -531,7 +546,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     // Ochiq qism o'rtasiga joylash: xarita to'ldirgichi (padding) markazni o'zi suradi
     if (cam?.zoom != null) { const c = b.getCenter(); fly([c.lng, c.lat], cam.zoom, 1200, [-4, 15]); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitKey, loaded, !!route, fitPts?.length, base ? base.length : 0, net ? net.length : 0]);
+  }, [fitKey, loaded, !!route, next?.length, fitPts?.length, base ? base.length : 0, net ? net.length : 0]);
 
   // TUNGI REJIM: ranglar joyida almashadi, xarita qaytadan ochilmaydi
   useEffect(() => {
@@ -539,7 +554,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     if (!m || !loaded) return;
     for (const l of offlineStyle(dark).layers) if (m.getLayer(l.id)) for (const [k, v] of Object.entries(l.paint ?? {})) m.setPaintProperty(l.id, k, v);
     const edge = dark ? '#1A2120' : '#FFFFFF';
-    m.setPaintProperty('route-case', 'line-color', edge); m.setPaintProperty('near-case', 'line-color', edge); m.setPaintProperty('net-case', 'line-color', edge);
+    m.setPaintProperty('route-case', 'line-color', edge); m.setPaintProperty('near-case', 'line-color', edge); m.setPaintProperty('net-case', 'line-color', edge); m.setPaintProperty('next-case', 'line-color', edge);
     m.setPaintProperty('mfy', 'text-color', dark ? '#A9B6B3' : '#66716E'); m.setPaintProperty('mfy', 'text-halo-color', edge);
     m.setPaintProperty('walk', 'line-color', dark ? '#DCE5E3' : '#47524F'); m.setPaintProperty('base', 'line-color', dark ? '#EAF1EF' : '#101817');
     m.setPaintProperty('bino', 'fill-extrusion-color', dark ? '#2F3A38' : '#DDE3E1');
