@@ -1,0 +1,18 @@
+name: Yo'l ma'lumoti (vaqtincha)
+on: { push: { branches: [vaqtincha-yollar], paths: [.github/workflows/yollar.yml] } }
+permissions: { contents: write }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+          for u in https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf https://download.openstreetmap.fr/extracts/asia/uzbekistan-latest.osm.pbf; do curl -fsSL --retry 8 --retry-all-errors --retry-delay 20 -o /tmp/uz.osm.pbf "$u" && break; done
+          osmium extract -b 60.0,40.9,62.1,42.1 /tmp/uz.osm.pbf -o /tmp/xo.osm.pbf
+          osmium tags-filter /tmp/xo.osm.pbf w/highway r/type=restriction -o /tmp/r.osm.pbf
+          osmium cat /tmp/r.osm.pbf -f opl,add_metadata=false -o - | gzip -9 > yollar.opl.gz
+          ls -la yollar.opl.gz
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add yollar.opl.gz; git commit -qm "yo'l ma'lumoti"; git push origin HEAD:vaqtincha-yollar
