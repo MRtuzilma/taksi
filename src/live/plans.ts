@@ -23,3 +23,9 @@ export function whenText(ts: number, now = Date.now()): string {
   const n = Math.round((day(ts) - day(now)) / 86400_000);
   return n === 0 ? `Bugun, ${t}` : n === 1 ? `Ertaga, ${t}` : `${z(d.getDate())}.${z(d.getMonth() + 1)}, ${t}`;
 }
+
+/** ODATIY VAQT: oxirgi 30 kunda shu yo'nalishda, shu tomonga, shu soatlarda (45 daqiqa farq bilan) kamida ikki marta ketgan */
+export function usual(rides: { lineId?: string; dir?: string; on?: number; ts: number }[], p: Pick<Plan, 'lineId' | 'dir' | 'at'>, now = Date.now()): boolean {
+  const min = (t: number) => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
+  return rides.filter((r) => { const t = r.on ?? r.ts, x = Math.abs(min(t) - min(p.at)); return r.lineId === p.lineId && r.dir === p.dir && now - t < 30 * 86400_000 && Math.min(x, 1440 - x) <= 45; }).length >= 2;
+}

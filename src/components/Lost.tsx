@@ -4,13 +4,13 @@ import { open, seal, showPhone } from '../live/contact';
 import { som } from '../live/geo';
 import { useLive } from '../live/LiveStore';
 import { shortModel } from '../live/models';
-import type { Lost, LostBody, VehicleType } from '../live/types';
+import type { Direction, Lost, LostBody, VehicleType } from '../live/types';
 import { say } from '../live/voice';
 import { colorName, sideView } from './cars';
 import { Icon, Overlay } from './ui';
 
 /** Yo'lovchi telefonida saqlanadigan safar */
-export interface Past { id: string; from: string; to: string; price: number; ts: number; vehicle: VehicleType; driver: string; driverId?: string; plate?: string; model?: string; color?: string; phone?: string; pk?: string; seats?: number; on?: number; off?: number }
+export interface Past { id: string; from: string; to: string; price: number; ts: number; vehicle: VehicleType; driver: string; driverId?: string; plate?: string; model?: string; color?: string; phone?: string; pk?: string; seats?: number; lineId?: string; dir?: Direction; on?: number; off?: number }
 const z = (n: number) => String(n).padStart(2, '0');
 const hm = (t: number) => { const d = new Date(t); return `${z(d.getHours())}:${z(d.getMinutes())}`; };
 const day = (t: number) => { const d = new Date(t); return `${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}`; };

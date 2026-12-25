@@ -222,7 +222,7 @@ export interface Offer {
 export interface Decline { ts: number; auto?: boolean }
 
 /** Yo'lovchi va haydovchi yozishmasi */
-export interface Msg { id: string; orderId: string; from: string; text: string; ts: number }
+export interface Msg { id: string; orderId: string; from: string; text: string; ts: number; /** tayyor savol yoki javob: ovozi bor */ q?: string }
 
 /** QOLIB KETGAN BUYUM: yo'lovchi safardan keyin haydovchini ogohlantiradi. Matni va telefoni shifrlangan. */
 export interface Lost { id: string; driverId: string; pid: string; pname: string; pk?: string; /** shifrlangan LostBody */ s?: string; from: string; to: string; ride: number; ts: number; /** haydovchi «Xo'p» bosgan vaqti */ ok?: number }
@@ -245,6 +245,8 @@ export interface Assign {
   /** Mingan va tushgan vaqti */
   on?: number;
   off?: number;
+  /** Haydovchi yetib kelgan vaqti */
+  here?: number;
   /** Haydovchi mashinasida haqiqatda berilgan o'rindiqlar */
   seatIds?: number[];
   /** Haydovchi telefonining ochiq kaliti */
@@ -261,7 +263,10 @@ export interface RoadFix { id: string; kind: 'add' | 'use' | 'ban'; pts: LatLng[
 export type Tier = 'damas' | 'birga' | 'butun' | 'komfort';
 /** Bitta yo'lovchi oylar bo'yicha qaysi tarifni necha marta chaqirgani */
 export type Usage = Record<string, Partial<Record<Tier, number>>>;
-export interface Star { r: number; ts: number }
+export type RatePart = 'clean' | 'manner' | 'comfort' | 'trunk';
+export interface Star { r: number; ts: number; /** bo'limlar bo'yicha: ozodalik, muomala, komfort, yukxona */ p?: Partial<Record<RatePart, number>> }
+/** HAYDOVCHI INTIZOMI: miss — olib, keyin voz kechganlari; run — ketma-ket bajargan safarlari; adj — yulduzga qo'shimcha yoki ayirma */
+export interface Act { miss: number; run: number; adj: number; ts: number }
 
 export type SurKind = 'snow' | 'rain' | 'cold' | 'fuel' | 'gas';
 /** Vaqtincha qo'shimcha haq (admin tasdiqlagan) */

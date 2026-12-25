@@ -16,7 +16,7 @@ export function withSur(price: number, c: Pick<Config, 'sur'>): number {
 }
 /** Oldindan band qilishda ob-havo ustamasi olinmaydi: ertaga havo boshqacha bo'ladi */
 export const noWeather = <T extends Pick<Config, 'sur'>>(c: T): T => (c.sur?.length ? { ...c, sur: c.sur.filter((s) => !(WEATHER as SurKind[]).includes(s.k)) } : c);
-export const surText = (c: Pick<Config, 'sur'>) => surNow(c).map((s) => `${SUR_NAME[s.k]}: +${s.kind === 'pct' ? `${s.n}%` : `${s.n.toLocaleString('ru-RU').replace(/\u00a0|,/g, ' ')} so‘m`}`).join('. ');
+export const surText = (c: Pick<Config, 'sur'>) => { const l = surNow(c); return !l.length ? '' : l.some((s) => (WEATHER as SurKind[]).includes(s.k)) ? 'Ob-havo yomonlashgani sababli yo‘l haqi biroz qimmatlashgan bo‘lishi mumkin.' : 'Yo‘l haqi vaqtincha biroz qimmatlashgan bo‘lishi mumkin.'; };
 
 const SNOW = (c: number) => (c >= 71 && c <= 77) || c === 85 || c === 86, RAIN = (c: number) => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
 export const weatherText = (w: Weather) => `${SNOW(w.code) ? 'qor' : RAIN(w.code) ? 'yomg‘ir' : w.code >= 45 && w.code <= 48 ? 'tuman' : w.code <= 1 ? 'ochiq havo' : 'bulutli'}, ${Math.round(w.temp) > 0 ? '+' : ''}${Math.round(w.temp)}°`;

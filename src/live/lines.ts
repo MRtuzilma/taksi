@@ -25,22 +25,29 @@ const cache = new Map<string, Promise<RouteResult>>();
 const ready = new Map<string, LatLng[]>();
 const keyOf = (l: Line) => roadVersion + ':' + [...wayOf(l), l.city].map((s) => `${s.lat},${s.lng}`).join('|');
 /** Yo'nalishning to'liq yo'li, mahalladan shaharga qarab. Bir marta hisoblanadi. */
-export function linePath(l: Line): Promise<RouteResult> {
-  const k = keyOf(l);
+export const linePath = (l: Line): Promise<RouteResult> => pathOf(l, false);
+/** Shahardan qaytish yo'li (yo'l boshi — shahar): o'rtasi ajratilgan va bir tomonlama yo'llarda boshqa tomondan yuriladi */
+async function wayBack(l: Line): Promise<{ points: LatLng[]; meters: number; seconds: number; byRoad: boolean }> {
+  const go = await pathOf(l, false), b = await pathOf(l, true);
+  // Juda aylanma chiqsa (xaritada xato bo'lishi mumkin), borgan yo'lidan qaytadi
+  return b.meters > 0 && b.meters < go.meters * 1.2 + 500 ? b : { ...go, points: [...go.points].reverse() };
+}
+function pathOf(l: Line, back: boolean): Promise<RouteResult> {
+  const k = keyOf(l) + (back ? '<' : '');
   let r = cache.get(k);
   if (!r) {
     r = (async () => {
-      const pts = [...wayOf(l), l.city], out: RouteResult = { points: [], meters: 0, seconds: 0, byRoad: true };
+      const go = [...wayOf(l), l.city], pts = back ? go.reverse() : go, out: RouteResult = { points: [], meters: 0, seconds: 0, byRoad: true };
       for (let i = 1; i < pts.length; i++) {
         const x = await route(pts[i - 1], pts[i]);
-        out.points.push(...x.points);
+        out.points.push(...x.points.slice(i > 1 && x.points.length > 3 ? 1 : 0, i < pts.length - 1 && x.points.length > 3 ? -1 : undefined)); // oraliq nuqta yo'l chetida bo'lsa, unga kirib chiqilmaydi
         out.meters += x.meters; out.seconds += x.seconds; out.byRoad &&= x.byRoad;
       }
       out.points = unspur(out.points);
       const m = pathLength(out.points);
       out.seconds *= out.meters ? m / out.meters : 1;
       out.meters = m;
-      if (out.points.length > 1) ready.set(k, out.points);
+      if (out.points.length > 1 && !back) ready.set(k, out.points);
       return out;
     })();
     cache.set(k, r);
@@ -131,8 +138,7 @@ function slice(path: LatLng[], a: ReturnType<typeof onPath>, b: ReturnType<typeo
 }
 /** Yo'nalish bo'ylab marshrut: yo'ldan chiqmaydi, bekatlarga burilib kirmaydi. */
 export async function routeAlong(l: Line, dir: Direction, from: LatLng, to: LatLng): Promise<RouteResult> {
-  const full = await linePath(l);
-  const path = dir === 'toCity' ? full.points : [...full.points].reverse();
+  const full = dir === 'toCity' ? await linePath(l) : await wayBack(l), path = full.points;
   if (path.length < 2) return route(from, to);
   const a = onPath(path, from), b = onPath(path, to);
   if (a.done >= b.done) return route(from, to);

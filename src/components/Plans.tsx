@@ -65,7 +65,7 @@ function PointPick({ title, at, gps, line, onPick, onClose }: { title: string; a
 }
 
 /** OLDINDAN BAND QILISH: qayerdan chiqib, qayerda tushishini belgilaydi, keyin reys yoki shu yo'nalishdagi mashinani tanlaydi. */
-export function PassengerPlans({ me, point, gps, inCity, village, line: line0, vehicle: v0, habits, onLearn, onCall, onClose }: { onCall: (p: Plan) => void; habits: Habits; onLearn: (lineId: string, dir: Direction, key: string) => void; me: Profile; point: Place | null; gps: LatLng | null; inCity: boolean; village: Place | null; line: Line | null; vehicle: VehicleType; onClose: () => void }) {
+export function PassengerPlans({ me, point, gps, inCity, village, line: line0, vehicle: v0, habits, onLearn, onCall, start, onClose }: { onCall: (p: Plan) => void; habits: Habits; onLearn: (lineId: string, dir: Direction, key: string) => void; me: Profile; point: Place | null; gps: LatLng | null; inCity: boolean; village: Place | null; line: Line | null; vehicle: VehicleType; /** darhol ochiladigan reys */ start?: string | null; onClose: () => void }) {
   const live = useLive();
   const { cfg, now, plans, drivers } = live;
   const [dir, setDir] = useState<Direction>(inCity ? 'toMahalla' : 'toCity');
@@ -75,7 +75,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
   const [lineId, setLineId] = useState(line0?.id);
   const [pick, setPick] = useState<'home' | 'town' | null>(null);
   const [lineSheet, setLineSheet] = useState(false);
-  const [openId, setOpen] = useState<string | null>(null);
+  const [openId, setOpen] = useState<string | null>(start ?? null);
   const [carId, setCar] = useState<string | null>(null);
   const [want, setWant] = useState<number[]>([]);
   const [n, setN] = useState(1);
@@ -182,7 +182,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
         setCar(null);
       }} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{bad ?? `Haydovchidan so‘rash, ${som(one * n)}`}</button>}>
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3 rounded-2xl bg-bg p-3"><Pic v={car.vehicle} c={car.color} /><span className="min-w-0 flex-1 leading-tight"><b className="block text-lg">{car.plate}</b><span className="text-[13px] text-ink-2">{car.name}{live.ratingOf(car.id) ? `, ${stars(live.ratingOf(car.id))}` : ''}. {line.no}-yo‘nalish, {dirText(dir).toLowerCase()}</span></span></div>
+          <div className="flex items-center gap-3 rounded-2xl bg-bg p-3"><Pic v={car.vehicle} c={car.color} /><span className="min-w-0 flex-1 leading-tight"><b className="block text-lg">{car.plate}</b><span className="text-[13px] text-ink-2">{car.name}{live.driverOf(car.id) ? `, ${stars(live.driverOf(car.id))}` : ''}. {line.no}-yo‘nalish, {dirText(dir).toLowerCase()}</span></span></div>
           <h2 className="text-lg font-extrabold">Qachon ketasiz?</h2>
           <When now={now} day={day} time={time} onDay={setDay} onTime={setTime} />
           <div className="flex items-center justify-between"><span className="text-[15px] font-bold">Necha kishi</span><Stepper label="Necha kishi" value={n} min={1} max={cap} onChange={setN} /></div>
@@ -248,7 +248,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
           {cars.map((d) => (
             <button key={d.id} disabled={asks.some((x) => x.driverId === d.id)} onClick={() => { setCar(d.id); setStop(null); setN(1); }} className="flex w-full items-center gap-3 rounded-2xl border-2 border-line p-3 text-left disabled:opacity-50">
               <Pic v={d.vehicle} c={d.color} />
-              <span className="min-w-0 flex-1 leading-tight"><b className="block text-[17px]">{d.plate}</b><span className="block truncate text-[13px] text-ink-2">{d.name}{live.ratingOf(d.id) ? `, ${stars(live.ratingOf(d.id))}` : ''}. {d.lineId ? `${dirText(d.dir ?? dir)} ketyapti` : 'Yo‘nalish belgilamagan'}</span></span>
+              <span className="min-w-0 flex-1 leading-tight"><b className="block text-[17px]">{d.plate}</b><span className="block truncate text-[13px] text-ink-2">{d.name}{live.driverOf(d.id) ? `, ${stars(live.driverOf(d.id))}` : ''}. {d.lineId ? `${dirText(d.dir ?? dir)} ketyapti` : 'Yo‘nalish belgilamagan'}</span></span>
               <span className="flex-none text-right text-[13px] font-extrabold leading-tight">{a ? fmtKm(meters(d, a)) : ''}<span className="block font-semibold text-ink-2">{som(seatPrice(noWeather(cfg), vehicle, line))}</span></span>
             </button>
           ))}
@@ -286,6 +286,28 @@ function Crew({ plan, list, onCall }: { plan: Plan; list: ReturnType<typeof plan
   );
 }
 
+/** Band o'rindiq egasi: ismi, minadigan bekati va xaritadagi joyi */
+function SeatWho({ b, plan, line, onCall, onClose }: { b: ReturnType<typeof planSeats>['list'][number]; plan: Plan; line: Line | null; onCall: () => void; onClose: () => void }) {
+  const live = useLive(), shown = !b.want || plan.at - live.now < REVEAL;
+  const [pts, setPts] = useState<LatLng[] | null>(null);
+  useEffect(() => { let off = false; if (line) linePath(line).then((r) => !off && setPts(r.points)); return () => { off = true; }; }, [line]);
+  const net = useMemo(() => (line && pts ? [{ id: line.id, pts, color: lineColor(line), no: line.no }] : []), [line, pts]);
+  const marks = useMemo<Mark[]>(() => [{ id: 'pk', lat: b.pickup.lat, lng: b.pickup.lng, kind: 'hail', label: b.pickup.label }], [b.pickup.lat, b.pickup.lng, b.pickup.label]);
+  return (
+    <div className="absolute inset-0 z-[960]">
+      <Overlay title={`${b.seats.join(', ')}-joy`} onClose={onClose} footer={shown && b.pk ? <button onClick={onCall} className="flex h-14 w-full items-center justify-center gap-2.5 rounded-xl2 bg-brand text-base font-extrabold text-ink"><Icon name="phone" size={20} />Qo‘ng‘iroq qilish</button> : null}>
+        <div className="flex h-full flex-col gap-3">
+          <div><b className="block text-xl">{b.forName ?? b.name}, {b.seats.length} kishi</b><span className="text-[15px] text-ink-2">{som(b.price)}</span></div>
+          {shown ? <>
+            <div className="flex items-center gap-3 rounded-2xl bg-brand-soft p-3.5"><Icon name="pin" size={20} className="flex-none text-brand-ink" /><span className="min-w-0 leading-tight"><span className="block text-[13px] text-ink-2">Shu yerda minadi</span><b className="block text-base">{b.pickup.label}</b><span className="block text-[13px] text-ink-2">Tushadi: {b.drop.label}</span></span></div>
+            <div className="relative min-h-[280px] flex-1 overflow-hidden rounded-2xl"><LiveMap marks={marks} net={net} centerOn={{ lat: b.pickup.lat, lng: b.pickup.lng, key: 'w' + b.pid, zoom: 15.5 }} /></div>
+          </> : <p className="rounded-2xl bg-soft p-3.5 text-[15px] font-semibold">Minadigan bekati {clock(plan.at - REVEAL)} da ochiladi.</p>}
+        </div>
+      </Overlay>
+    </div>
+  );
+}
+
 export function DriverPlans({ me, line, dir: dir0, busy, onStart, onCall, onClose }: { onCall: (p: Plan, b: Booking) => void; me: Profile; line: Line | null; dir: Direction; busy: boolean; onStart: (p: Plan) => void; onClose: () => void }) {
   const live = useLive();
   const { now, cfg } = live;
@@ -296,6 +318,7 @@ export function DriverPlans({ me, line, dir: dir0, busy, onStart, onCall, onClos
   const [day, setDay] = useState(new Date().getHours() < 12 ? 0 : 1);
   const [time, setTime] = useState(new Date().getHours() < 12 ? '12:00' : '06:00');
   const [openId, setOpen] = useState<string | null>(null);
+  const [seat, setSeat] = useState<number | null>(null); // bosilgan band o'rindiq
   const at = atOf(now, day, time);
   const clash = mine.some((p) => Math.abs(p.at - at) < 20 * 60_000);
   const bad = !time ? 'Vaqtni tanlang' : at < now ? 'Bu vaqt o‘tib ketgan' : clash ? 'Bu vaqtga yaqin rejangiz bor' : null;
@@ -320,17 +343,19 @@ export function DriverPlans({ me, line, dir: dir0, busy, onStart, onCall, onClos
   }
   if (open) {
     const i = planSeats(open, live.bookings(open.id)), l = cfg.lines.find((x) => x.id === open.lineId);
-    return (
+    const who = seat != null ? i.list.find((b) => b.seats.includes(seat)) : undefined;
+    return (<>
       <Overlay title={whenText(open.at, now)} onClose={() => setOpen(null)} footer={<button disabled={busy} onClick={() => onStart(open)} className="h-14 w-full rounded-xl2 bg-brand text-lg font-extrabold text-ink disabled:opacity-40">{busy ? 'Avval hozirgi safarni tugating' : 'Yo‘lga chiqdim'}</button>}>
         <p className="text-[15px] text-ink-2">{l ? lineTitle(l) : ''}, {dirText(open.dir).toLowerCase()}. {i.free ? `${i.free} joy bo‘sh.` : 'Hamma joy band.'}</p>
         {fresh === open.id && <p role="status" className="mt-3 rounded-2xl bg-brand-soft p-3.5 text-[15px] font-bold">Rejangizga qo‘shildi: {whenText(open.at, now)}. {i.free ? `Qolgan ${i.free} joy boshqa yo‘lovchilarga ochiq, ular o‘zlari yozila oladi.` : 'Hamma joy to‘ldi.'}</p>}
         <Crew plan={open} list={i.list} onCall={(b) => onCall(open, b)} />
         <h2 className="mt-4 text-lg font-extrabold">Joylar</h2>
-        <p className="text-[15px] text-ink-2">Telefon qilganlarning joyini o‘zingiz bosib band qiling.</p>
+        <p className="text-[15px] text-ink-2">Band joyni bossangiz, kim va qaysi bekatda minishi ko‘rinadi. Telefon qilganlarga bo‘sh joyni o‘zingiz bosib band qiling.</p>
         <div className="my-3"><SeatLegend mine="O‘zim band qilganim" /></div>
-        <SeatMap vehicle={open.vehicle} color={open.color} capacity={open.capacity} taken={i.taken.filter((s) => !open.block?.includes(s))} mine={open.block ?? []} onTap={(n) => { const b = open.block ?? []; live.publishPlan({ ...open, block: b.includes(n) ? b.filter((x) => x !== n) : [...b, n].sort((x, y) => x - y) }); }} />
+        <SeatMap vehicle={open.vehicle} color={open.color} capacity={open.capacity} taken={i.taken.filter((s) => !open.block?.includes(s))} mine={open.block ?? []} onBusy={setSeat} onTap={(n) => { const b = open.block ?? []; live.publishPlan({ ...open, block: b.includes(n) ? b.filter((x) => x !== n) : [...b, n].sort((x, y) => x - y) }); }} />
         <div className="mt-4"><ConfirmButton confirmText="Ha, reys bekor" onConfirm={() => { live.clearPlan(open.id, true); setOpen(null); }} className="h-12 w-full rounded-xl text-sm font-extrabold text-red-700">Reysni bekor qilish</ConfirmButton></div>
       </Overlay>
+      {who && <SeatWho b={who} plan={open} line={l ?? null} onCall={() => onCall(open, who)} onClose={() => setSeat(null)} />}</>
     );
   }
   return (

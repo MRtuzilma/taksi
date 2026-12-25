@@ -25,10 +25,11 @@
 //   ROOT/use/<yo'lovchiId>          qaysi tarif necha marta chaqirilgani, oylar bo'yicha
 //   ROOT/lst/<haydovchiId>/<buyurtmaId>  mashinada qolib ketgan buyum: yo'lovchi yozadi, haydovchi «Xo'p» bosadi
 //   ROOT/wx/urganch                hozirgi ob-havo (birinchi bo'lib so'ragan qurilma hammaga tarqatadi)
+//   ROOT/act/<haydovchiId>          intizomi: voz kechgan va ketma-ket bajargan safarlari
 //   ROOT/cfg                        admin sozlamalari
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_CONFIG, TOPIC_ROOT } from './config';
-import { assignWins, avgStars, mergeOrder } from './dispatch';
+import { assignWins, avgStars, driverStars, mergeOrder } from './dispatch';
 import { setRoads } from './offlineRouter';
 import { coordFits, setCustomMahallas } from './mahallas';
 import { setFoot } from './foot';
@@ -37,7 +38,7 @@ import { autoSur, readWeather } from './market';
 import { lineDistance } from './lines';
 import { planAlive } from './plans';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
-import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, LatLng, Line, Lost, Msg, Offer, Order, OrderView, Place, Plan, Profile, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
+import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, LatLng, Act, Line, Lost, Msg, Offer, Order, OrderView, Place, Plan, Profile, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
@@ -60,12 +61,13 @@ interface Raw {
   rats: Record<string, Record<string, Star>>;
   uses: Record<string, Usage>;
   wants: Record<string, Want>;
+  acts: Record<string, Act>;
   losts: Record<string, Record<string, Lost>>;
   wx: Record<string, Weather>;
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, losts: {}, wx: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -278,7 +280,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     publishBooking: (b: Booking) => publish(`bok/${b.planId}/${b.pid}`, b),
     clearBooking: (planId: string, pid: string) => publish(`bok/${planId}/${pid}`, null),
     messages: (orderId: string) => Object.values(raw.msgs[orderId] ?? {}).sort((a, b) => a.ts - b.ts),
-    sendMsg: (orderId: string, from: string, text: string) => { const id = newId('m'); publish(`msg/${orderId}/${id}`, { id, orderId, from, text: text.slice(0, 300), ts: Date.now() } satisfies Msg); },
+    sendMsg: (orderId: string, from: string, text: string, q?: string) => { const id = newId('m'); publish(`msg/${orderId}/${id}`, { id, orderId, from, text: text.slice(0, 300), ts: Date.now(), q } satisfies Msg); },
     publishMfyCoord: (id: number, p: LatLng) => publish(`mfy/${id}`, { lat: Math.round(p.lat * 1e5) / 1e5, lng: Math.round(p.lng * 1e5) / 1e5 }),
     publishDriver: (d: DriverPresence) => publish(`drv/${d.id}`, d, true),
     publishOrder: (o: Order) => publish(`ord/${o.id}`, o),
@@ -300,7 +302,13 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     dropRoad: (id: string) => publish(`rod/${id}`, { id, kind: 'add', pts: [], del: true, v: Date.now() } satisfies RoadFix),
     /** Reyting: olgan hamma baholari o'rtachasi */
     ratingOf: (id?: string) => avgStars(Object.values(raw.rats[id ?? ''] ?? {}).map((x) => x.r)),
-    rate: (who: string, orderId: string, r: number) => publish(`rat/${who}/${orderId}`, { r, ts: Date.now() } satisfies Star),
+    rate: (who: string, orderId: string, r: number, p?: Star['p']) => publish(`rat/${who}/${orderId}`, { r, ts: Date.now(), p } satisfies Star),
+    /** Haydovchi yulduzi: yo'lovchilar bahosi va intizomi */
+    driverOf: (id?: string) => driverStars(Object.values(raw.rats[id ?? ''] ?? {}).map((x) => x.r), raw.acts[id ?? '']),
+    starOf: (id: string, orderId: string): Star | undefined => raw.rats[id]?.[orderId],
+    starsOf: (id?: string) => Object.values(raw.rats[id ?? ''] ?? {}),
+    actOf: (id?: string) => rawRef.current.acts[id ?? ''],
+    publishAct: (id: string, a: Act) => publish(`act/${id}`, a),
     /** Tariflar qancha chaqirilgani: hamma yo'lovchilar bo'yicha shu va oldingi oy */
     tierUse,
     countTier: (pid: string, t: Tier) => { const k = month(0), u = rawRef.current.uses[pid] ?? {}, keep = Object.fromEntries(Object.entries(u).filter(([m]) => m >= month(3))); publish(`use/${pid}`, { ...keep, [k]: { ...u[k], [t]: (u[k]?.[t] ?? 0) + 1 } }); },
@@ -368,6 +376,7 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     case 'lin': return !val || ((val as Line).v ?? 0) < (r.lin[id]?.v ?? 0) ? r : { ...r, lin: put(r.lin) };
     case 'fot': return !val || ((val as FootPath).v ?? 0) < (r.fot[id]?.v ?? 0) ? r : { ...r, fot: put(r.fot) };
     case 'rod': return !val || ((val as RoadFix).v ?? 0) < (r.rod[id]?.v ?? 0) ? r : { ...r, rod: put(r.rod) };
+    case 'act': return { ...r, acts: put(r.acts) };
     case 'rat': return { ...r, rats: put2(r.rats) };
     case 'wx': return !val || ((val as Weather).ts ?? 0) <= (r.wx[id]?.ts ?? 0) ? r : { ...r, wx: put(r.wx) };
     case 'lst': return { ...r, losts: put2(r.losts) };

@@ -55,13 +55,13 @@ function render(el: HTMLElement, kind: MarkKind, label: string, color?: string) 
     case 'city': el.className = 'ug-stop ug-city'; el.innerHTML = `<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#12CDBB"><path d="M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.700V21h-3v-2H7v2H4v-2.300A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zm0 3v6h14V6zm2 8.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b>${esc}</b>`; break;
   }
 }
-/** Mashina to'xtatayotgan odam: qo'lini ko'targan */
-const HAIL = '<i>🙋‍♂️</i>';
+/** Mashina to'xtatayotgan yo'lovchi: beldan yuqorisi, ekranga qarab o'ng qo'lini ko'targan. Oq hoshiya xaritada ajratib turadi */
+const HAIL = `<svg width="40" height="44" viewBox="3 0 40 44" style="overflow:visible" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#fff"><path d="M12.5 41v-6.200c0-4.300 3.400-7.300 7.700-7.300h5.600c4.700 0 8.200 3.300 8.200 7.800V41z" fill="#fff" stroke-width="4.500"/><path d="M15.200 32.500 8.600 25.500 7.600 13.500" stroke-width="9.800"/><path d="M7.600 10.500v-1M23 17h.01" stroke-width="10"/><circle cx="23" cy="16.500" r="7.500" fill="#fff" stroke-width="4.500"/></g><path d="M15.200 32.500 8.600 25.500 7.600 13.500" stroke="#E8920C" stroke-width="5.600"/><path d="M7.600 11.500V9" stroke="#E8920C" stroke-width="5.800"/><path d="M12.5 41v-6.200c0-4.300 3.400-7.300 7.700-7.300h5.600c4.700 0 8.200 3.300 8.200 7.800V41z" fill="#E8920C"/><circle cx="23" cy="16.500" r="7.500" fill="#E8920C"/><path d="M20.300 16.200v.6M25.700 16.200v.6" stroke="#fff" stroke-width="1.800"/><path d="M21 19.700c1.200 1 2.800 1 4 0" stroke="#fff" stroke-width="1.300"/></svg>`;
 const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#101817"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.900z"/></svg>';
 /** Nomi bosilganda chiqadigan belgilar */
 const NAMED = (k: MarkKind) => k === 'stop' || k === 'main' || k === 'walker' || k === 'road' || k === 'city';
 const SIZE: Record<MarkKind, [number, number]> = {
-  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [34, 44], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [38, 46],
+  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [34, 44], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [40, 44],
 };
 
 interface Props {
@@ -121,7 +121,7 @@ function badge(no: number, color: string): ImageData {
 }
 
 /** 16-masshtabda to'liq, uzoqlashgan sari kichrayadi */
-export const carScale = (z: number) => Math.max(0.42, Math.min(1, 0.92 * 2 ** ((z - 15.6) * 0.42)));
+export const carScale = (z: number) => Math.max(0.36, Math.min(0.86, 0.79 * 2 ** ((z - 15.6) * 0.42)));
 
 export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#00A896', onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null }: Props) {
   const { mfyCoords, cfg } = useLive();
@@ -244,7 +244,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         m.touchZoomRotate.disableRotation();
         m.on('click', (e) => clickRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }, 24 * 58700 / 2 ** m.getZoom()));
         // Mashina xarita bilan birga kichrayadi: uzoqdan qaralganda ko'chani to'sib qo'ymaydi
-        const far = () => { const z = m.getZoom(), k = carScale(z); box.current?.classList.toggle('ug-far', z < 11.5); box.current?.classList.toggle('ug-small', k < 0.62); box.current?.classList.toggle('ug-tiny', k < 0.46); box.current?.style.setProperty('--veh', String(k)); };
+        const far = () => { const z = m.getZoom(), k = carScale(z); box.current?.classList.toggle('ug-far', z < 11.5); box.current?.classList.toggle('ug-small', k < 0.54); box.current?.classList.toggle('ug-tiny', k < 0.4); box.current?.style.setProperty('--veh', String(k)); };
         m.on('zoom', far); far();
         m.on('rotate', () => box.current?.style.setProperty('--bear', `${m.getBearing()}deg`));
         m.on('moveend', () => { setLift(false); tell(); });
@@ -545,7 +545,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     m.setPaintProperty('bino', 'fill-extrusion-color', dark ? '#2F3A38' : '#DDE3E1');
   }, [dark, loaded]);
   // 3D: xarita yotqiziladi, haydaganda yurish tomoniga buriladi
-  useEffect(() => { box.current?.classList.toggle('ug-3d', tilt && panel); if (loaded) lastFit.current = Math.max(lastFit.current, Date.now() - 3400); if (loaded) map.current?.easeTo({ pitch: tilt && panel ? 55 : 0, ...(tilt ? {} : { bearing: 0 }), duration: 500 }); }, [tilt, panel, loaded]);
+  useEffect(() => { box.current?.classList.toggle('ug-3d', tilt && panel); const p0 = tilt && panel ? 55 : 0; if (!loaded || Math.abs((map.current?.getPitch() ?? 0) - p0) < 1) return; /* allaqachon shunday: xaritaning boshqa surilishi uzilib qolmasin */ lastFit.current = Math.max(lastFit.current, Date.now() - 3400); map.current?.easeTo({ pitch: tilt && panel ? 55 : 0, ...(tilt ? {} : { bearing: 0 }), duration: 500 }); }, [tilt, panel, loaded]);
 
   // Belgi turgan joy kattalashtirganda siljib ketmasin
   const zoom = (d: number) => { hold(); map.current?.easeTo({ zoom: Math.round((map.current.getZoom() + d) * 2) / 2, duration: 250 }); };

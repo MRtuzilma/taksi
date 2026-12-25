@@ -1,8 +1,14 @@
+import { driverStars, missed, seeOf, served } from '../src/live/dispatch';
+import { usual } from '../src/live/plans';
+import { autoPick, stopKey } from '../src/live/ride';
+import type { Act, Line } from '../src/live/types';
+const cfgLine = { id: 'x', no: 1, name: 'x', stops: [] };
 import { autoSur, fuelPct, noWeather, withSur } from '../src/live/market';
 import { advance, push, shownAt, track } from '../src/live/motion';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { findRoute, patchGraph, readGraph } from '../src/live/offlineRouter';
+import { guideStep, makeGuide } from '../src/live/guide';
 import { nearStage } from '../src/live/voice';
 import { avgStars, carsOn, isFresh, tierCfg, bookableCars, doorFee, wholePrice, RETRY_AUTO, RETRY_REFUSED, WAIT_LIMIT, assignWins, canServe, etaSeconds, giveSeats, isLive, splitPlan, seatsTaken, mergeOrder, nextOfferTarget, nextTarget, seatPrice, yengilPrice, damasPrice, commission } from '../src/live/dispatch';
 import { applyMessage } from '../src/live/LiveStore';
@@ -165,7 +171,7 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
     if (!r || r.points.length < 5) continue;
     n++;
     const p = r.points.slice(1, -1);
-    if (p.some((_, x) => x > 1 && p.slice(0, x - 1).some((_, y) => y > 0 && cut(p[x - 1], p[x], p[y - 1], p[y])))) loops++;
+    if (p.some((_, x) => x > 1 && p.slice(0, x - 1).some((_, y) => y > 0 && cut(p[x - 1], p[x], p[y - 1], p[y]))) && !r.turns.some((q) => q.kind === 'back' || q.kind === 'ring')) loops++; // katta yo'lda qayrilib o'tish — qoidaga mos
     const s = findRoute(g, a, b, true)!; if (r.meters > s.meters * 1.35 + 50) long++;
   }
   // Admin yo'l tuzatishi
@@ -180,6 +186,50 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   console.log(`  ${n} ta yo'l: ${loops} tasi o'zini kesib o'tdi, ${long} tasi eng qisqasidan ancha uzun, eng sekini ${Math.round(ms)} ms`);
   check('Marshrut kvartalni aylanib, o‘zini kesib o‘tmaydi', n > 100 && loops === 0);
   check('Marshrut eng qisqa yo‘ldan ko‘pi bilan 35 % uzun', long === 0);
+}
+
+// YO'L HARAKATI QOIDASI: qarama-qarshi tomondan yurilmaydi, taqiqlangan joyda burilmaydi
+{
+  const f = gunzipSync(readFileSync('src/assets/map/roads.ugr')), g = readGraph(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer)!;
+  const at = new Map<string, number>(), kk = (p: LatLng) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
+  for (let i = 0; i < g.n; i++) at.set(kk({ lat: g.lat[i], lng: g.lng[i] }), i);
+  const edge = (u: number, v: number) => { for (let e = g.off[u]; e < g.off[u + 1]; e++) if (g.tgt[e] === v) return e; return -1; };
+  const one: number[] = []; let km = 0;
+  for (let u = 0; u < g.n; u++) for (let e = g.off[u]; e < g.off[u + 1]; e++) if (g.flag[e] & 1) { one.push(u); km += Math.hypot((g.lat[u] - g.lat[g.tgt[e]]) * 111, (g.lng[u] - g.lng[g.tgt[e]]) * 83); }
+  check('Bir tomonlama yo‘llar xaritada bor', km > 300);
+  let seed = 11, bad = 0, u180 = 0, n = 0; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (let k = 0; k < 300; k++) {
+    const i = one[Math.floor(rnd() * one.length)], j = one[Math.floor(rnd() * one.length)], r = findRoute(g, { lat: g.lat[i], lng: g.lng[i] }, { lat: g.lat[j], lng: g.lng[j] });
+    if (!r) continue;
+    n++;
+    const ids = r.points.map((p) => at.get(kk(p)) ?? -1);
+    for (let q = 2; q < ids.length - 1; q++) if (ids[q] >= 0 && ids[q - 1] >= 0) { const e = edge(ids[q - 1], ids[q]); if (e >= 0 && g.flag[e] & 1) bad++; if (q > 1 && ids[q] === ids[q - 2] && g.off[ids[q - 1] + 1] - g.off[ids[q - 1]] > 1) u180++; }
+  }
+  check(`Qarama-qarshi tomondan yurilmaydi (${n} ta yo‘l, katta yo‘llarda)`, n > 250 && bad === 0);
+  check('Yo‘l o‘rtasida orqaga qaytilmaydi', u180 === 0);
+  // Mashina yurayotgan tomoniga qarab boshlaydi
+  let turned = 0, tried = 0;
+  for (let k = 0; k < 40; k++) {
+    const u = one[Math.floor(rnd() * one.length)], e = Array.from({ length: g.off[u + 1] - g.off[u] }, (_, x) => g.off[u] + x).find((x) => !(g.flag[x] & 1));
+    if (e == null) continue;
+    const v = g.tgt[e], h = (Math.atan2((g.lng[v] - g.lng[u]) * 0.75, g.lat[v] - g.lat[u]) * 180) / Math.PI, r = findRoute(g, { lat: (g.lat[u] + g.lat[v]) / 2, lng: (g.lng[u] + g.lng[v]) / 2 }, { lat: g.lat[u] - (g.lat[v] - g.lat[u]) * 20, lng: g.lng[u] - (g.lng[v] - g.lng[u]) * 20 }, false, h);
+    if (!r) continue;
+    tried++; if (r.turns[0]?.kind === 'back' && r.turns[0].lat === r.points[0].lat) turned++;
+  }
+  check('Bir tomonlama yo‘lda ketayotgan mashina joyida ortga qaytarilmaydi', tried > 20 && turned / tried < 0.1); // oldinda chiqish yo‘q (berk) joylar bundan mustasno
+  // Yangi yo'l bir tomonlama yo'lga ulansa ham, u bir tomonlamaligicha qoladi
+  const gp = patchGraph(g, []); check('Admin tuzatishi bir tomonlama yo‘lni o‘zgartirmaydi', gp.flag.reduce((a, x) => a + (x & 1), 0) === g.flag.reduce((a, x) => a + (x & 1), 0));
+}
+// OVOZLI YO'L KO'RSATISH: 300 m qolganda, keyin joyida, har biri bir marta
+{
+  const P = (x: number, y: number) => ({ lat: 41.5 + y / 111320, lng: 60.6 + x / (111320 * Math.cos((41.5 * Math.PI) / 180)) });
+  const pts = [P(0, 0), P(0, 1800), P(700, 1800), P(700, 900)], g = makeGuide(pts, [{ ...P(0, 1800), kind: 'right' }, { ...P(700, 1800), kind: 'back' }]);
+  const said: string[] = [];
+  for (let d = 0; d <= 3400; d += 12) {
+    const p = d < 1800 ? P(0, d) : d < 2500 ? P(d - 1800, 1800) : P(700, 1800 - (d - 2500)), s = guideStep(g, p, 12).say;
+    if (s) said.push(`${s}@${d}`);
+  }
+  check('Ovoz tartibi: ' + said.join(' '), said.map((x) => x.split('@')[0]).join() === 'n_line,n300_r,n_r,n300_b,n_b' && Math.abs(+said[1].split('@')[1] - 1490) < 40);
 }
 
 // Reyting, komfort va jonlilik
@@ -250,6 +300,26 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Eski ob-havo ma’lumotiga ishonilmaydi', n(sky({ code: 61 }), auto, T + 3 * H) === 0);
   check('Ustama narxga qo‘shiladi', withSur(8000, { sur: [{ k: 'rain', kind: 'som', n: 1000 }] }) === 9000 && withSur(8000, { sur: [{ k: 'fuel', kind: 'pct', n: 10 }] }) === 9000 && withSur(8000, {}) === 8000);
   check('Ertangi reysga bugungi ob-havo haqi qo‘shilmaydi', noWeather({ sur: [{ k: 'rain', kind: 'som', n: 1000 }] }).sur!.length === 0 && fuelPct(13000, 14300) === 4 && fuelPct(13000, 12000) === 0);
+}
+
+{ // Haydovchi yulduzi
+  let a: Act | undefined; const v = (l: number[] = []) => +driverStars(l, a)!.avg.toFixed(2);
+  a = missed(a, 1); check('Olib, voz kechsa 0,2 kamayadi', v() === 4.8);
+  a = missed(a, 1); a = missed(a, 1); a = missed(a, 1); a = missed(a, 1); check('Beshinchi voz kechishda 0,3 kamayadi', v() === 3.9);
+  for (let k = 0; k < 5; k++) a = served(a, [], 1); check('Ketma-ket 5 safar 0,1 qaytaradi', v() === 4);
+  for (let k = 0; k < 5; k++) a = served(a, [], 1); check('Yana 5 safar 0,5 qo‘shadi', v() === 4.5);
+  for (let k = 0; k < 20; k++) a = served(a, [], 1); check('5 yulduzdan oshmaydi', v() === 5 && a!.adj === 0);
+  a = missed(a, 1); check('Voz kechsa ketma-ketlik noldan boshlanadi', a.run === 0);
+  a = undefined; check('Yo‘lovchi bahosi yulduzga ta’sir qiladi', v([1]) === 4 && v([5, 5]) === 5 && driverStars([], undefined) === null);
+  const S = (x: number, l?: string) => { const k = seeOf({ lineId: l }, x); return `${+k.from}${+k.dist}${+k.to}${+k.sum}`; };
+  check('Yulduziga qarab ko‘radi: 5, 4,6, 3,9, 1,9', S(5) === '1111' && S(4.7) === '1111' && S(4.6) === '1101' && S(3.9) === '1100' && S(1.9) === '0001');
+  check('Yo‘nalishli buyurtmada hammasi ko‘rinadi', S(1.5, 'l1') === '1111');
+}
+{ // Shahar bekati va odatiy vaqt
+  const L = { ...cfgLine, city: { lat: 41.55, lng: 60.63, label: 'Shahar' } } as Line, c = { ...op(stopKey(L.city), 700) }, r = op('road', 40, true);
+  check('Shaharda bekatdan 1 km gacha bo‘lsa, bekatda minadi', autoPick(L, 'toMahalla', [r, c], none)?.o.key === c.key && autoPick(L, 'toMahalla', [r, { ...c, w: { ...c.w, m: 1200 } }], none)?.o.key === 'road' && autoPick(L, 'toCity', [r, c], none)?.o.key === 'road');
+  const D = (d: number, h: number, m = 0) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(h, m, 0, 0); return x.getTime(); }, ride = (d: number, h: number, m = 0) => ({ lineId: 'a', dir: 'toCity', ts: 0, on: D(d, h, m) }), p = { lineId: 'a', dir: 'toCity' as const, at: D(-1, 6) };
+  check('6 da ikki marta ketganga eslatma boradi', usual([ride(2, 6, 10), ride(3, 5, 50)], p) && !usual([ride(2, 6)], p) && !usual([ride(2, 9), ride(3, 9)], p) && !usual([ride(2, 6), ride(3, 6)], { ...p, dir: 'toMahalla' }));
 }
 
 console.log(`\nHammasi to‘g‘ri: ${ok} ta tekshiruv.`);

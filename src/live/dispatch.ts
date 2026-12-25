@@ -2,7 +2,7 @@
 // Bu funksiyalar "toza": internet yoki xaritaga bog'liq emas, shuning uchun test bilan tekshiriladi.
 import { meters } from './geo';
 import { withSur } from './market';
-import type { Assign, Config, Decline, DriverPresence, LatLng, Line, Order, OrderView, TripStatus, VehicleType } from './types';
+import type { Act, Assign, Config, Decline, DriverPresence, LatLng, Line, Order, OrderView, TripStatus, VehicleType } from './types';
 
 /** Javob bermagan haydovchiga shuncha vaqtdan keyin yana taklif boradi. */
 export const RETRY_AUTO = 30_000;
@@ -74,6 +74,33 @@ export function avgStars(l: number[]): { avg: number; n: number; weight: number 
   if (!l.length) return null;
   const s = l.reduce((a, b) => a + b, 0);
   return { avg: s / l.length, n: l.length, weight: (RATE0 * 3 + s) / (l.length + 3) };
+}
+
+/** HAYDOVCHI YULDUZI: 5 dan boshlanadi. Yo'lovchilar bahosi (uchta «5» bilan qo'shib) va intizom ayirmasidan chiqadi. */
+export function driverStars(l: number[], act?: Act): { avg: number; n: number; weight: number } | null {
+  if (!l.length && !act) return null;
+  const v = Math.min(5, Math.max(1, base5(l) + (act?.adj ?? 0)));
+  return { avg: v, n: l.length, weight: v };
+}
+const base5 = (l: number[]) => (15 + l.reduce((a, b) => a + b, 0)) / (l.length + 3);
+const r1 = (n: number) => Math.round(n * 100) / 100;
+/** Buyurtmani olib, voz kechsa: -0,2, har beshinchisida -0,3 */
+export function missed(a: Act | undefined, ts: number): Act {
+  const miss = (a?.miss ?? 0) + 1;
+  return { miss, run: 0, adj: r1((a?.adj ?? 0) - (miss % 5 ? 0.2 : 0.3)), ts };
+}
+/** Ketma-ket 5 ta safar: +0,1, keyingi har 5 tasiga +0,5. 5 yulduzdan oshmaydi. */
+export function served(a: Act | undefined, l: number[], ts: number): Act {
+  const run = (a?.run ?? 0) + 1, add = run % 5 ? 0 : run === 5 ? 0.1 : 0.5;
+  return { miss: a?.miss ?? 0, run, adj: r1(Math.min((a?.adj ?? 0) + add, Math.max(a?.adj ?? 0, 5 - base5(l)))), ts };
+}
+/** YO'NALISHSIZ (butun mashina) buyurtmada haydovchi olishdan oldin nimani ko'radi: yulduzi qancha baland bo'lsa, shuncha ko'p */
+export interface See { from: boolean; dist: boolean; to: boolean; sum: boolean }
+export function seeOf(o: Pick<Order, 'lineId'>, star: number): See {
+  if (o.lineId || star >= 4.7) return { from: true, dist: true, to: true, sum: true };
+  if (star >= 4) return { from: true, dist: true, to: false, sum: true };
+  if (star >= 2) return { from: true, dist: true, to: false, sum: false };
+  return { from: false, dist: false, to: false, sum: true };
 }
 
 /**

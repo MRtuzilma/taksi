@@ -14,15 +14,15 @@ const ready = new Map<string, AudioBuffer>();
 let until = 0; // oldingi gap tugaguncha keyingisi kutadi
 
 /** Gapni tanlangan ovozda aytadi. Ovoz o'chirilgan yoki ochilmagan bo'lsa, qisqa signal beradi. */
-export async function say(k: Phrase, who: Voice = getLook().voice) {
-  if (who === 'off') return alertBeep();
-  try { navigator.vibrate?.([200, 100, 200]); } catch { /* */ }
+export async function say(k: Phrase, who: Voice = getLook().voice, soft = false) { // soft: yo'l ko'rsatish — titramaydi, ovozsizda signal ham bermaydi
+  if (who === 'off') return soft ? undefined : alertBeep();
+  if (!soft) try { navigator.vibrate?.([200, 100, 200]); } catch { /* */ }
   try {
     const c = audio(), id = who + k;
     let b = ready.get(id);
     if (!b) {
       const raw = (await load())?.[who]?.[k];
-      if (!raw) return alertBeep();
+      if (!raw) return soft ? undefined : alertBeep();
       b = await c.decodeAudioData(Uint8Array.from(atob(raw), (x) => x.charCodeAt(0)).buffer);
       ready.set(id, b);
     }
@@ -30,7 +30,7 @@ export async function say(k: Phrase, who: Voice = getLook().voice) {
     until = at + b.duration + 0.15;
     const s = c.createBufferSource();
     s.buffer = b; s.connect(c.destination); s.start(at);
-  } catch { alertBeep(); }
+  } catch { if (!soft) alertBeep(); }
 }
 /** Ovozlar oldindan yuklab qo'yiladi: birinchi gap kechikmasin */
 export const warmVoice = () => { void load(); };

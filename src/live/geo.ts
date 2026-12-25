@@ -1,6 +1,6 @@
 // Masofa, marshrut va harakat hisoblari.
 import { ROUTER_URL } from './config';
-import { offlineRoute, roadVersion } from './offlineRouter';
+import { offlineRoute, roadVersion, type Turn } from './offlineRouter';
 import type { LatLng } from './types';
 
 /** Ikki nuqta orasidagi to'g'ri masofa (metr) — faqat "kim yaqinroq" ni tanlash uchun. */
@@ -17,6 +17,7 @@ export interface RouteResult {
   points: LatLng[];
   meters: number;
   seconds: number;
+  turns?: Turn[]; // burilishlar: ovozli yo'l ko'rsatish uchun
   byRoad: boolean; // false bo'lsa — yo'l serveri javob bermadi, to'g'ri chiziq
 }
 
@@ -28,13 +29,13 @@ export function inRegion(p: LatLng): boolean {
 const cache = new Map<string, RouteResult>();
 
 /** Yo'l bo'yicha marshrut. Narx ham shu masofadan hisoblanadi (to'g'ri chiziqdan emas). */
-export async function route(from: LatLng, to: LatLng): Promise<RouteResult> {
-  const key = roadVersion + ':' + [from.lat, from.lng, to.lat, to.lng].map((n) => n.toFixed(4)).join(',');
+export async function route(from: LatLng, to: LatLng, heading?: number): Promise<RouteResult> { // heading: mashina yurayotgan tomon, orqaga keskin qaytmasligi uchun
+  const key = roadVersion + ':' + [from.lat, from.lng, to.lat, to.lng].map((n) => n.toFixed(heading == null ? 4 : 5)).join(',') + (heading == null ? '' : `@${Math.round(heading / 20)}`);
   const hit = cache.get(key);
   if (hit) return hit;
   // 1) Internetsiz: ilova ichidagi yo'l tarmog'i
   try {
-    const off = await offlineRoute(from, to);
+    const off = await offlineRoute(from, to, heading);
     if (off) {
       const out: RouteResult = { ...off, byRoad: true };
       if (cache.size > 200) cache.clear();

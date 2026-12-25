@@ -11,10 +11,12 @@ interface Props {
   /** Belgilanganlar */
   mine: number[];
   onTap?: (n: number) => void;
+  /** Band o'rindiq bosilsa (haydovchi: kim va qayerda minadi) */
+  onBusy?: (n: number) => void;
   width?: number;
 }
 
-export function SeatMap({ vehicle, color, capacity, taken, mine, onTap, width = window.innerHeight < 740 ? 165 : 220 }: Props) {
+export function SeatMap({ vehicle, color, capacity, taken, mine, onTap, onBusy, width = window.innerHeight < 740 ? 165 : 220 }: Props) {
   const h = carHeight(vehicle), k = width / 200;
   const [dx, dy] = driverSpot(vehicle);
   const seats = seatList(vehicle, capacity);
@@ -32,7 +34,7 @@ export function SeatMap({ vehicle, color, capacity, taken, mine, onTap, width = 
         return (
           <span key={s.n}>
             {back(s.x, s.y, on ? 'bg-[#0BA496]' : busy ? 'bg-mute' : 'bg-[#8FE5DC]')}
-            <button type="button" disabled={busy || !onTap} aria-pressed={on} aria-label={`${s.n}-joy, ${s.name}${busy ? ', band' : ''}`} onClick={() => onTap?.(s.n)}
+            <button type="button" disabled={busy ? !onBusy : !onTap} aria-pressed={on} aria-label={`${s.n}-joy, ${s.name}${busy ? ', band' : ''}`} onClick={() => (busy ? onBusy : onTap)?.(s.n)}
               className={`absolute flex items-center justify-center rounded-[28%] border-2 font-extrabold transition-colors ${on ? 'border-brand bg-brand text-ink' : busy ? 'border-mute bg-line text-white' : 'border-brand bg-white text-brand-ink'}`}
               style={{ left: (s.x - 22) * k, top: (s.y - 22) * k, width: size, height: size, fontSize: 17 * k }}>
               {busy ? <svg width="60%" height="60%" viewBox="0 0 24 24" fill="#6F7C79" aria-hidden="true"><circle cx="12" cy="7.5" r="4.2" /><path d="M4 21c0-5 3.4-8 8-8s8 3 8 8z" /></svg>

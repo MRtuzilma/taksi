@@ -39,6 +39,18 @@ export function pickOption(list: Option[], liked: (key: string) => { n: number; 
   return { o: (base.w.m > 30 && by.find((o) => o.main && o.w.m <= max)) || base, liked: false };
 }
 
+/** SHAHAR BEKATI: Damaslar shu yerda navbatda turadi. Shaharda undan 1 km gacha joyda turgan yo'lovchi yo'l chetida emas, bekatning o'zida minadi. */
+export const CITY_NEAR = 1000;
+export function autoPick(l: Line, dir: Direction, list: Option[], liked: (key: string) => { n: number; ts: number } | undefined): { o: Option; liked: boolean } | null {
+  const c = dir === 'toMahalla' ? list.find((o) => o.key === stopKey(l.city) && o.w.m <= CITY_NEAR) : undefined;
+  return c ? { o: c, liked: false } : pickOption(list, liked);
+}
+/** Yo'lovchi haqiqatda tushgan joy: yaqinida bekat bo'lsa, o'sha bekat */
+export function alightStop(l: Line, p: LatLng): Place {
+  const s = [...boardStops(l), l.city].map((x) => ({ x, m: meters(x, p) })).sort((a, b) => a.m - b.m)[0];
+  return s && s.m < 300 ? clean(s.x) : { lat: p.lat, lng: p.lng, label: `${describe(p)}, yo‘l bo‘yi` };
+}
+
 /** Yo'nalishdagi chiqish joylari, yaqindan uzoqqa. Damas yo'nalishdan chiqmaydi: yo'lovchi piyoda chiqadi. */
 export async function boardOptions(l: Line, dir: Direction, p: LatLng, fixed?: Place): Promise<Option[]> {
   const path = (await linePath(l)).points;
@@ -59,7 +71,7 @@ export async function rideEnds(l: Line, dir: Direction, v: VehicleType, me: Plac
   const inside = async (p: LatLng) => { const n = onPath((await linePath(l)).points, p); return n.m < 30 ? 0 : (await route(n.at, p)).meters; };
   if (v === 'yengil' && door && dir === 'toCity') return { pickup: me, drop: await dropAt(), doorM: await inside(me) };
   const list = await boardOptions(l, dir, me);
-  const auto = pickOption(list, (k) => habits[habitKey(l.id, dir, k)])!;
+  const auto = autoPick(l, dir, list, (k) => habits[habitKey(l.id, dir, k)])!;
   const own = want ? list.find((o) => o.key === want) : undefined;
   const o = own ?? auto.o;
   const home = v === 'yengil' && door;

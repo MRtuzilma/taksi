@@ -84,9 +84,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 
 /* Belgi va minish joyi izohi */
 .ug-pick .say { position: absolute; bottom: 67px; left: 0; transform: translateX(-50%); white-space: nowrap; }
-.ug-hail { filter: drop-shadow(0 3px 4px rgba(16, 24, 23, .35)); }
-.ug-hail i { position: absolute; left: 0; top: 0; width: 38px; height: 38px; box-sizing: border-box; border: 2.5px solid #fff; border-radius: 50%; background: #12cdbb; font: normal 21px/33px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; text-align: center; }
-.ug-hail::after { content: ''; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); border: 6px solid transparent; border-top: 10px solid #12cdbb; border-bottom: 0; }
+.ug-hail { filter: drop-shadow(0 1px 2px rgba(16, 24, 23, .3)); }
+.ug-hail svg { position: absolute; inset: 0; }
 .ug-hail b { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; }
 .ug-pick .say, .ug-hail b { font: 800 13px/1 'Manrope Variable', Manrope, sans-serif; background: #101817; color: #fff; padding: 7px 11px; border-radius: 12px; box-shadow: 0 3px 10px rgba(16, 24, 23, .3); }
 

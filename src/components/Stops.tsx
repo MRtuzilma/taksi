@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { fmtKm, meters } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
 import { STOP_MAX, boardStops, linePath, lineTitle, snapStop } from '../live/lines';
-import { boardOptions, habitKey, pickOption, walkText, type Habits, type Option } from '../live/ride';
+import { boardOptions, autoPick, habitKey, walkText, type Habits, type Option } from '../live/ride';
 import type { Direction, LatLng, Line, Place, Profile } from '../live/types';
 import { onPath } from '../live/walk';
 import { stopName } from './LineEditor';
@@ -19,7 +19,7 @@ export function StopSheet({ line, dir, from, pickup, habits, onPick, onClose }: 
     return () => { off = true; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const liked = (k: string) => habits[habitKey(line.id, dir, k)];
-  const auto = list && pickOption(list, liked)?.o.key;
+  const auto = list && autoPick(line, dir, list, liked)?.o.key;
   // Uzoq bekatlar ro'yxatni to'ldirmasin: 5 km gacha, lekin kamida uchtasi ko'rinadi
   const shown = list?.filter((o, i) => i < 3 || o.w.m < 5000).slice(0, 15);
   return (

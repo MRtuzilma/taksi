@@ -173,8 +173,8 @@ export function NightButton({ className = '' }: { className?: string }) {
   return <button aria-pressed={dark} aria-label={dark ? 'Kunduzgi rejim' : 'Tungi rejim'} onClick={() => setLook({ dark: !dark })} className={`flex flex-none items-center justify-center rounded-2xl bg-white ${className}`}><Icon name={dark ? 'sun' : 'moon'} /></button>;
 }
 /** Ovoz va ko'rinish: har kim o'ziga moslaydi */
-export function Prefs() {
-  const { voice, dark, tilt } = useLook();
+export function Prefs({ driver }: { driver?: boolean }) {
+  const { voice, dark, tilt, guide } = useLook();
   const row = (t: string, on: boolean, f: () => void) => <button role="switch" aria-checked={on} onClick={f} className="flex min-h-12 items-center justify-between gap-3 text-left text-[15px] font-bold">{t}<span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${on ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-[#fff] shadow" /></span></button>;
   return (
     <div className="flex flex-col gap-1 rounded-2xl bg-bg p-4">
@@ -182,6 +182,7 @@ export function Prefs() {
       <div role="radiogroup" aria-label="Ovoz" className="mb-1 mt-1.5 grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1">
         {([['madina', 'Madina'], ['temur', 'Temur'], ['off', 'Ovozsiz']] as [Voice, string][]).map(([k, t]) => <button key={k} role="radio" aria-checked={voice === k} onClick={() => { setLook({ voice: k }); if (k !== 'off') say('hello', k); }} className={`h-11 rounded-[11px] text-[15px] font-extrabold ${voice === k ? 'bg-brand text-ink' : 'text-ink-2'}`}>{t}</button>)}
       </div>
+      {driver && row('Yo‘lni ovozda ko‘rsatish', guide, () => setLook({ guide: !guide }))}
       {row('Tungi rejim', dark, () => setLook({ dark: !dark }))}
       {row('Xarita 3D ko‘rinishda', tilt, () => setLook({ tilt: !tilt }))}
     </div>

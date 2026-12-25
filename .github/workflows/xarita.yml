@@ -46,7 +46,10 @@ jobs:
           rm uzbekistan.osm.pbf
           test $(stat -c %s /tmp/xorazm.pmtiles) -gt 3000000
           cp /tmp/xorazm.pmtiles src/assets/map/xorazm.pmtiles
-          node scripts/roads.mjs
+          # Yo'l tarmog'i: bir tomonlama yo'llar va burilish taqiqlari bilan
+          osmium tags-filter /tmp/xo.osm.pbf w/highway r/type=restriction -o /tmp/r.osm.pbf
+          osmium cat /tmp/r.osm.pbf -f opl,add_metadata=false -o /tmp/yollar.opl
+          node scripts/roads.mjs /tmp/yollar.opl
           osmium tags-filter /tmp/xo.osm.pbf w/highway=footway,path,pedestrian,steps,track,service,cycleway,bridleway -o /tmp/foot.osm.pbf
           osmium export /tmp/foot.osm.pbf --geometry-types=linestring -f geojsonseq -o /tmp/foot.geojsonseq
           node scripts/footpaths.mjs /tmp/foot.geojsonseq

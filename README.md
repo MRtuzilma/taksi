@@ -1,6 +1,14 @@
-# SHAHARGA — sinov versiyasi (v0.20)
+# SHAHARGA — sinov versiyasi (v0.23)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.23 da nima yangi
+- **Yo'l harakati qoidasi:** `scripts/roads.mjs` yo'l tarmog'ini to'g'ridan-to'g'ri OpenStreetMap'dan yasaydi (`UGR2`): bir tomonlama yo'llar, ajratilgan qatnov qismlari, aylanma harakat, burilish taqiqlari. `offlineRouter.ts` qarama-qarshi tomondan yurmaydi, yo'l o'rtasida orqaga qaytmaydi, mashina yurayotgan tomonini hisobga oladi. Damas qaytishda o'z qatnov qismidan yuradi (`lines.ts`, `wayBack`).
+- **Ovozli yo'l ko'rsatish:** `src/live/guide.ts` (300 m qolganda va joyida), haydovchi menyusida o'chiriladi.
+- **Haydovchi yulduzi:** `driverStars`, `act/<haydovchi>` (voz kechish kamaytiradi, ketma-ket safarlar oshiradi); yulduzga qarab buyurtma ma'lumoti `seeOf`.
+- **Baholash:** `src/components/Rate.tsx`, bo'limlar bo'yicha. **Tushadigan bekat:** `DropAsk.tsx`, tanlanmasa safardan o'rganadi.
+- **Kutish savollari:** `Chat.tsx` (`WaitAsk`), haydovchiga tayyor javoblar.
+- **Rejali reys:** band joy bosilsa, yo'lovchi qayerdan chiqishi ko'rinadi; doim shu vaqtda yuradiganlarga eslatma (`usual`).
 
 ## v0.22 da nima yangi
 - **Bekatdagi mashina:** `drv.park` (yo'nalish boshida yoki shahar bekatida 10 soniya tursa). Yo'lovchi aynan shunga buyurtma beradi (`ord.want`), qabul qilinsa `asg.park`: yo'lovchi bekatga o'zi boradi.
