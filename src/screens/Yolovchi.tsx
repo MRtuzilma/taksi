@@ -617,8 +617,13 @@ export default function Yolovchi() {
     return (mapPick && line ? [line] : variants).filter((l) => shapes[l.id]).map((l) => ({ id: l.id, pts: shapes[l.id], color: lineColor(l), no: l.no, dim: l.id !== line?.id }));
   }, [!!active, showLine, pts, path, whole, varIds, shapes, line, !!mapPick]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Yo'lovchi tanlagan yo'nalish joyi o'zgarsa ham turadi. Faqat yangi joydan umuman o'tmasa, yaqini tanlanadi */
+  function keepLine(p: LatLng) {
+    const l = cfg.lines.find((x) => x.id === lineSel);
+    if (l && lineDistance(l, p) >= Math.max(l.reach ?? REACH, 2000)) { setLineSel(null); flash(`Bu joydan ${l.no}-yo‘nalish o‘tmaydi, yaqini tanlandi.`); }
+  }
   function pick(side: Side, p: Place | 'gps') {
-    setLineSel(null); // joy o'zgarsa, yo'nalish qaytadan tanlanadi
+    const at = p === 'gps' ? gps.pos : p; if (at) keepLine(at);
     if (side === 'pickup') { setPickup(p === 'gps' ? null : p); setJump(jump + 1); }
     else setDrop(p === 'gps' ? here : p);
     setSearch(null);
@@ -683,7 +688,7 @@ export default function Yolovchi() {
         onLocate={gps.pos || active ? () => { if (!active) setPickup(null); setJump(jump + 1); } : undefined}
         pinText={homeMap && n != null ? fmtMin(n) : null} pinLabel={toPick || mapPick?.side === 'drop' ? 'Shu yerga borasiz' : mapPick ? 'Shu yerdan ketasiz' : homeMap && whole ? 'Avtomobil shu yerga keladi' : null}
         onCenter={mapPick ? (p, street) => setCenter({ ...p, label: [street, describe(p)].filter(Boolean).join(', ') })
-          : homeMap ? (p, street, byUser) => { const label = [street, describe(p)].filter(Boolean).join(', '); if (byUser) { setLineSel(null); setPickup({ ...p, label }); } else if (!pickup) setHereLabel(label); } : undefined} />
+          : homeMap ? (p, street, byUser) => { const label = [street, describe(p)].filter(Boolean).join(', '); if (byUser) { keepLine(p); setPickup({ ...p, label }); } else if (!pickup) setHereLabel(label); } : undefined} />
 
       {/* Yuqori panel: qayerdan ketishi */}
       {!mapPick && (
@@ -768,7 +773,7 @@ export default function Yolovchi() {
                   : <span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-semibold text-ink-3">Qayerga borasiz?{!drop && wontOk && !whole ? ' Odatdagi joyingiz' : ''}</span><span className="block truncate text-base font-extrabold">{dest?.label ?? 'Manzilni tanlang'}</span></span>}
                 {!drop && <Icon name="search" size={20} className="flex-none text-ink-3" />}
               </button>
-              {drop && <button aria-label="Manzilni olib tashlash" onClick={() => { setDrop(null); setLineSel(null); }} className="flex h-12 w-12 flex-none items-center justify-center text-ink-3"><Icon name="close" size={18} /></button>}
+              {drop && <button aria-label="Manzilni olib tashlash" onClick={() => setDrop(null)} className="flex h-12 w-12 flex-none items-center justify-center text-ink-3"><Icon name="close" size={18} /></button>}
             </div>
             {parked[0] && <button onClick={() => setCarSel(parked[0].id)} className="flex items-center gap-3 rounded-2xl border-2 border-brand px-3 py-2 text-left"><Side v={parked[0].vehicle} c={parked[0].color} w={54} /><span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">Bekatda turibdi, {parked[0].free} joy bo‘sh</b><span className="block text-[13px] text-ink-2">{parked[0].park}. {wayTo(parked[0].id)}</span></span><span className="flex-none text-sm font-extrabold text-brand-ink">Joy olish</span></button>}
             <div role="radiogroup" aria-label="Mashina turi" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
@@ -858,7 +863,7 @@ export default function Yolovchi() {
           <div role="alertdialog" aria-label="Siz boshqa joydasiz" onClick={(e) => e.stopPropagation()} className="flex w-full max-w-[480px] flex-col gap-3 rounded-t-[26px] bg-white p-5 sm:rounded-[26px]">
             <h2 className="text-xl font-extrabold">Siz hozir u yerda emassiz</h2>
             <p className="text-[15px] text-ink-2">Belgi sizdan {fmtKm(meters(pickup, gps.pos))} narida turibdi. Mashina borganda sizni topa olmaydi. {inCity ? 'Shahardan mahallaga ketish uchun shaharga borganingizda chaqiring.' : 'Mashinani o‘sha yerga borganingizda chaqiring.'}</p>
-            <button onClick={() => { setPickup(null); setDrop(null); setLineSel(null); setJump(jump + 1); setWarn(false); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink">Turgan joyimdan ketaman</button>
+            <button onClick={() => { setPickup(null); setDrop(null); if (gps.pos) keepLine(gps.pos); setJump(jump + 1); setWarn(false); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink">Turgan joyimdan ketaman</button>
             <button onClick={() => { setWarn(false); setPlansOpen(true); }} className="h-12 rounded-xl2 border-[1.5px] border-line text-[15px] font-extrabold">Keyinga band qilish</button>
             <button onClick={() => { setWarn(false); setWhoSheet(true); }} className="h-12 rounded-xl2 border-[1.5px] border-line text-[15px] font-extrabold">Boshqa odam ketadi</button>
           </div>

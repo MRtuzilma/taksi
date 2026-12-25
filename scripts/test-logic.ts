@@ -110,6 +110,8 @@ check('Odatdagi bekat 20 % gacha uzoq bo‘lsa ham tanlanadi', pickOption([op('a
 check('Odatdagi bekat juda uzoq bo‘lsa — yaqini', pickOption([op('a', 400), op('b', 600)], (k) => (k === 'b' ? { n: 9, ts: 1 } : undefined))?.o.key === 'a');
 check('Ko‘proq tanlangan bekat ustun', pickOption([op('a', 400), op('b', 450), op('c', 460)], (k) => ({ b: { n: 1, ts: 9 }, c: { n: 3, ts: 1 } } as Record<string, { n: number; ts: number }>)[k])?.o.key === 'c');
 check('Odat bo‘lmasa, mahallaning asosiy bekati ustun', pickOption([op('a', 400), { ...op('m', 460), main: true }], none)?.o.key === 'm' && pickOption([op('a', 400), { ...op('m', 900), main: true }], none)?.o.key === 'a');
+check('Yo‘lga 200 m, bekat 310 m: yo‘lga chiqqan joyida kutadi', pickOption([op('a', 310), op('road', 200, true)], none)?.o.key === 'road');
+check('Bekat 300 m dan yaqin bo‘lsa, bekatga chiqadi', pickOption([op('a', 290), op('road', 190, true)], none)?.o.key === 'a');
 check('Yo‘l bo‘yida turgan, bekat uzoq — shu yerda', pickOption([op('a', 900), op('road', 90, true)], none)?.o.key === 'road');
 const go = (secs: number, east: number, jit = 0): Step[] => Array.from({ length: secs + 1 }, (_, i) => { const x = i * 1.3 * east + (i % 2 ? jit : 0); return stepOf(i * 1000, { lat: 41.5, lng: 60.7 + x / 83000 }, [op('sharq', 300 - x), op('garb', 340 + x)]); });
 const both = [op('sharq', 300), op('garb', 340)];

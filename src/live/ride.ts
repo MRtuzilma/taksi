@@ -23,13 +23,15 @@ export function learn(h: Habits, k: string, ts: number): Habits {
 
 /**
  * Qaysi bekatga chiqadi: avval eng yaqin bekat. Ilgari o'zi tanlagan bekati undan ko'pi bilan 20 % (kamida 20 m) uzoq bo'lsa — o'sha.
+ * Yo'lgacha 200 m gacha bo'lib, bekat 300 m dan uzoq bo'lsa — bekatga borish shart emas: ko'chasi yo'lga chiqqan joyda kutadi.
  * Bekat yo'l bo'yidan 120 m dan ko'proq uzoqlashtirsa yoki yo'lovchi yo'lda turgan bo'lsa — turgan joyidagi yo'l bo'yi.
  */
+export const NEAR_ROAD = 200, FAR_STOP = 300;
 export function pickOption(list: Option[], liked: (key: string) => { n: number; ts: number } | undefined): { o: Option; liked: boolean } | null {
   if (!list.length) return null;
   const by = [...list].sort((a, b) => a.w.m - b.w.m);
   const road = by.find((o) => o.road), stop = by.find((o) => !o.road);
-  const base = !stop ? road! : !road ? stop : stop.w.m <= AT_ROAD ? stop : road.w.m <= AT_ROAD || stop.w.m > road.w.m + 120 ? road : stop;
+  const base = !stop ? road! : !road ? stop : stop.w.m <= AT_ROAD ? stop : road.w.m <= AT_ROAD || (road.w.m <= NEAR_ROAD && stop.w.m > FAR_STOP) || stop.w.m > road.w.m + 120 ? road : stop;
   const max = Math.max(base.w.m * 1.2, base.w.m + 20);
   const own = by.filter((o) => liked(o.key) && o.w.m <= max).sort((a, b) => liked(b.key)!.n - liked(a.key)!.n || liked(b.key)!.ts - liked(a.key)!.ts)[0];
   if (own) return { o: own, liked: true };
@@ -90,7 +92,8 @@ function turn(steps: Step[], cur: string, list: Option[], liked: (key: string) =
   if (up < (a.length - 1) * 0.75) return null;
   const to = list.filter((o) => o.key !== cur && o.w.m < 3000 && from[by][o.key] != null && from[by][o.key] - end[by][o.key] >= 8);
   const stops = to.filter((o) => !o.road);
-  return pickOption(stops.length ? stops : to, liked)?.o ?? null;
+  const byRoad = to.some((o) => o.road && o.w.m <= NEAR_ROAD) && !stops.some((o) => o.w.m <= FAR_STOP);
+  return pickOption(stops.length && !byRoad ? stops : to, liked)?.o ?? null;
 }
 
 export const walkText = (m: number, sec: number) => (m <= AT_ROAD ? 'yo‘l bo‘yida' : `${Math.max(1, Math.round(sec / 60))} daqiqa piyoda`);
