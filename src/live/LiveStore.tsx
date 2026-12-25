@@ -24,6 +24,7 @@
 //   ROOT/wnt/<id>                  vaqtga yozilish: yo'lovchi yozadi, haydovchi qabul qilsa reysga o'tadi
 //   ROOT/use/<yo'lovchiId>          qaysi tarif necha marta chaqirilgani, oylar bo'yicha
 //   ROOT/lst/<haydovchiId>/<buyurtmaId>  mashinada qolib ketgan buyum: yo'lovchi yozadi, haydovchi «Xo'p» bosadi
+//   ROOT/wx/urganch                hozirgi ob-havo (birinchi bo'lib so'ragan qurilma hammaga tarqatadi)
 //   ROOT/cfg                        admin sozlamalari
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_CONFIG, TOPIC_ROOT } from './config';
@@ -32,10 +33,11 @@ import { setRoads } from './offlineRouter';
 import { coordFits, setCustomMahallas } from './mahallas';
 import { setFoot } from './foot';
 import { getKeys, type Keys } from './contact';
+import { autoSur, readWeather } from './market';
 import { lineDistance } from './lines';
 import { planAlive } from './plans';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
-import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, LatLng, Line, Lost, Msg, Offer, Order, OrderView, Place, Plan, Profile, RoadFix, Star, Tier, Usage, Want } from './types';
+import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, LatLng, Line, Lost, Msg, Offer, Order, OrderView, Place, Plan, Profile, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
@@ -59,10 +61,11 @@ interface Raw {
   uses: Record<string, Usage>;
   wants: Record<string, Want>;
   losts: Record<string, Record<string, Lost>>;
+  wx: Record<string, Weather>;
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, losts: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, losts: {}, wx: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -190,12 +193,22 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
 
   // Yo'nalishlarga haydovchilar belgilagan bekatlar qo'shiladi
   // Yo'nalishlar: alohida saqlanganlari, ustiga eski ko'rinishda (sozlama ichida) turganlari
+  // OB-HAVO: 20 daqiqadan eskirgan bo'lsa, birinchi ulgurgan qurilma so'rab, hammaga tarqatadi
+  useEffect(() => {
+    if (!ready || demo) return;
+    const look = () => { if (document.hidden || Date.now() - (rawRef.current.wx.urganch?.ts ?? 0) < 20 * 60_000) return; readWeather().then((w) => { if (w && w.ts - (rawRef.current.wx.urganch?.ts ?? 0) > 15 * 60_000) publish('wx/urganch', w); }); };
+    const a = setTimeout(look, 500 + Math.random() * 4000), t = setInterval(look, 120_000 + Math.random() * 60_000);
+    return () => { clearTimeout(a); clearInterval(t); };
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const weather = raw.wx.urganch && raw.wx.urganch.ts < now + 600_000 ? raw.wx.urganch : null;
+  const sky = JSON.stringify(autoSur(weather, raw.cfg.auto, now)); // o'zgargandagina qayta hisoblanadi
   const net = useMemo<Config>(() => ({
     ...raw.cfg,
+    sur: [...(raw.cfg.sur ?? []).filter((s) => s.k === 'fuel' || s.k === 'gas'), ...JSON.parse(sky)],
     lines: [...raw.cfg.lines.filter((l) => !raw.lin[l.id]), ...Object.values(raw.lin).filter((l) => !l.del)].sort((a, b) => a.no - b.no),
     foot: [...(raw.cfg.foot ?? []).filter((f) => !raw.fot[f.id]), ...Object.values(raw.fot).filter((f) => !f.del)],
     roads: Object.values(raw.rod).filter((x) => !x.del),
-  }), [raw.cfg, raw.lin, raw.fot, raw.rod]);
+  }), [raw.cfg, raw.lin, raw.fot, raw.rod, sky]);
   setRoads(net.roads); // yo'nalish chiziqlari ham yangi yo'llar bilan qayta hisoblanadi
   const cfg = useMemo<Config>(() => {
     // Mahallaning asosiy bekati: biriktirilgan yoki yaqinidan o'tadigan yo'nalishlarga (yo'ldan uzoqda bo'lsa, boardStops chiqarib tashlaydi)
@@ -232,7 +245,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     lastProfile: (role: Profile['role']) => readJson<Profile | null>(kv, LAST_KEY + role, null),
     drivers, orders,
     bootOf: (id?: string) => raw.drivers[id ?? '']?.boot ?? 0,
-    cfg,
+    cfg, weather,
     /** Foydalanuvchilar tasdiqlagan mahalla joylari */
     mfyCoords,
     keys,
@@ -356,6 +369,7 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     case 'fot': return !val || ((val as FootPath).v ?? 0) < (r.fot[id]?.v ?? 0) ? r : { ...r, fot: put(r.fot) };
     case 'rod': return !val || ((val as RoadFix).v ?? 0) < (r.rod[id]?.v ?? 0) ? r : { ...r, rod: put(r.rod) };
     case 'rat': return { ...r, rats: put2(r.rats) };
+    case 'wx': return !val || ((val as Weather).ts ?? 0) <= (r.wx[id]?.ts ?? 0) ? r : { ...r, wx: put(r.wx) };
     case 'lst': return { ...r, losts: put2(r.losts) };
     case 'wnt': return { ...r, wants: put(r.wants) };
     case 'use': return { ...r, uses: put(r.uses) };

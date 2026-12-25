@@ -814,7 +814,7 @@ export default function Yolovchi() {
             )}
             {!whole && !line && ready > 0 && cfg.lines.length > 0 && <div className="flex items-center gap-3 rounded-2xl bg-gold-soft px-3 py-2"><p className="min-w-0 flex-1 text-sm font-semibold text-gold-ink">1 km atrofda yo‘nalish yo‘q. Eng yaqinini tanlang yoki «Butun»ni chaqiring.</p><button onClick={() => setLineSheet(true)} className="h-11 flex-none rounded-xl bg-navy px-3 text-sm font-extrabold text-white">Yo‘nalishlar</button></div>}
             {!whole && !line && !cfg.lines.length && <p className="rounded-2xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Admin hali yo‘nalish tuzmagan. Hozircha «Butun» bilan istalgan manzilga ketsa bo‘ladi.</p>}
-            {surNow(cfg, now).length > 0 && <p className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">{surText(cfg, now)}. Narx shu bilan ko‘rsatilgan.</p>}
+            {surNow(cfg).length > 0 && <p className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">{surText(cfg)}. Narx shu bilan ko‘rsatilgan.</p>}
             <p className="-mt-0.5 text-[13px] font-semibold text-ink-2 [@media(max-height:699px)]:line-clamp-2">
               {whole ? <span>{price != null && preview ? `${fmtKm(preview.meters)}, ${fmtMin(preview.seconds)}${least ? '. Eng kam narx' : come ? `. Shundan kelishi ${som(come)}` : ''}. Haydovchi ham shu narxni ko‘radi.`
                 : comer && comeM != null ? `Mashina sizdan ${fmtKm(comeM)} narida. Kelishi ${som(come)}, qolgani boradigan joyingizga qarab hisoblanadi.` : 'Belgini mashina keladigan joyga qo‘ying, keyin boradigan joyni ko‘rsating. Narxi o‘zi chiqadi.'}</span>

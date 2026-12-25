@@ -1,7 +1,7 @@
 {
   "name": "urganchga",
   "private": true,
-  "version": "0.22.0",
+  "version": "0.22.1",
   "description": "SHAHARGA — taksi va Damas yo'lovchi tashish ilovasi (sinov versiyasi)",
   "type": "module",
   "scripts": {

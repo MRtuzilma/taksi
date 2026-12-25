@@ -8,7 +8,7 @@ import { RoadEditor } from '../components/RoadEditor';
 import { brands } from '../live/models';
 import info from '../assets/map/info.json';
 import { VERSION } from '../live/version';
-import { AdvBar, CarSwitch, LineEditor, SeatCost } from '../components/LineEditor';
+import { AdvBar, LineEditor, SeatCost } from '../components/LineEditor';
 import { SurTip, Surge } from '../components/Surge';
 import { MahallaList } from '../components/MahallaList';
 import { MAHALLAS, coordOf } from '../live/mahallas';
@@ -57,6 +57,7 @@ export default function Admin() {
   const edit = (n: Config) => { touched.current = true; setC(n); };
   const [msg, setMsg] = useState<string | null>(null);
   const [mfy, setMfy] = useState(false);
+  const [openAdv, setOpenAdv] = useState<string | null>(null);
   const [allP, setAllP] = useState(false);
   const [brand, setBrand] = useState('Chevrolet');
   const [add1, setAdd1] = useState('');
@@ -123,19 +124,29 @@ export default function Admin() {
         {tab === 'lines' && <>
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
           <h2 className="text-lg font-extrabold">Yo‘nalishlar va bekatlar</h2>
-          <p className="text-sm text-ink-2">Haydovchi yo‘nalish raqamini tanlaydi. Yengil avtolar yo‘nalishga qo‘shilsa, joyini sotib («Birga») shu yo‘nalishda yuradi. Qo‘shilmasa, faqat butun mashina bo‘lib chaqiriladi. 1 kishi narxini shu yerning o‘zida o‘zgartirsa bo‘ladi.</p>
-          <div className="grid gap-3 xl:grid-cols-2">{cfg.lines.map((l) => (
-            <div key={l.id} className="overflow-hidden rounded-2xl border-[1.5px] border-line">
-            <button onClick={() => setLine(l)} className="flex w-full items-center gap-3 p-3 text-left">
-              <LineNo no={l.no} color={lineColor(l)} />
-              <span className="min-w-0 flex-1"><span className="block font-extrabold leading-tight">{l.name}</span><span className="block text-[13px] text-ink-2">{l.stops.length + (l.extra?.length ?? 0)} bekat, {l.mfy?.length ?? 0} mahalla. Hozir {drivers.filter((d) => isLive(d, now) && d.lineId === l.id).length} mashina</span></span>
-              <span className="flex-none text-sm font-extrabold text-brand-ink">Tahrirlash</span>
-            </button>
-            {(() => { const save = (k: 'damas' | 'yengil') => (n?: number) => { if (!live.ready) return say('Bir oz kuting: ma’lumot yuklanmoqda.'); live.saveLine({ ...l, [k]: n }); say(`${l.no}-yo‘nalish: ${k === 'damas' ? 'Damas' : 'yengil avto'} narxi saqlandi.`); }; return <div className="flex gap-2 px-3 pb-3"><SeatCost v="damas" value={l.damas} base={cfg.damasSeat} onChange={save('damas')} />{carsOn(l) && <SeatCost v="yengil" value={l.yengil} base={cfg.yengilSeat} onChange={save('yengil')} />}</div>; })()}
-            <CarSwitch on={carsOn(l)} onChange={(v) => { if (!live.ready) return say('Bir oz kuting: ma’lumot yuklanmoqda.'); live.saveLine({ ...l, car: v }); say(v ? `${l.no}-yo‘nalishga yengil avtolar qo‘shildi.` : `${l.no}-yo‘nalishdan yengil avtolar olindi. Ular faqat butun mashina bo‘lib ishlaydi.`); }} />
-            {carsOn(l) && <AdvBar value={l.adv ?? ADV0} onChange={(v) => { if (!live.ready) return say('Bir oz kuting: ma’lumot yuklanmoqda.'); live.saveLine({ ...l, adv: v }); say(`${l.no}-yo‘nalish: Damas ustunligi ${v}%.`); }} />}
-            </div>
-          ))}</div>
+          <p className="text-sm text-ink-2">Narxni bosib o‘zgartiring. «Yengil» o‘chiq bo‘lsa, yengil avtolar shu yo‘nalishda faqat butun mashina bo‘lib ishlaydi.</p>
+          {cfg.lines.length > 0 && <div className="overflow-hidden rounded-xl border border-line">
+            <div className="hidden items-center gap-3 border-b border-line bg-soft px-3 py-2 text-[13px] font-bold text-ink-2 md:flex"><span className="w-8">№</span><span className="flex-1">Yo‘nalish</span><span className="w-[132px]">Damas narxi</span><span className="w-[132px]">Yengil narxi</span><span className="w-[58px]">Yengil</span><span className="w-[96px]">Ustunlik</span><span className="w-[76px]" /></div>
+            {cfg.lines.map((l) => {
+              const save = (x: Partial<Line>, t: string) => { if (!live.ready) return say('Bir oz kuting: ma’lumot yuklanmoqda.'); live.saveLine({ ...l, ...x }); say(`${l.no}-yo‘nalish: ${t}`); };
+              const yes = carsOn(l), wide = openAdv === l.id, adv = l.adv ?? ADV0, n = drivers.filter((d) => isLive(d, now) && d.lineId === l.id).length;
+              return (
+                <div key={l.id} className="border-b border-hair last:border-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 md:gap-x-3 py-1.5 md:flex-nowrap">
+                    <LineNo no={l.no} color={lineColor(l)} className="!h-8 !min-w-8 !rounded-lg !text-base" />
+                    <button onClick={() => setLine(l)} className="min-w-0 flex-1 basis-[60%] text-left leading-tight md:basis-0"><b className="block truncate text-[15px]">{l.name}</b><span className="block truncate text-[12px] text-ink-2">{l.stops.length + (l.extra?.length ?? 0)} bekat, {l.mfy?.length ?? 0} mahalla{n ? `, ${n} mashina` : ''}</span></button>
+                    <button onClick={() => setLine(l)} className="order-first ml-auto hidden h-9 w-[76px] flex-none text-right text-sm font-extrabold text-brand-ink md:order-last md:block">Tahrirlash</button>
+                    <button aria-label={`${l.no}-yo‘nalishni tahrirlash`} onClick={() => setLine(l)} className="flex h-9 w-9 flex-none items-center justify-center text-ink-3 md:hidden"><Icon name="next" size={18} /></button>
+                    <div className="flex w-[calc(50%-54px)] md:w-[132px]"><SeatCost v="damas" value={l.damas} base={cfg.damasSeat} onChange={(v) => save({ damas: v }, 'Damas narxi saqlandi.')} /></div>
+                    <div className="flex w-[calc(50%-54px)] md:w-[132px]">{yes ? <SeatCost v="yengil" value={l.yengil} base={cfg.yengilSeat} onChange={(v) => save({ yengil: v }, 'yengil avto narxi saqlandi.')} /> : <span className="flex h-9 items-center text-[13px] text-ink-3">faqat butun</span>}</div>
+                    <button role="switch" aria-checked={yes} aria-label={`${l.no}-yo‘nalishda yengil avtolar`} onClick={() => save({ car: !yes }, yes ? 'yengil avtolar olindi, ular faqat butun mashina bo‘lib ishlaydi.' : 'yengil avtolar qo‘shildi.')} className="flex h-9 w-10 flex-none items-center md:w-[58px]"><span className={`flex h-6 w-10 items-center rounded-full px-0.5 ${yes ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-5 w-5 rounded-full bg-[#fff] shadow" /></span></button>
+                    <span className="flex w-[42px] flex-none md:w-[96px]">{yes && <button aria-expanded={wide} aria-label={`Damas ustunligi ${adv}%`} onClick={() => setOpenAdv(wide ? null : l.id)} className="flex h-9 w-full items-center gap-2 text-[13px] font-extrabold"><span className="hidden h-2 flex-1 overflow-hidden rounded-full bg-navy md:block"><span className="block h-full bg-brand" style={{ width: `${50 + adv / 2}%` }} /></span><span className="flex-none text-brand-ink underline underline-offset-4">+{adv}%</span></button>}</span>
+                  </div>
+                  {yes && wide && <AdvBar value={adv} onChange={(v) => save({ adv: v }, `Damas ustunligi ${v}%.`)} />}
+                </div>
+              );
+            })}
+          </div>}
           {!cfg.lines.length && <p className="rounded-xl bg-canvas px-3 py-3 text-[15px]">Hali yo‘nalish yo‘q. Xaritada bosib, birinchi yo‘nalishni chizing.</p>}
           <button onClick={add} className="h-12 rounded-xl bg-brand font-extrabold text-ink">Yangi yo‘nalish chizish</button>
           {cfg.lines.length ? <ConfirmButton confirmText="Ha, hamma yo‘nalish o‘chirilsin" onConfirm={() => { cfg.lines.forEach((l) => live.dropLine(l.id)); done('Hamma yo‘nalish o‘chirildi. Noldan chizing.'); }} className="h-12 rounded-xl text-sm font-extrabold text-red-700">Hammasini o‘chirib, noldan tuzish</ConfirmButton>

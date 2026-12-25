@@ -26,10 +26,10 @@ export function SeatCost({ v, value, base, live = false, onChange }: { v: 'damas
   const num = (x: string) => Number(x.replace(/\D/g, '')) || undefined;
   const done = () => { const n = num(t); if (n !== value) onChange(n); setT(show(n)); };
   return (
-    <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border-[1.5px] border-line bg-white px-2 focus-within:border-brand">
-      <span aria-hidden="true" className="flex-none" style={{ width: 42, height: 25 }} dangerouslySetInnerHTML={{ __html: sideView(v, v === 'damas' ? undefined : 'oq') }} />
-      <input inputMode="numeric" aria-label={v === 'damas' ? 'Damas: 1 kishi narxi' : 'Yengil avto: 1 kishi narxi'} value={t} placeholder={show(base)} onChange={(e) => { const n = num(e.target.value); setT(show(n)); if (live) onChange(n); }} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} className="h-11 w-full min-w-0 flex-1 bg-transparent text-right text-base font-extrabold !outline-none placeholder:text-ink-3" />
-      <span className="hidden flex-none text-[13px] font-semibold text-ink-2 sm:block">so‘m</span>
+    <label className="flex min-w-0 flex-1 items-center gap-1 rounded-lg border border-line bg-white px-1.5 focus-within:border-brand">
+      <span aria-hidden="true" className="flex-none" style={{ width: 28, height: 17 }} dangerouslySetInnerHTML={{ __html: sideView(v, v === 'damas' ? undefined : 'oq') }} />
+      <input inputMode="numeric" aria-label={v === 'damas' ? 'Damas: 1 kishi narxi' : 'Yengil avto: 1 kishi narxi'} value={t} placeholder={show(base)} onChange={(e) => { const n = num(e.target.value); setT(show(n)); if (live) onChange(n); }} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} className="h-9 w-full min-w-0 flex-1 bg-transparent text-right text-[15px] font-extrabold tabular-nums !outline-none placeholder:text-ink-3" />
+     
     </label>
   );
 }
@@ -38,15 +38,17 @@ export function AdvBar({ value, onChange }: { value: number; onChange: (n: numbe
   const [v, setV] = useState(value);
   useEffect(() => setV(value), [value]);
   const d = 50 + v / 2, done = () => { if (v !== value) onChange(v); };
+  const step = (x: number) => { const n = Math.max(0, Math.min(100, v + x)); setV(n); onChange(n); }, pm = 'flex h-12 w-11 flex-none items-center justify-center rounded-xl bg-soft text-xl font-extrabold disabled:opacity-30';
   return (
     <div className="flex flex-col gap-2 border-t border-hair px-3 py-3">
-      <div className="flex items-baseline justify-between text-[15px]"><b>Buyurtma kimga birinchi boradi</b><b className="text-brand-ink">{v ? `Damas +${v}%` : 'Teng'}</b></div>
-      <div className="relative h-12 overflow-hidden rounded-xl bg-navy text-sm font-extrabold">
+      <div className="flex items-baseline justify-between text-[15px]"><b>Buyurtma kimga birinchi boradi</b><b className="flex-none text-brand-ink">{v ? `Damas +${v}%` : 'Teng'}</b></div>
+      <div className="flex gap-2"><button aria-label="Damas ustunligini kamaytirish" disabled={!v} onClick={() => step(-5)} className={pm}>−</button>
+      <div className="relative h-12 min-w-0 flex-1 overflow-hidden rounded-xl bg-navy text-sm font-extrabold">
         <div className="absolute inset-y-0 left-0 flex items-center overflow-hidden bg-brand pl-3 text-ink" style={{ width: `${d}%` }}>Damas</div>
         {d < 88 && <span className="absolute inset-y-0 right-3 flex items-center text-white">Yengil</span>}
         <span className="absolute inset-y-1.5 w-2 -translate-x-1/2 rounded-full bg-[#fff] shadow" style={{ left: `${Math.min(98.5, d)}%` }} />
         <input type="range" aria-label="Damas ustunligi, foiz" min={0} max={100} step={5} value={v} onChange={(e) => setV(Number(e.target.value))} onPointerUp={done} onKeyUp={done} onBlur={done} className="absolute inset-y-0 right-0 h-full w-1/2 cursor-ew-resize opacity-0" />
-      </div>
+      </div><button aria-label="Damas ustunligini oshirish" disabled={v >= 100} onClick={() => step(5)} className={pm}>+</button></div>
       <p className="text-[13px] text-ink-2">{v >= 100 ? 'Damas bo‘lsa, buyurtma doim Damasga boradi. Yengil avto faqat Damas qolmaganda oladi.' : v ? `Damas ${fmtKm(v * 100)} gacha uzoqroqda tursa ham, buyurtma avval unga boradi. Yengil avto bundan ham yaqin bo‘lsa, o‘sha oladi.` : 'Ustunlik yo‘q: kim yaqin va reytingi baland bo‘lsa, o‘sha oladi.'}</p>
     </div>
   );
@@ -198,7 +200,7 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
           {road.length > 2 && <div className="flex flex-wrap gap-2">{road.slice(1, -1).map((_, i) => (
           <button key={i} aria-label={`${i + 1}-yo‘l nuqtasini olib tashlash`} onClick={() => setBoth(l, road.filter((_, k) => k !== i + 1))} className="flex h-10 items-center gap-1.5 rounded-full bg-brand-soft pl-3.5 pr-2.5 text-sm font-bold text-brand-ink">{i + 1}-yo‘l nuqtasi<Icon name="close" size={14} /></button>
         ))}</div>}
-          {rt && <div className="flex flex-col gap-1.5"><b className="text-[15px]">Shu yo‘nalishda 1 kishi narxi</b><div className="flex gap-2"><SeatCost live v="damas" value={l.damas} base={prices.damas} onChange={(n) => setLine((x) => ({ ...x, damas: n }))} />{l.car !== false && <SeatCost live v="yengil" value={l.yengil} base={prices.yengil} onChange={(n) => setLine((x) => ({ ...x, yengil: n }))} />}</div></div>}
+          {rt && <div className="flex flex-col gap-1.5"><b className="text-[15px]">Shu yo‘nalishda 1 kishi narxi, so‘m</b><div className="flex gap-2"><SeatCost live v="damas" value={l.damas} base={prices.damas} onChange={(n) => setLine((x) => ({ ...x, damas: n }))} />{l.car !== false && <SeatCost live v="yengil" value={l.yengil} base={prices.yengil} onChange={(n) => setLine((x) => ({ ...x, yengil: n }))} />}</div></div>}
           {rt && <button aria-expanded={more} onClick={() => setMore(!more)} className="flex min-h-[56px] items-center gap-3 rounded-2xl border-[1.5px] border-line px-3 text-left">
             <LineNo no={l.no} color={lineColor(l)} /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[15px]">{l.name.trim() || autoName}</b><span className="block text-[13px] text-ink-2">{fmtKm(rt.meters)}, {l.stops.length + 1} bekat, {mfy.length} mahalla{auto ? '. O‘zi qo‘yildi' : ''}</span></span>
             <span className="flex flex-none items-center gap-1 text-sm font-extrabold text-brand-ink">{more ? 'Yopish' : 'Batafsil'}<Icon name="next" size={16} className={more ? '-rotate-90' : 'rotate-90'} /></span></button>}

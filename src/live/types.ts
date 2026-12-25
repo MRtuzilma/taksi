@@ -265,9 +265,14 @@ export interface Star { r: number; ts: number }
 
 export type SurKind = 'snow' | 'rain' | 'cold' | 'fuel' | 'gas';
 /** Vaqtincha qo'shimcha haq (admin tasdiqlagan) */
-export interface Sur { k: SurKind; kind: 'som' | 'pct'; n: number; till?: number }
+export interface Sur { k: SurKind; kind: 'som' | 'pct'; n: number; /** ob-havoga qarab o'zi qo'yilgan */ auto?: boolean }
+/** OB-HAVO QOIDASI: admin yoqib qo'ysa, narx o'zi ko'tariladi va tushadi. since — yoqilgan vaqti: undan oldingi qor hisobga olinmaydi */
+export interface Rule { on: boolean; kind: Sur['kind']; n: number; since: number; /** qor ta'siri necha kun turadi */ days?: number }
+/** Urganchdagi ob-havo: bitta qurilma so'raydi, hammaga tarqaladi */
+export interface Weather { ts: number; temp: number; code: number; mm: number; /** oxirgi qor yoqqan vaqt (3 kun ichida) */ snow?: number }
 export interface Config {
   sur?: Sur[];
+  auto?: Partial<Record<'snow' | 'rain' | 'cold', Rule>>;
   /** Benzin litri: odatdagi va hozirgi narxi */
   fuel?: { base: number; now: number; ts: number };
   lines: Line[];

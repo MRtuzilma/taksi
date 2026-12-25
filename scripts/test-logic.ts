@@ -1,4 +1,4 @@
-import { fuelPct, noWeather, weatherTip, withSur } from '../src/live/market';
+import { autoSur, fuelPct, noWeather, withSur } from '../src/live/market';
 import { advance, push, shownAt, track } from '../src/live/motion';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -15,7 +15,7 @@ import { pickOption, turnTo, stepOf, learn, type Option, type Step } from '../sr
 import { meters, pointAt, zoomForSpeed } from '../src/live/geo';
 import { onPath, pathLength, trimPath } from '../src/live/walk';
 import { seatList } from '../src/components/cars';
-import type { LatLng, Assign, Booking, Plan, DriverPresence, Order, OrderView } from '../src/live/types';
+import type { Config, Weather, LatLng, Assign, Booking, Plan, DriverPresence, Order, OrderView } from '../src/live/types';
 
 let ok = 0;
 const check = (name: string, c: boolean) => { if (!c) { console.error('XATO: ' + name); process.exit(1); } ok++; console.log('✓ ' + name); };
@@ -239,12 +239,15 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Yengil avtoning reytingi 5 bo‘lsa ham 20% ustunlik kuchli', who(20, [drv('D', 41.505, { rating: 4.5 }), y('Y', 41.503, { rating: 5 })]) === 'D');
   check('0%: yaqini oladi; 100%: Damas bo‘lsa doim Damas', who(0, [drv('D', 41.51), y('Y', 41.501)]) === 'Y' && who(100, [drv('D', 41.6), y('Y', 41.501)]) === 'D');
   check('Birga buyurtmasi Damasga bormaydi', who(20, [drv('D', 41.501), y('Y', 41.51)], { vehicle: 'yengil' }) === 'Y');
-  const T = Date.now(), c0 = { sur: undefined }, rain = weatherTip({ temp: 5, code: 61, mm: 0.4 }, c0, T)!;
-  check('Yomg‘irda 1 000, qorda 2 000 so‘m taklif qilinadi', rain.add?.n === 1000 && weatherTip({ temp: -2, code: 73, mm: 1 }, c0, T)?.add?.n === 2000 && weatherTip({ temp: 9, code: 2, mm: 0 }, c0, T) === null);
-  const c1 = { sur: [{ k: 'rain' as const, kind: 'som' as const, n: 1000, till: T + 3 * 3600_000 }] };
-  check('Ustama narxga qo‘shiladi va vaqti bilan tugaydi', withSur(8000, c1, T) === 9000 && withSur(8000, c1, T + 4 * 3600_000) === 8000 && withSur(8000, { sur: [{ k: 'fuel', kind: 'pct', n: 10 }] }, T) === 9000);
-  check('Yomg‘ir tinsa, olib tashlash taklif qilinadi', weatherTip({ temp: 9, code: 1, mm: 0 }, c1, T)?.off === true && weatherTip({ temp: 5, code: 61, mm: 0.4 }, c1, T) === null);
-  check('Ertangi reysga bugungi ob-havo haqi qo‘shilmaydi', noWeather(c1).sur!.length === 0 && fuelPct(13000, 14300) === 4 && fuelPct(13000, 12000) === 0);
+  const T = Date.now(), H = 3600_000, D = 24 * H, sky = (x: Partial<Weather>): Weather => ({ ts: T, temp: 5, code: 2, mm: 0, ...x }), R = (n: number, since = 0, days?: number) => ({ on: true, kind: 'som' as const, n, since, days });
+  const auto = { rain: R(1000), snow: R(2000, 0, 2), cold: R(1000) }, n = (w: Weather, a: Config['auto'] = auto, t = T) => autoSur(w, a, t)[0]?.n ?? 0;
+  check('Yomg‘ir yog‘sa narx o‘zi ko‘tariladi, tinsa o‘zi tushadi', n(sky({ code: 61 })) === 1000 && n(sky({ code: 1 })) === 0);
+  check('Qor tingach ham aytilgan kuncha turadi, keyin tushadi', n(sky({ snow: T - D })) === 2000 && n(sky({ snow: T - 2 * D - H })) === 0 && n(sky({ snow: T - 2.5 * D }), { snow: R(2000, 0, 3) }) === 2000);
+  check('O‘chirib qayta yoqilsa, oldingi qor hisobga olinmaydi, keyingisi olinadi', n(sky({ snow: T - H }), { snow: R(2000, T - 60_000, 2) }) === 0 && n(sky({ ts: T + D, snow: T + D }), { snow: R(2000, T - 60_000, 2) }, T + D) === 2000);
+  check('O‘chirilgan qoida ishlamaydi, qor bilan sovuq qo‘shilib ketmaydi', n(sky({ code: 61 }), { rain: { ...R(1000), on: false } }) === 0 && n(sky({ code: 73, temp: -15 })) === 2000 && n(sky({ temp: -15 })) === 1000);
+  check('Eski ob-havo ma’lumotiga ishonilmaydi', n(sky({ code: 61 }), auto, T + 3 * H) === 0);
+  check('Ustama narxga qo‘shiladi', withSur(8000, { sur: [{ k: 'rain', kind: 'som', n: 1000 }] }) === 9000 && withSur(8000, { sur: [{ k: 'fuel', kind: 'pct', n: 10 }] }) === 9000 && withSur(8000, {}) === 8000);
+  check('Ertangi reysga bugungi ob-havo haqi qo‘shilmaydi', noWeather({ sur: [{ k: 'rain', kind: 'som', n: 1000 }] }).sur!.length === 0 && fuelPct(13000, 14300) === 4 && fuelPct(13000, 12000) === 0);
 }
 
 console.log(`\nHammasi to‘g‘ri: ${ok} ta tekshiruv.`);

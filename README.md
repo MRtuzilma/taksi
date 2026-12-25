@@ -7,7 +7,7 @@
 - **Harakat:** `src/live/motion.ts` (xabar oralig'icha orqadan, yo'l chizig'i bo'ylab, har kadrda), marshrut ikki bo'lakda chiziladi, kamera mashina bilan birga suriladi. GPS nuqtasi mashinaning old qismida.
 - **Kutayotgan yo'lovchilar:** `src/components/Waiting.tsx`. **Qolib ketgan buyum:** `lst/<haydovchi>/<buyurtma>`, `src/components/Lost.tsx`.
 - **Yo'nalish:** `Line.car` (yengil avtolar yuradimi), `Line.adv` (Damas ustunligi, 1% = 100 m, `advMeters`), o'z narxlari ro'yxatning o'zida.
-- **Qo'shimcha haq:** `src/live/market.ts` (ob-havo Open-Meteo'dan, benzin, metan), `Config.sur`. Admin tasdiqlaydi, ob-havoniki 3 soatda tugaydi.
+- **Qo'shimcha haq:** `src/live/market.ts` (ob-havo Open-Meteo'dan, benzin, metan), `Config.sur` va ob-havo qoidalari `Config.auto`. Ob-havoni bitta qurilma so'rab `wx/urganch` orqali tarqatadi, qoida yoqilgan bo'lsa narx o'zi ko'tarilib tushadi, qor ta'siri 1-3 kun turadi.
 - **Admin:** to'rt bo'lim.
 
 ## v0.21 da nima yangi
