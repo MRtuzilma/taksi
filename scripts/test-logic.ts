@@ -1,8 +1,10 @@
+import { fuelPct, noWeather, weatherTip, withSur } from '../src/live/market';
+import { advance, push, shownAt, track } from '../src/live/motion';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { findRoute, patchGraph, readGraph } from '../src/live/offlineRouter';
 import { nearStage } from '../src/live/voice';
-import { avgStars, isFresh, tierCfg, bookableCars, doorFee, wholePrice, RETRY_AUTO, RETRY_REFUSED, WAIT_LIMIT, assignWins, canServe, etaSeconds, giveSeats, isLive, splitPlan, seatsTaken, mergeOrder, nextOfferTarget, nextTarget, seatPrice, yengilPrice, damasPrice, commission } from '../src/live/dispatch';
+import { avgStars, carsOn, isFresh, tierCfg, bookableCars, doorFee, wholePrice, RETRY_AUTO, RETRY_REFUSED, WAIT_LIMIT, assignWins, canServe, etaSeconds, giveSeats, isLive, splitPlan, seatsTaken, mergeOrder, nextOfferTarget, nextTarget, seatPrice, yengilPrice, damasPrice, commission } from '../src/live/dispatch';
 import { applyMessage } from '../src/live/LiveStore';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../src/live/config';
 import { MAHALLAS, describe, districtAt, guessMahalla, norm } from '../src/live/mahallas';
@@ -10,8 +12,8 @@ import { ownFoot, setFoot } from '../src/live/foot';
 import { autoStops, addWay, boardStops, cityHalf, dirAt, nearestStop, lanes, lineColor, linesHere, linesNear, snapStop, unspur } from '../src/live/lines';
 import { planSeats } from '../src/live/plans';
 import { pickOption, turnTo, stepOf, learn, type Option, type Step } from '../src/live/ride';
-import { pointAt, zoomForSpeed } from '../src/live/geo';
-import { trimPath } from '../src/live/walk';
+import { meters, pointAt, zoomForSpeed } from '../src/live/geo';
+import { onPath, pathLength, trimPath } from '../src/live/walk';
 import { seatList } from '../src/components/cars';
 import type { LatLng, Assign, Booking, Plan, DriverPresence, Order, OrderView } from '../src/live/types';
 
@@ -206,6 +208,43 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Kechikkan eski xabar mashinani orqaga qaytarmaydi', q.drivers.Z.lat === 41.6);
   const loop = [{ lat: 41.5, lng: 60.7 }, { lat: 41.51, lng: 60.7 }, { lat: 41.5, lng: 60.7 }, { lat: 41.5, lng: 60.71 }];
   check('Yo‘l o‘z ustidan qaytsa ham oldinga yuriladi', Math.abs(pointAt(loop, 1500).lat - 41.5065) < 0.001 && pointAt(loop, 9e9).lng === 60.71);
+}
+
+{ // Mashina xaritada to'xtamay, orqaga qaytmay yuradi: xabarlar 1-3,5 soniyada, notekis keladi
+  const way = [{ lat: 41.5, lng: 60.7 }, { lat: 41.51, lng: 60.7 }, { lat: 41.51, lng: 60.72 }], L = pathLength(way), V = 12;
+  const k = track(way[0], 0), gaps = [1000, 3100, 900, 2600, 3400, 1200, 2900, 3000, 1100, 3300];
+  let next = 1000, g = 0, prev = 0, stops = 0, back = 0, lead = 0, off = 0, lagMax = 0;
+  for (let t = 16; t < 100_000; t += 16) {
+    if (t >= next) { push(k, pointAt(way, (V * t) / 1000), t, [way]); next = t + gaps[g++ % gaps.length]; }
+    advance(k, t, 0.016);
+    const p = shownAt(k), on = onPath(way, p);
+    if (t > 12_000) { const v = (on.done - prev) / 0.016; if (v < 3) stops++; if (v < -0.5) back++; lead = Math.max(lead, on.done - (V * t) / 1000); lagMax = Math.max(lagMax, (V * t) / 1000 - on.done); off = Math.max(off, on.m); }
+    prev = on.done;
+  }
+  check('Mashina to‘xtab-to‘xtab yurmaydi', stops === 0 && back === 0 && L > 1500);
+  check('Mashina yo‘l ustida yuradi, haqiqiy joyidan oldinga o‘tib ketmaydi', off < 1 && lead < 12 && lagMax < 70);
+  for (let t = 100_016; t < 115_000; t += 16) { if (t % 3000 < 16) push(k, pointAt(way, V * 100), t, [way]); advance(k, t, 0.016); }
+  check('To‘xtagan mashina o‘z joyida turadi', meters(shownAt(k), pointAt(way, V * 100)) < 15 && k.vs < 0.5);
+}
+{ // Bekatda turgan mashinaga buyurtma va yengil avto qo'shilmagan yo'nalish
+  check('Buyurtma avval tanlangan mashinaga boradi', nextOfferTarget({ ...order, want: 'uzoq' }, [drv('yaqin', 41.501), drv('uzoq', 41.52)], [], now)?.id === 'uzoq');
+  check('U rad etsa, boshqasiga o‘tadi', nextOfferTarget({ ...order, want: 'uzoq' }, [drv('yaqin', 41.501), drv('uzoq', 41.52)], ['uzoq'], now)?.id === 'yaqin');
+  check('Yengil avto yo‘nalishga qo‘shilgan yoki olingan', carsOn({}) && carsOn({ car: true }) && !carsOn({ car: false }));
+}
+
+{ // Damas ustunligi va qo'shimcha haq
+  const y = (id: string, lat: number, x: Partial<DriverPresence> = {}) => drv(id, lat, { vehicle: 'yengil', free: 3, ...x }), who = (adv: number, l: DriverPresence[], o: Partial<Order> = {}) => nextOfferTarget({ ...order, seats: 1, prate: undefined, ...o }, l, [], now, [], adv)?.id;
+  check('20%: Damas 1 km uzoqroqda bo‘lsa ham oladi', who(20, [drv('D', 41.51), y('Y', 41.501)]) === 'D');
+  check('20%: 2 km dan ko‘p farqda yengil avto oladi', who(20, [drv('D', 41.53), y('Y', 41.501)]) === 'Y');
+  check('Yengil avtoning reytingi 5 bo‘lsa ham 20% ustunlik kuchli', who(20, [drv('D', 41.505, { rating: 4.5 }), y('Y', 41.503, { rating: 5 })]) === 'D');
+  check('0%: yaqini oladi; 100%: Damas bo‘lsa doim Damas', who(0, [drv('D', 41.51), y('Y', 41.501)]) === 'Y' && who(100, [drv('D', 41.6), y('Y', 41.501)]) === 'D');
+  check('Birga buyurtmasi Damasga bormaydi', who(20, [drv('D', 41.501), y('Y', 41.51)], { vehicle: 'yengil' }) === 'Y');
+  const T = Date.now(), c0 = { sur: undefined }, rain = weatherTip({ temp: 5, code: 61, mm: 0.4 }, c0, T)!;
+  check('Yomg‘irda 1 000, qorda 2 000 so‘m taklif qilinadi', rain.add?.n === 1000 && weatherTip({ temp: -2, code: 73, mm: 1 }, c0, T)?.add?.n === 2000 && weatherTip({ temp: 9, code: 2, mm: 0 }, c0, T) === null);
+  const c1 = { sur: [{ k: 'rain' as const, kind: 'som' as const, n: 1000, till: T + 3 * 3600_000 }] };
+  check('Ustama narxga qo‘shiladi va vaqti bilan tugaydi', withSur(8000, c1, T) === 9000 && withSur(8000, c1, T + 4 * 3600_000) === 8000 && withSur(8000, { sur: [{ k: 'fuel', kind: 'pct', n: 10 }] }, T) === 9000);
+  check('Yomg‘ir tinsa, olib tashlash taklif qilinadi', weatherTip({ temp: 9, code: 1, mm: 0 }, c1, T)?.off === true && weatherTip({ temp: 5, code: 61, mm: 0.4 }, c1, T) === null);
+  check('Ertangi reysga bugungi ob-havo haqi qo‘shilmaydi', noWeather(c1).sur!.length === 0 && fuelPct(13000, 14300) === 4 && fuelPct(13000, 12000) === 0);
 }
 
 console.log(`\nHammasi to‘g‘ri: ${ok} ta tekshiruv.`);

@@ -1,6 +1,7 @@
 // BUYURTMANI HAYDOVCHILARGA TARQATISH QOIDALARI
 // Bu funksiyalar "toza": internet yoki xaritaga bog'liq emas, shuning uchun test bilan tekshiriladi.
 import { meters } from './geo';
+import { withSur } from './market';
 import type { Assign, Config, Decline, DriverPresence, LatLng, Line, Order, OrderView, TripStatus, VehicleType } from './types';
 
 /** Javob bermagan haydovchiga shuncha vaqtdan keyin yana taklif boradi. */
@@ -21,6 +22,9 @@ export const isFresh = (d: DriverPresence, now: number) => isLive(d, now) && now
 export function onLine(d: { lineId?: string; dir?: string }, o: { lineId?: string; dir?: string }): boolean {
   return d.lineId === o.lineId && (!d.dir || !o.dir || d.dir === o.dir);
 }
+
+/** Admin shu yo'nalishga yengil avtolarni qo'shganmi */
+export const carsOn = (l?: Pick<Line, 'car'> | null) => l?.car !== false;
 
 /** Yo'nalish belgilamagan yengil avto: yo'lovchi yaqinida (3 km) tursa, uni ham olib keta oladi. */
 export const ROAM = 3000;
@@ -73,14 +77,27 @@ export function avgStars(l: number[]): { avg: number; n: number; weight: number 
 }
 
 /**
+ * DAMAS USTUNLIGI. Damas yo'lovchisini yo'nalishdagi yengil avto ham olib keta oladi. Kimga berilishi:
+ * har mashinaning "narxi" metrda: masofasi + reyting jarimasi. Yengil avtoga admin belgilagan ustunlik qo'shiladi (1% = 100 m).
+ * Uch va undan ko'p kishi bo'lsa Damasga yana 5%, reytingi 4,8 dan baland yo'lovchi bo'lsa yengil avtoga 5% qo'shiladi.
+ * Shuning uchun 20% da yengil avto Damasdan 2 km dan ko'proq yaqin bo'lsagina oladi. 100%: faqat Damas qolmaganda.
+ */
+export const ADV0 = 20;
+export function advMeters(adv: number, o: Pick<Order, 'seats' | 'prate'>): number {
+  if (adv >= 100) return 1e6;
+  return Math.max(0, adv + (o.seats >= 3 ? 5 : 0) - ((o.prate ?? 0) >= 4.8 ? 5 : 0)) * 100;
+}
+
+/**
  * Navbatdagi taklif kimga borishini aniqlaydi.
  * Qoida: eng yaqin mos haydovchiga (reyting ustunligi bilan); u rad etsa yoki vaqt tugasa — keyingisiga.
  * Hamma rad etgan bo'lsa — null (buyurtma ochiq qoladi, Damaslar xaritada ko'rishda davom etadi).
  */
-export function nextOfferTarget(o: Order, drivers: DriverPresence[], declined: string[], now: number, busy: string[] = []): DriverPresence | null {
+export function nextOfferTarget(o: Order, drivers: DriverPresence[], declined: string[], now: number, busy: string[] = [], adv = 100): DriverPresence | null {
   // Yo'lovchi tanlagan o'rindiqlari bo'sh mashina 1,5 km gacha uzoqroq bo'lsa ham afzal
-  const cost = (d: DriverPresence) => (d.lead ? d.lead * 9 : meters(d, o.pickup)) + (o.seatIds?.some((s) => d.taken?.includes(s)) ? 1500 : 0) + ratePenalty(d.rating, o.prate, o.price);
-  const cands = carsFor(o, drivers.filter((d) => isFresh(d, now)), now, o.seats, [...declined, ...busy]).sort((a, b) => cost(a) - cost(b));
+  const cost = (d: DriverPresence) => (d.id === o.want ? -1e6 : 0) + (d.lead ? d.lead * 9 : meters(d, o.pickup)) + (o.seatIds?.some((s) => d.taken?.includes(s)) ? 1500 : 0) + ratePenalty(d.rating, o.prate, o.price) + (d.vehicle !== o.vehicle ? advMeters(adv, o) : 0);
+  const skip = [...declined, ...busy], ok = drivers.filter((d) => isFresh(d, now) && !skip.includes(d.id));
+  const cands = ok.filter((d) => canServe(d, o)).sort((a, b) => cost(a) - cost(b));
   return cands[0] ?? null;
 }
 
@@ -158,7 +175,7 @@ export function assignWins(next: Assign, cur: Assign | undefined): boolean {
 
 /** Yo'nalishda 1 kishi narxi. */
 export function seatPrice(cfg: Config, vehicle: VehicleType, line?: Line | null): number {
-  return vehicle === 'damas' ? line?.damas || cfg.damasSeat : line?.yengil || cfg.yengilSeat;
+  return withSur(vehicle === 'damas' ? line?.damas || cfg.damasSeat : line?.yengil || cfg.yengilSeat, cfg);
 }
 export function damasPrice(seats: number, perSeat: number): number {
   return seats * perSeat;
@@ -171,8 +188,8 @@ export function comeFee(m: number, cfg: Pick<Config, 'comePerKm'>): number {
   return Math.round(((m / 1000) * cfg.comePerKm) / 500) * 500;
 }
 /** Butun mashina narxi: kelishi + yo'l, eng kam narxdan past emas */
-export function wholePrice(tripM: number, comeM: number, cfg: Pick<Config, 'comePerKm' | 'yengilPerKm' | 'yengilMin'>): number {
-  return Math.max(cfg.yengilMin, comeFee(comeM, cfg) + yengilPrice(tripM, cfg.yengilPerKm, 0));
+export function wholePrice(tripM: number, comeM: number, cfg: Pick<Config, 'comePerKm' | 'yengilPerKm' | 'yengilMin' | 'sur'>): number {
+  return withSur(Math.max(cfg.yengilMin, comeFee(comeM, cfg) + yengilPrice(tripM, cfg.yengilPerKm, 0)), cfg);
 }
 /** Komfort tarifida 1 km va eng kam narx boshqa */
 export const tierCfg = <T extends Pick<Config, 'yengilPerKm' | 'yengilMin' | 'comfortPerKm' | 'comfortMin'>>(cfg: T, comfort: boolean): T => (comfort ? { ...cfg, yengilPerKm: cfg.comfortPerKm, yengilMin: cfg.comfortMin } : cfg);

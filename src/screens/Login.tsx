@@ -116,7 +116,7 @@ export default function Login() {
             <span className="min-w-0 flex-1 text-[15px] font-extrabold">{line ? line.name : cfg.lines.length ? 'Yo‘nalish raqamini tanlang' : 'Admin hali yo‘nalish tuzmagan'}</span>
             <span className="flex-none text-sm font-extrabold text-brand-ink">{line ? 'Almashtirish' : 'Tanlash'}</span>
           </button>
-          {vehicle === 'yengil' && <p className="-mt-2 text-[13px] text-ink-2">Birga ketadigan yo‘lovchilar shu yo‘nalish bo‘yicha keladi. Butun mashinani olganlar esa istalgan manzilga chaqiradi.</p>}
+          {vehicle === 'yengil' && <p className="-mt-2 text-[13px] text-ink-2">{cfg.lines.length && !cfg.lines.some((l) => l.car !== false) ? 'Admin yengil avtolarni yo‘nalishga qo‘shmagan. ' : 'Birga ketadigan yo‘lovchilar shu yo‘nalish bo‘yicha keladi. '} Butun mashinani olganlar esa istalgan manzilga chaqiradi.</p>}
           <div className="flex items-center justify-between">
             <span className="text-[15px] font-bold">Yo‘lovchi o‘rinlari</span>
             <span className="flex items-center gap-3">
@@ -138,7 +138,7 @@ export default function Login() {
                 <p className="pt-3 text-[13px] text-ink-2">Modelingiz yo‘q bo‘lsa, taksi parkiga ayting: admin ro‘yxatga qo‘shadi.</p></div>}
           </Overlay>}
           {mfyOpen && <Overlay title="Mahallangiz" onClose={() => setMfyOpen(false)}><MahallaPicker gps={gps.pos} gpsError={gps.error} extra={mfyCoords} onPick={(d, m, sure) => { setMfy({ id: m.id, n: m.n, d: d.id }); if (sure && gps.pos) publishMfyCoord(m.id, gps.pos); setMfyOpen(false); }} /></Overlay>}
-          {picking && <LinePicker title="Qaysi yo‘nalishda yurasiz?" lines={cfg.lines} at={mahallaCoord(mfy?.id, mfyCoords) ?? gps.pos} mfy={mfy?.id} current={lineId} onPick={(l) => { setLineId(l.id); setPicking(false); }} onClose={() => setPicking(false)} />}
+          {picking && <LinePicker title="Qaysi yo‘nalishda yurasiz?" lines={vehicle === 'yengil' ? cfg.lines.filter((l) => l.car !== false) : cfg.lines} at={mahallaCoord(mfy?.id, mfyCoords) ?? gps.pos} mfy={mfy?.id} current={lineId} onPick={(l) => { setLineId(l.id); setPicking(false); }} onClose={() => setPicking(false)} />}
     </div>}
     </div>
   );

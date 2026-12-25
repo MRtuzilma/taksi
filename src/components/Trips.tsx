@@ -14,7 +14,7 @@ const hm = (t: number) => { const d = new Date(t); return `${String(d.getHours()
 type Span = 'kun' | 'hafta' | 'oy' | 'yil';
 const SPANS: [Span, string][] = [['kun', 'Bugun'], ['hafta', 'Hafta'], ['oy', 'Oy'], ['yil', 'Yil']];
 
-export function Trips({ rows, now, earn = false, onClose }: { rows: TripRow[]; now: number; /** haydovchi: "tushum", yo'lovchi: "sarf" */ earn?: boolean; onClose: () => void }) {
+export function Trips({ rows, now, earn = false, onOpen, onClose }: { /** Safar bosilganda to'liq ma'lumoti ochiladi */ onOpen?: (id: string) => void; rows: TripRow[]; now: number; /** haydovchi: "tushum", yo'lovchi: "sarf" */ earn?: boolean; onClose: () => void }) {
   const [span, setSpan] = useState<Span>('kun');
   const [open, setOpen] = useState<string | null>(null);
   const d = new Date(now), from = span === 'kun' ? zero(now) : span === 'hafta' ? monday(now) : span === 'oy' ? new Date(d.getFullYear(), d.getMonth(), 1).getTime() : new Date(d.getFullYear(), 0, 1).getTime();
@@ -25,7 +25,7 @@ export function Trips({ rows, now, earn = false, onClose }: { rows: TripRow[]; n
   const groups = [...list.reduce((m, r) => m.set(key(r.ts), [...(m.get(key(r.ts)) ?? []), r]), new Map<number, TripRow[]>())];
   const sum = (l: TripRow[]) => l.reduce((a, r) => a + r.price, 0);
   const line = (r: TripRow) => (
-    <div key={r.id} className="border-b border-hair py-2.5 last:border-0"><div className="flex justify-between gap-3 text-[15px] font-extrabold"><span>{hm(r.ts)}{span === 'oy' || span === 'yil' ? `, ${dm(r.ts)}` : ''}</span><span>{som(r.price)}</span></div><div className="text-sm text-ink-2">{r.t}</div>{r.s && <div className="text-[13px] text-ink-3">{r.s}</div>}</div>
+    <div key={r.id} {...(onOpen ? { role: 'button', tabIndex: 0, onClick: () => onOpen(r.id), onKeyDown: (e: { key: string }) => { if (e.key === 'Enter') onOpen(r.id); } } : {})} className={`border-b border-hair py-2.5 last:border-0 ${onOpen ? 'cursor-pointer active:bg-soft' : ''}`}><div className="flex justify-between gap-3 text-[15px] font-extrabold"><span>{hm(r.ts)}{span === 'oy' || span === 'yil' ? `, ${dm(r.ts)}` : ''}</span><span>{som(r.price)}</span></div><div className="text-sm text-ink-2">{r.t}</div>{r.s && <div className="flex justify-between gap-3 text-[13px] text-ink-3"><span className="min-w-0 truncate">{r.s}</span>{onOpen && <b className="flex-none text-brand-ink">Batafsil</b>}</div>}</div>
   );
   return (
     <Overlay title="Safarlar" onClose={onClose}>

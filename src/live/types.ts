@@ -38,6 +38,10 @@ export interface Line {
   extra?: ExtraStop[];
   /** Admin biriktirgan mahallalar (raqamlari): shu mahalladan odam oladi */
   mfy?: number[];
+  /** Yengil avto bu yo'nalishda yuradimi (admin belgilaydi). false: faqat butun mashina bo'lib ishlaydi */
+  car?: boolean;
+  /** Damasning yengil avtodan ustunligi, foiz (0-100). 1% = 100 metr */
+  adv?: number;
   damas?: number; // 1 kishi narxi (bo'lmasa umumiy narx)
   yengil?: number;
 }
@@ -77,6 +81,8 @@ export interface DriverPresence extends LatLng {
   capacity: number;
   /** Navbatdagi tomonga bo'sh joy: yo'lning yarmidan keyin bu qaytish safari uchun */
   free: number;
+  /** Bekatda turibdi: shu bekat nomi. Yo'lovchi bekatga borib o'tiradi */
+  park?: string;
   /** Mashinada hozir haqiqatda bo'sh joy va o'tirgan odamlar (admin shuni ko'radi) */
   freeNow?: number;
   inside?: number;
@@ -121,6 +127,8 @@ export interface Order {
   comfort?: boolean;
   /** Yo'lovchining reytingi (chaqirgan paytdagi) */
   prate?: number;
+  /** Bekatda turgan aynan shu mashinaga buyurtma (haydovchi raqami) */
+  want?: string;
   /** Yo'lovchi «Hozir chiqaman»ni bosgan vaqti */
   coming?: number;
   /** Boshqa odam uchun chaqirilgan bo'lsa — uning ismi */
@@ -216,6 +224,10 @@ export interface Decline { ts: number; auto?: boolean }
 /** Yo'lovchi va haydovchi yozishmasi */
 export interface Msg { id: string; orderId: string; from: string; text: string; ts: number }
 
+/** QOLIB KETGAN BUYUM: yo'lovchi safardan keyin haydovchini ogohlantiradi. Matni va telefoni shifrlangan. */
+export interface Lost { id: string; driverId: string; pid: string; pname: string; pk?: string; /** shifrlangan LostBody */ s?: string; from: string; to: string; ride: number; ts: number; /** haydovchi «Xo'p» bosgan vaqti */ ok?: number }
+export interface LostBody { text: string; phone?: string }
+
 export type TripStatus = 'taken' | 'arrived' | 'riding' | 'done';
 
 /** Haydovchi buyurtmani olgandan keyingi holat (haydovchi ham, yo'lovchi ham yozadi). */
@@ -228,6 +240,11 @@ export interface Assign {
   color?: string;
   model?: string;
   status: TripStatus;
+  /** Mashina bekatda kutyapti, yo'lovchi o'zi boradi */
+  park?: boolean;
+  /** Mingan va tushgan vaqti */
+  on?: number;
+  off?: number;
   /** Haydovchi mashinasida haqiqatda berilgan o'rindiqlar */
   seatIds?: number[];
   /** Haydovchi telefonining ochiq kaliti */
@@ -246,7 +263,13 @@ export type Tier = 'damas' | 'birga' | 'butun' | 'komfort';
 export type Usage = Record<string, Partial<Record<Tier, number>>>;
 export interface Star { r: number; ts: number }
 
+export type SurKind = 'snow' | 'rain' | 'cold' | 'fuel' | 'gas';
+/** Vaqtincha qo'shimcha haq (admin tasdiqlagan) */
+export interface Sur { k: SurKind; kind: 'som' | 'pct'; n: number; till?: number }
 export interface Config {
+  sur?: Sur[];
+  /** Benzin litri: odatdagi va hozirgi narxi */
+  fuel?: { base: number; now: number; ts: number };
   lines: Line[];
   yengilSeat: number; // yengil avtoda «Birga» 1 kishi narxi (standart)
   damasSeat: number; // Damasda 1 kishi narxi (standart)

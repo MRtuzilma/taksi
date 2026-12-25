@@ -110,7 +110,7 @@ export function carLayer(list: () => Car3[], scale: (z: number) => number): mapl
         const q = maplibregl.MercatorCoordinate.fromLngLat([c.at.lng, c.at.lat], 0), mpp = (40075016.7 * Math.cos((c.at.lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
         const s = q.meterInMercatorCoordinateUnits() * ((c.v === 'damas' ? 80 : 88) * scale(map.getZoom()) * mpp) / 4.5, a = (c.deg * Math.PI) / 180, cs = Math.cos(a) * s, sn = Math.sin(a) * s;
         // Model: x — o'ng, y — oldinga, z — tepaga. Merkatorda y janubga qaragan
-        const T = [cs, sn, 0, 0, sn, -cs, 0, 0, 0, 0, s, 0, q.x, q.y, 0, 1], R = new Float32Array(16);
+        const T = [cs, sn, 0, 0, sn, -cs, 0, 0, 0, 0, s, 0, q.x - 2.2 * sn, q.y + 2.2 * cs, 0, 1], R = new Float32Array(16);
         for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let v = 0; for (let k = 0; k < 4; k++) v += M[k * 4 + j] * T[i * 4 + k]; R[i * 4 + j] = v; }
         gl.uniformMatrix4fv(un.m, false, R);
         gl.uniformMatrix3fv(un.r, false, [Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1]);

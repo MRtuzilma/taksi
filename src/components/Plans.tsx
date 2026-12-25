@@ -1,10 +1,11 @@
 // REJALI REYSLAR oynalari: yo'lovchi vaqtiga qarab joy band qiladi, haydovchi ketish vaqtini e'lon qiladi.
 import { useEffect, useMemo, useState } from 'react';
-import { bookableCars, giveSeats, seatPrice } from '../live/dispatch';
+import { bookableCars, carsOn, giveSeats, seatPrice } from '../live/dispatch';
 import { fmtKm, meters, som } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
 import { LINES_MAX, lineColor, linePath, lineTitle, linesHere, linesNear } from '../live/lines';
 import { describe } from '../live/mahallas';
+import { noWeather } from '../live/market';
 import { planSeats, whenText } from '../live/plans';
 import { rideEnds, walkText, type Ends, type Habits } from '../live/ride';
 import type { Booking, Direction, LatLng, Line, Place, Plan, Profile, VehicleType, Want } from '../live/types';
@@ -91,6 +92,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
   const [tab, setTab] = useState<'vaqt' | 'reys'>('vaqt');
   const near = linesHere(linesNear(cfg.lines, home, me.mahallaId)).map((x) => x.line).slice(0, LINES_MAX);
   const line = cfg.lines.find((l) => l.id === lineId) ?? near[0] ?? null;
+  useEffect(() => { if (line && !carsOn(line)) { setVehicle('damas'); setKindW('damas'); } else setKindW(null); }, [line?.id, line?.car]); // admin yengil avtolarni bu yo'nalishga qo'shmagan
   const a: Place | null = dir === 'toCity' ? home : town ?? line?.city ?? null, b: Place | null = dir === 'toCity' ? town ?? line?.city ?? null : home;
   const info = (p: Plan) => { const s = planSeats(p, live.bookings(p.id)); return { ...s, mine: s.list.find((x) => x.pid === me.id) }; };
   const open = plans.find((p) => p.id === openId) ?? null;
@@ -129,7 +131,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
         <span className="block truncate text-[13px] text-ink-2">{p.driverName}, {p.plate}</span>
         {i.mine && <span className="mt-1 block text-[13px] font-extrabold text-brand-ink">Sizniki: {i.mine.seats.join(', ')}-joy</span>}
       </span>
-      <span className="flex flex-none flex-col items-end gap-1"><Pic v={p.vehicle} c={p.color} /><span className="text-[13px] font-extrabold">{i.free ? `${i.free} joy bo‘sh` : 'To‘ldi'}</span><span className="text-[13px] text-ink-2">{som(seatPrice(cfg, p.vehicle, l))}</span></span>
+      <span className="flex flex-none flex-col items-end gap-1"><Pic v={p.vehicle} c={p.color} /><span className="text-[13px] font-extrabold">{i.free ? `${i.free} joy bo‘sh` : 'To‘ldi'}</span><span className="text-[13px] text-ink-2">{som(seatPrice(noWeather(cfg), p.vehicle, l))}</span></span>
     </button>
   );
   /** Qayerdan chiqib, qayerda tushadi. Bosilsa, xaritadan o'zgartiriladi. */
@@ -156,7 +158,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
   );
 
   if (open && oLine) {
-    const i = info(open), one = seatPrice(cfg, open.vehicle, oLine), seats = i.mine ? i.mine.seats : want.filter((s) => !i.taken.includes(s));
+    const i = info(open), one = seatPrice(noWeather(cfg), open.vehicle, oLine), seats = i.mine ? i.mine.seats : want.filter((s) => !i.taken.includes(s));
     return (<>
       <Overlay title={whenText(open.at, now)} onClose={() => setOpen(null)} footer={i.mine
         ? <ConfirmButton confirmText="Ha, joyimni bo‘shataman" onConfirm={() => { live.clearBooking(open.id, me.id); setOpen(null); }} className="h-14 w-full rounded-xl2 border-[1.5px] border-line text-[15px] font-extrabold text-red-700">Bormayman, joyimni bo‘shatish</ConfirmButton>
@@ -171,7 +173,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
     );
   }
   if (car && line) {
-    const one = seatPrice(cfg, vehicle, line), at = atOf(now, day, time), cap = car.capacity;
+    const one = seatPrice(noWeather(cfg), vehicle, line), at = atOf(now, day, time), cap = car.capacity;
     const bad = !time ? 'Vaqtni tanlang' : at < now + 10 * 60_000 ? 'Kamida 10 daqiqadan keyingi vaqtni tanlang' : !a || !b ? 'Chiqadigan joyni belgilang' : !ends ? 'Hisoblanmoqda…' : live.status !== 'ulandi' ? 'Internet kutilmoqda…' : null;
     return (<>
       <Overlay title="Bron so‘rovi" onClose={() => setCar(null)} footer={<button disabled={!!bad} onClick={() => {
@@ -225,7 +227,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
             </div>
             {!slot ? <p className="text-[15px] text-ink-2">Vaqtni bosing. Raqam ostidagi son shu vaqtga yozilgan odamlar.</p> : <>
               <h2 className="mt-1 text-lg font-extrabold">3. Qaysi mashinada?</h2>
-              <div role="radiogroup" aria-label="Qaysi mashinada" className="grid grid-cols-3 gap-2">{([[null, 'Farqi yo‘q', 'tezroq topiladi'], ['damas', 'Damas', som(seatPrice(cfg, 'damas', line))], ['yengil', 'Yengil', som(seatPrice(cfg, 'yengil', line))]] as [VehicleType | null, string, string][]).map(([v, t, x]) => <button key={t} role="radio" aria-checked={kindW === v} onClick={() => setKindW(v)} className={`flex min-h-[56px] flex-col items-center justify-center rounded-2xl border-2 leading-tight ${kindW === v ? 'border-brand bg-brand-soft' : 'border-line'}`}><b className="text-[15px]">{t}</b><span className="text-[13px] text-ink-2">{x}</span></button>)}</div>
+              <div role="radiogroup" aria-label="Qaysi mashinada" className="grid grid-cols-3 gap-2">{([[null, 'Farqi yo‘q', 'tezroq topiladi'], ['damas', 'Damas', som(seatPrice(noWeather(cfg), 'damas', line))], ['yengil', 'Yengil', som(seatPrice(noWeather(cfg), 'yengil', line))]] as [VehicleType | null, string, string][]).filter(([v]) => carsOn(line) || v === 'damas').map(([v, t, x]) => <button key={t} role="radio" aria-checked={kindW === v} onClick={() => setKindW(v)} className={`flex min-h-[56px] flex-col items-center justify-center rounded-2xl border-2 leading-tight ${kindW === v ? 'border-brand bg-brand-soft' : 'border-line'}`}><b className="text-[15px]">{t}</b><span className="text-[13px] text-ink-2">{x}</span></button>)}</div>
               <div className="flex items-center justify-between"><span className="text-lg font-extrabold">4. Necha kishi?</span><Stepper label="Necha kishi" value={n} min={1} max={kindW === 'damas' ? 6 : 4} onChange={setN} /></div>
               {board && <div className="-mt-3">{board}</div>}
               {rides.length > 0 && <><b className="mt-1 text-[15px]">Shu vaqtda tayyor reys bor, darhol joy olasiz:</b>{rides.map(card)}</>}
@@ -236,7 +238,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
         )}
         {tab === 'reys' && <>
         <div role="radiogroup" aria-label="Mashina turi" className="grid grid-cols-2 gap-2">
-          {(['damas', 'yengil'] as const).map((v) => <button key={v} role="radio" aria-checked={vehicle === v} onClick={() => setVehicle(v)} className={`flex min-h-[56px] items-center gap-2 rounded-2xl border-2 px-2.5 text-left ${vehicle === v ? 'border-brand bg-brand-soft' : 'border-line'}`}><Pic v={v} /><b className="text-[15px]">{v === 'damas' ? 'Damas' : 'Yengil'}</b></button>)}
+          {(['damas', 'yengil'] as const).filter((v) => v === 'damas' || carsOn(line)).map((v) => <button key={v} role="radio" aria-checked={vehicle === v} onClick={() => setVehicle(v)} className={`flex min-h-[56px] items-center gap-2 rounded-2xl border-2 px-2.5 text-left ${vehicle === v ? 'border-brand bg-brand-soft' : 'border-line'}`}><Pic v={v} /><b className="text-[15px]">{v === 'damas' ? 'Damas' : 'Yengil'}</b></button>)}
         </div>
         {line && <>
           <h2 className="mt-1 text-lg font-extrabold">Vaqti e’lon qilingan reyslar</h2>
@@ -247,7 +249,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
             <button key={d.id} disabled={asks.some((x) => x.driverId === d.id)} onClick={() => { setCar(d.id); setStop(null); setN(1); }} className="flex w-full items-center gap-3 rounded-2xl border-2 border-line p-3 text-left disabled:opacity-50">
               <Pic v={d.vehicle} c={d.color} />
               <span className="min-w-0 flex-1 leading-tight"><b className="block text-[17px]">{d.plate}</b><span className="block truncate text-[13px] text-ink-2">{d.name}{live.ratingOf(d.id) ? `, ${stars(live.ratingOf(d.id))}` : ''}. {d.lineId ? `${dirText(d.dir ?? dir)} ketyapti` : 'Yo‘nalish belgilamagan'}</span></span>
-              <span className="flex-none text-right text-[13px] font-extrabold leading-tight">{a ? fmtKm(meters(d, a)) : ''}<span className="block font-semibold text-ink-2">{som(seatPrice(cfg, vehicle, line))}</span></span>
+              <span className="flex-none text-right text-[13px] font-extrabold leading-tight">{a ? fmtKm(meters(d, a)) : ''}<span className="block font-semibold text-ink-2">{som(seatPrice(noWeather(cfg), vehicle, line))}</span></span>
             </button>
           ))}
           {!cars.length && <p className="text-[15px] text-ink-2">Hozir {dirText(dir).toLowerCase()} ketadigan {vehicle === 'damas' ? 'Damas' : 'yengil avto'} yo‘q.</p>}
@@ -305,7 +307,7 @@ export function DriverPlans({ me, line, dir: dir0, busy, onStart, onCall, onClos
   function take(g: Want[]) {
     const w0 = g[0], same = mine.find((p) => p.at === w0.at && p.dir === w0.dir && p.lineId === w0.lineId);
     const plan: Plan = same ?? { id: newId('n'), driverId: me.id, driverName: me.name, plate: me.plate ?? '', vehicle: me.vehicle!, color: me.color, model: me.model, capacity: cap, lineId: w0.lineId, dir: w0.dir, at: w0.at, pk: live.pub, ts: Date.now() };
-    const l = cfg.lines.find((x) => x.id === w0.lineId), one = seatPrice(cfg, me.vehicle!, l), taken = [...planSeats(plan, live.bookings(plan.id)).taken];
+    const l = cfg.lines.find((x) => x.id === w0.lineId), one = seatPrice(noWeather(cfg), me.vehicle!, l), taken = [...planSeats(plan, live.bookings(plan.id)).taken];
     if (!same) live.publishPlan(plan);
     for (const w of g) {
       const seats = giveSeats(undefined, w.seats, taken, plan.capacity);

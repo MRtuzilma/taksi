@@ -73,6 +73,7 @@ export function cloudConnect(onFail: (code: string) => void): Connect {
         let old = false;
         if (['ord', 'ofr', 'asg', 'dec', 'msg', 'tel', 'loc', 'drv'].includes(kind)) old = Date.now() - (x?.t ?? 0) > DAY;
         if (kind === 'pln' || kind === 'ask' || kind === 'wnt') { try { old = (JSON.parse(x?.b ?? '') as { at: number }).at < Date.now() - DAY; } catch { old = true; } }
+        if (kind === 'lst') old = Date.now() - (x?.t ?? 0) > 7 * DAY;
         if (kind === 'bok') old = !docs.some((p) => p.id === 'pln~' + path.split('/')[1]) && Date.now() - (x?.t ?? 0) > DAY;
         if (old) save(path, '', false);
       }

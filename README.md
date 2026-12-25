@@ -2,6 +2,14 @@
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
 
+## v0.22 da nima yangi
+- **Bekatdagi mashina:** `drv.park` (yo'nalish boshida yoki shahar bekatida 10 soniya tursa). Yo'lovchi aynan shunga buyurtma beradi (`ord.want`), qabul qilinsa `asg.park`: yo'lovchi bekatga o'zi boradi.
+- **Harakat:** `src/live/motion.ts` (xabar oralig'icha orqadan, yo'l chizig'i bo'ylab, har kadrda), marshrut ikki bo'lakda chiziladi, kamera mashina bilan birga suriladi. GPS nuqtasi mashinaning old qismida.
+- **Kutayotgan yo'lovchilar:** `src/components/Waiting.tsx`. **Qolib ketgan buyum:** `lst/<haydovchi>/<buyurtma>`, `src/components/Lost.tsx`.
+- **Yo'nalish:** `Line.car` (yengil avtolar yuradimi), `Line.adv` (Damas ustunligi, 1% = 100 m, `advMeters`), o'z narxlari ro'yxatning o'zida.
+- **Qo'shimcha haq:** `src/live/market.ts` (ob-havo Open-Meteo'dan, benzin, metan), `Config.sur`. Admin tasdiqlaydi, ob-havoniki 3 soatda tugaydi.
+- **Admin:** to'rt bo'lim.
+
 ## v0.21 da nima yangi
 - **Bo'sh joylar:** haydovchi belgisida `freeNow` va `inside` (hozir mashinada). `free` esa keyingi yo'nalish uchun: yarim yo'ldan keyin qaytish joylarini bildiradi.
 - **Mashina o'lchami** xarita masshtabiga qarab kichrayadi (`carScale`).

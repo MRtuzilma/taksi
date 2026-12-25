@@ -12,7 +12,8 @@ import { setLook, useLook } from '../live/look';
 import { useLive } from '../live/LiveStore';
 import { MAHALLAS, coordOf, norm } from '../live/mahallas';
 import { PLACES } from '../live/places';
-import { onPath, trimPath } from '../live/walk';
+import { advance, placeAt, push, shownAt, track, type Track } from '../live/motion';
+import { onPath } from '../live/walk';
 import { carLayer } from './cars3d';
 import type { LatLng } from '../live/types';
 import { badgeColors, topView } from './cars';
@@ -135,37 +136,47 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
   const map = useRef<maplibregl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const markers = useRef(new Map<string, { m: maplibregl.Marker; el: HTMLElement; kind: MarkKind; label: string; color?: string; click?: () => void; at: LatLng; deg: number; shown: LatLng; to: LatLng; leg: { p: LatLng[]; d: number[] } | null; t0: number; ms: number; last: number }>());
-  const spin = (c: { el: HTMLElement; deg: number }) => { const t = c.el.querySelector<HTMLElement>('.turn'); if (t) t.style.transform = `rotate(calc(${c.deg}deg - var(--bear, 0deg)))`; };
+  const markers = useRef(new Map<string, { m: maplibregl.Marker; el: HTMLElement; kind: MarkKind; label: string; color?: string; click?: () => void; k: Track; go: boolean; deg: number; shown: LatLng; to: LatLng }>());
+  const spin = (c: { el: HTMLElement; deg: number }) => c.el.style.setProperty('--deg', `calc(${c.deg}deg - var(--bear, 0deg))`);
   /** Mashinalar sakramay yuradi: oldingi va yangi joy orasini YO'L BO'YLAB bosib o'tadi, burilishga yetgandagina buriladi */
   const glide = useRef(0);
-  const cut = useRef<{ route: LatLng[]; t: number } | null>(null); // mashina o'tgan yo'l o'chib boradi
-  const drawRoute = (at?: LatLng | null) => {
+  const cut = useRef<{ route: LatLng[]; d: number[]; seam: number; t: number } | null>(null);
+  /** MARSHRUT IKKI BO'LAK: mashina oldidagi qisqa bo'lagi (tez-tez) va qolgani (kam) chiziladi. Shunda chiziq mashinadan oldinga o'tib ketmaydi. */
+  const NEAR = 320;
+  const put = (src: string, line: LatLng[]) => (map.current?.getSource(src) as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: line.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line.map((p) => [p.lng, p.lat]) } }] : [] });
+  const drawRoute = (at?: LatLng | null, all = false) => {
     const c = cut.current; if (!c) return;
-    const line = at ? trimPath(c.route, at) : c.route;
-    (map.current?.getSource('route') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: line.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line.map((p) => [p.lng, p.lat]) } }] : [] });
+    const n = at && c.route.length > 1 ? onPath(c.route, at) : null, end = c.d[c.d.length - 1] ?? 0;
+    if (!n || n.m > 300) { if (all || c.seam) { c.seam = 0; put('route', c.route); put('route-near', []); } return; }
+    if (all || !c.seam || (n.done > c.seam - 80 && c.seam < end) || n.done < c.seam - NEAR - 200) {
+      const was = c.seam; c.seam = Math.min(end, n.done + NEAR);
+      const seam = c.seam, far = () => { if (cut.current !== c || c.seam !== seam) return; let i = 0; while (i < c.d.length && c.d[i] <= seam) i++; put('route', i < c.route.length ? [placeAt(c.route, c.d, seam), ...c.route.slice(i)] : []); };
+      if (all || !was) far(); else setTimeout(far, 250); // avval yaqin bo'lagi uzayadi, keyin uzog'i qisqaradi
+    }
+    let j = n.i + 1; const seg = [at!]; while (j < c.route.length && c.d[j] < c.seam) seg.push(c.route[j++]);
+    seg.push(placeAt(c.route, c.d, c.seam)); put('route-near', n.done < end - 1 ? seg : []);
   };
   const hero = () => { let v; for (const [id, c] of markers.current) if (c.kind === 'damas' || c.kind === 'yengil') { if (id === 'me') return c; v ??= c; } return v; };
+  const frame = useRef(0);
   const step = () => {
     glide.current = 0;
-    const t = performance.now(); let more = false;
+    const t = performance.now(), dt = Math.min(0.25, Math.max(0.001, (t - frame.current) / 1000)); frame.current = t;
+    let more = false;
     for (const c of markers.current.values()) {
-      if (!c.ms || !c.leg) continue;
-      const { p, d } = c.leg, f = Math.min(1, (t - c.t0) / c.ms), m = d[d.length - 1] * f;
-      let i = 1; while (i < d.length - 1 && d[i] < m) i++;
-      const k = d[i] - d[i - 1] ? (m - d[i - 1]) / (d[i] - d[i - 1]) : 1, a = p[i - 1], b = p[i];
-      c.shown = { lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k };
-      if (d[i] - d[i - 1] > 1.5) {
-        const h = (Math.atan2((b.lng - a.lng) * Math.cos((b.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI, turn = (((h - c.deg) % 360) + 540) % 360 - 180;
-        if (Math.abs(turn) > 0.5) { c.deg += turn * 0.22; spin(c); }
-      }
+      if (!c.go) continue;
+      c.go = advance(c.k, t, dt); if (c.go) more = true;
+      c.shown = shownAt(c.k);
+      if (Math.abs(c.deg - c.k.deg) > 0.2) { c.deg = c.k.deg; spin(c); }
       c.m.setLngLat([c.shown.lng, c.shown.lat]);
-      if (f < 1) more = true; else { c.ms = 0; c.leg = null; }
     }
-    if (cut.current && carRef.current && (!more || t - cut.current.t > 180)) { cut.current.t = t; drawRoute(hero()?.shown ?? carRef.current); }
+    if (cut.current && carRef.current && (!more || t - cut.current.t > 60)) { cut.current.t = t; drawRoute(hero()?.shown ?? carRef.current); }
+    if (camRef.current(dt)) more = true;
     if (tiltRef.current) map.current?.triggerRepaint();
     if (more) glide.current = requestAnimationFrame(step);
   };
+  const run = () => { if (!glide.current) { frame.current = performance.now(); glide.current = requestAnimationFrame(step); } };
+  const camRef = useRef<(dt: number) => boolean>(() => false);
+  const netPts = useRef<LatLng[][]>([]); netPts.current = (net ?? []).map((l) => l.pts);
   const carRef = useRef(car); carRef.current = car;
   const routeRef = useRef(route); routeRef.current = route;
   const clickRef = useRef(onMapClick);
@@ -237,6 +248,8 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         m.on('zoom', far); far();
         m.on('rotate', () => box.current?.style.setProperty('--bear', `${m.getBearing()}deg`));
         m.on('moveend', () => { setLift(false); tell(); });
+        const pause = () => { busy.current = Date.now() + 700; }; // barmoq qo'yildi: kamera kutadi, surish yoki kattalashtirish boshlansa to'xtaydi
+        for (const e of ['mousedown', 'touchstart', 'touchmove', 'wheel'] as const) m.on(e, pause);
         m.on('dragstart', () => { hold(); user.current = true; setLift(true); });
         m.on('zoomstart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) { hold(); user.current = true; } });
         m.setPadding(padRef.current);
@@ -266,7 +279,9 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           m.addLayer({ id: 'foot', type: 'line', source: 'foot', minzoom: 12.5, paint: { 'line-color': ['case', ['get', 'own'], '#00897D', '#98A5A2'], 'line-width': ['case', ['get', 'own'], 3.5, 1.6], 'line-dasharray': [2, 1.3] } }, 'walk');
           m.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 11 } });
-          m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': routeColor, 'line-width': 7 } });
+          m.addSource('route-near', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          m.addLayer({ id: 'near-case', type: 'line', source: 'route-near', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 11 } });
+          for (const [id, source] of [['route', 'route'], ['near', 'route-near']]) m.addLayer({ id, type: 'line', source, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': routeColor, 'line-width': 7 } });
           m.addLayer(carLayer(() => (tiltRef.current && panelRef.current ? [...markers.current.values()].filter((c) => c.kind === 'damas' || c.kind === 'yengil').map((c) => ({ at: c.shown, deg: c.deg, v: c.kind as 'damas' | 'yengil', color: c.color })) : []), carScale));
           m.moveLayer('walk', 'mashina3d'); // piyoda chizig'i mashina yo'li ustida ko'rinsin
           if (import.meta.env.DEV) (box.current as unknown as { map: unknown }).map = m;
@@ -303,8 +318,8 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         el.style.width = SIZE[k.kind][0] + 'px';
         el.style.height = SIZE[k.kind][1] + 'px';
         const anchor = k.kind === 'pickup' || k.kind === 'drop' || k.kind === 'hail' || k.kind.startsWith('pass') ? 'bottom' : 'center';
-        const mk = new maplibregl.Marker({ element: outer, anchor }).setLngLat([k.lng, k.lat]).addTo(m);
-        cur = { m: mk, el, kind: k.kind, label, color: k.color, at: { lat: k.lat, lng: k.lng }, deg: 0, shown: k, to: k, leg: null, t0: 0, ms: 0, last: performance.now() };
+        const mk = new maplibregl.Marker({ element: outer, anchor, subpixelPositioning: true }).setLngLat([k.lng, k.lat]).addTo(m);
+        cur = { m: mk, el, kind: k.kind, label, color: k.color, k: track(k, performance.now()), go: false, deg: 0, shown: k, to: k };
         markers.current.set(k.id, cur);
         const id = k.id;
         el.addEventListener('click', (ev) => { 
@@ -330,17 +345,13 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
       } else {
         if (cur.to.lat !== k.lat || cur.to.lng !== k.lng) {
           const t = performance.now(), to = { lat: k.lat, lng: k.lng }, far = meters(cur.shown, to), veh = k.kind === 'damas' || k.kind === 'yengil';
-          const gap = t - cur.last; cur.last = t; cur.to = to;
-          if ((veh || k.kind === 'me' || k.kind === 'walker') && far > 1 && far < 1500 && !document.hidden) {
-            // Ikki joy ham marshrut ustida bo'lsa, orasidagi burilishlar bilan yuriladi
-            let p: LatLng[] = [cur.shown, to];
+          cur.to = to;
+          if ((veh || k.kind === 'me' || k.kind === 'walker') && far < 1500 && !document.hidden) {
+            // Marshrut yoki yo'nalish ustida bo'lsa, burilishlar bilan shu chiziq bo'ylab yuradi
             const way = routeRef.current;
-            if (veh && way && way.length > 1) { const a = onPath(way, cur.shown), b = onPath(way, to), m = b.done - a.done; if (a.m < 30 && b.m < 30 && m > 0 && m < far * 3 + 60) p = [cur.shown, ...way.slice(a.i + 1, b.i + 1), to]; }
-            const d = [0]; for (let i = 1; i < p.length; i++) d.push(d[i - 1] + meters(p[i - 1], p[i]));
-            if (veh && cur.deg === 0 && far > 3) cur.deg = (Math.atan2((p[1].lng - p[0].lng) * Math.cos((to.lat * Math.PI) / 180), p[1].lat - p[0].lat) * 180) / Math.PI;
-            cur.leg = { p, d }; cur.t0 = t; cur.ms = Math.max(700, Math.min(3300, gap * 1.08));
-            if (!glide.current) glide.current = requestAnimationFrame(step);
-          } else { cur.ms = 0; cur.leg = null; cur.shown = to; cur.m.setLngLat([k.lng, k.lat]); }
+            push(cur.k, to, t, veh ? [...(way ? [way] : []), ...netPts.current] : []);
+            cur.go = true; run();
+          } else { cur.k = { ...track(to, t), deg: cur.k.deg }; cur.go = false; cur.shown = to; cur.m.setLngLat([k.lng, k.lat]); }
         }
         if (cur.kind !== k.kind || cur.label !== label || cur.color !== k.color) {
           render(cur.el, k.kind, label, k.color);
@@ -387,10 +398,10 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
   useEffect(() => {
     const m = map.current;
     if (!m || !loaded) return;
-    cut.current = { route: route ?? [], t: 0 };
-    drawRoute(car ? hero()?.shown ?? car : null);
-    m.setPaintProperty('route', 'line-color', routeColor);
-    m.setPaintProperty('route', 'line-dasharray', rough ? [1, 2] : undefined);
+    const d = [0]; (route ?? []).forEach((p, i, l) => { if (i) d.push(d[i - 1] + meters(l[i - 1], p)); });
+    cut.current = { route: route ?? [], d, seam: 0, t: 0 };
+    drawRoute(car ? hero()?.shown ?? car : null, true);
+    for (const l of ['route', 'near']) { m.setPaintProperty(l, 'line-color', routeColor); m.setPaintProperty(l, 'line-dasharray', rough ? [1, 2] : undefined); }
   }, [route, routeColor, rough, loaded, !!car]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -456,14 +467,22 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
 
   // MASHINA ORTIDAN YURISH: tezlikka qarab uzoqlashadi. Yangi joy kelmay qolsa, mashina to'xtagan hisoblanadi.
   const mv = useRef<{ p: LatLng; t: number; v: number } | null>(null);
-  const goRef = useRef<() => void>(() => {});
-  goRef.current = () => {
+  /** Kamera mashinaning ekrandagi joyi bilan birga, har kadrda suriladi: mashina bir joyda, xarita ostidan oqib o'tadi */
+  const busy = useRef(0); // barmoq xaritada: kamera aralashmaydi
+  camRef.current = (dt) => {
     const m = map.current, c = mv.current;
-    if (!m || !c || !follow) return;
-    if (held.current) { if (c.v > 2 && Date.now() - touched.current > 30_000) release(); else return; }
-    if (Date.now() - lastFit.current < 4000 || (followMoving && c.v < 2)) return;
-    const z = zoomForSpeed(c.v), dz = z - m.getZoom();
-    m.easeTo({ center: [c.p.lng, c.p.lat], zoom: Math.abs(dz) < 0.12 ? m.getZoom() : m.getZoom() + Math.max(-0.6, Math.min(0.6, dz)), duration: Math.max(900, Math.min(3000, hero()?.ms || 1000)), easing: (x) => x, ...(tiltRef.current && c.v > 2 ? { bearing: hero()?.deg ?? 0 } : {}) });
+    if (!m || !c || !follow || !loaded) return false;
+    if (held.current) { if (c.v > 2 && Date.now() - touched.current > 30_000) release(); else return false; }
+    if (Date.now() < busy.current || (followMoving && c.v < 2)) return false;
+    if (Date.now() - lastFit.current < 4000) return true;
+    let on: { shown: LatLng; deg: number } | undefined, best = 3;
+    for (const x of markers.current.values()) { const d = x.kind === 'damas' || x.kind === 'yengil' || x.kind === 'me' ? meters(x.to, c.p) : 9; if (d < best) { best = d; on = x; } }
+    const to = on?.shown ?? c.p, at = m.getCenter(), k = 1 - Math.exp(-dt * 4), z0 = m.getZoom(), dz = zoomForSpeed(c.v) - z0, q = padRef.current, q0 = m.getPadding(), mix = (a = 0, b = 0) => a + (b - a) * k;
+    const bear = tiltRef.current && c.v > 2 ? ((((on?.deg ?? 0) - m.getBearing()) % 360) + 540) % 360 - 180 : 0;
+    const off = m.project([to.lng, to.lat]), mid = m.project(at), px = Math.hypot(off.x - mid.x, off.y - mid.y);
+    if (px < 0.15 && Math.abs(dz) < 0.12 && Math.abs(bear) < 0.3 && Math.abs((q0.bottom ?? 0) - q.bottom) < 1) return false;
+    m.jumpTo({ center: [mix(at.lng, to.lng), mix(at.lat, to.lat)], zoom: Math.abs(dz) < 0.12 ? z0 : z0 + dz * (1 - Math.exp(-dt * 1.1)), bearing: m.getBearing() + bear * (1 - Math.exp(-dt * 2)), padding: { top: mix(q0.top, q.top), bottom: mix(q0.bottom, q.bottom), left: mix(q0.left, q.left), right: 0 } });
+    return true;
   };
   useEffect(() => {
     if (!follow) { mv.current = null; return; }
@@ -471,13 +490,13 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     if (c && d < 0.3) return;
     const v = speed ?? (c ? meters(c.p, follow) / d : 0);
     mv.current = { p: follow, t, v: c ? c.v * 0.6 + v * 0.4 : v };
-    goRef.current();
+    run();
   }, [follow?.lat, follow?.lng, speed]); // eslint-disable-line react-hooks/exhaustive-deps
   const following = !!follow && loaded;
   useEffect(() => {
     if (!following) return;
-    goRef.current();
-    const t = setInterval(() => { const c = mv.current; if (c && Date.now() - c.t > 4000 && !document.hidden) { c.v *= 0.6; goRef.current(); } }, 1500);
+    run();
+    const t = setInterval(() => { const c = mv.current; if (c && Date.now() - c.t > 4000 && !document.hidden) { c.v *= 0.6; run(); } }, 1500);
     return () => clearInterval(t);
   }, [following]);
 
@@ -520,13 +539,13 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     if (!m || !loaded) return;
     for (const l of offlineStyle(dark).layers) if (m.getLayer(l.id)) for (const [k, v] of Object.entries(l.paint ?? {})) m.setPaintProperty(l.id, k, v);
     const edge = dark ? '#1A2120' : '#FFFFFF';
-    m.setPaintProperty('route-case', 'line-color', edge); m.setPaintProperty('net-case', 'line-color', edge);
+    m.setPaintProperty('route-case', 'line-color', edge); m.setPaintProperty('near-case', 'line-color', edge); m.setPaintProperty('net-case', 'line-color', edge);
     m.setPaintProperty('mfy', 'text-color', dark ? '#A9B6B3' : '#66716E'); m.setPaintProperty('mfy', 'text-halo-color', edge);
     m.setPaintProperty('walk', 'line-color', dark ? '#DCE5E3' : '#47524F'); m.setPaintProperty('base', 'line-color', dark ? '#EAF1EF' : '#101817');
     m.setPaintProperty('bino', 'fill-extrusion-color', dark ? '#2F3A38' : '#DDE3E1');
   }, [dark, loaded]);
   // 3D: xarita yotqiziladi, haydaganda yurish tomoniga buriladi
-  useEffect(() => { box.current?.classList.toggle('ug-3d', tilt && panel); if (loaded) map.current?.easeTo({ pitch: tilt && panel ? 55 : 0, ...(tilt ? {} : { bearing: 0 }), duration: 500 }); }, [tilt, panel, loaded]);
+  useEffect(() => { box.current?.classList.toggle('ug-3d', tilt && panel); if (loaded) lastFit.current = Math.max(lastFit.current, Date.now() - 3400); if (loaded) map.current?.easeTo({ pitch: tilt && panel ? 55 : 0, ...(tilt ? {} : { bearing: 0 }), duration: 500 }); }, [tilt, panel, loaded]);
 
   // Belgi turgan joy kattalashtirganda siljib ketmasin
   const zoom = (d: number) => { hold(); map.current?.easeTo({ zoom: Math.round((map.current.getZoom() + d) * 2) / 2, duration: 250 }); };

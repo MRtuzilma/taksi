@@ -1,6 +1,6 @@
 // YOZISHMA: haydovchi va yo'lovchi. Yo'lda yozish noqulay, shuning uchun tayyor javoblar bor.
 import { useEffect, useRef, useState } from 'react';
-import { alertBeep } from '../live/location';
+import { say } from '../live/voice';
 import { useLive } from '../live/LiveStore';
 import type { Msg } from '../live/types';
 import { Icon, Overlay } from './ui';
@@ -18,12 +18,27 @@ export function useUnread(orderIds: string[], me: string, openId: string | null)
   const inc: Msg[] = orderIds.flatMap((o) => live.messages(o)).filter((m) => m.from !== me);
   const sig = inc.map((m) => m.id).join();
   useEffect(() => {
-    if (known.current && inc.some((m) => !known.current!.has(m.id))) alertBeep();
+    if (known.current && inc.some((m) => !known.current!.has(m.id))) say('msg');
     known.current = new Set(inc.map((m) => m.id));
   }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
   const openCount = openId ? inc.filter((m) => m.orderId === openId).length : 0;
   useEffect(() => { if (openId) setRead((r) => ({ ...r, [openId]: openCount })); }, [openId, openCount]);
   return (id: string) => Math.max(0, inc.filter((m) => m.orderId === id).length - (read[id] ?? 0));
+}
+
+/** KELGAN XABAR ekranning o'zida ko'rinadi (SMS kabi): o'qib, darhol javob yozsa bo'ladi */
+export function MsgPop({ rides, me, openId, onOpen }: { rides: { id: string; name: string }[]; me: string; openId: string | null; onOpen: (id: string) => void }) {
+  const live = useLive();
+  const last = rides.flatMap((r) => live.messages(r.id).filter((m) => m.from !== me).map((m) => ({ m, r }))).sort((a, b) => b.m.ts - a.m.ts)[0];
+  const [seen, setSeen] = useState<string | null>(last?.m.id ?? null);
+  useEffect(() => { if (openId && last?.r.id === openId) setSeen(last.m.id); }, [openId, last?.m.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!last || last.m.id === seen || openId === last.r.id) return null;
+  return (
+    <div role="alert" className="pointer-events-auto flex flex-col gap-2.5 rounded-2xl bg-white p-3.5 shadow-lg">
+      <div className="flex items-start gap-2.5"><Icon name="chat" size={20} className="mt-0.5 flex-none text-brand-ink" /><span className="min-w-0 flex-1"><span className="block text-[13px] font-bold text-ink-2">{last.r.name}</span><b className="line-clamp-3 break-words text-[17px] leading-snug">{last.m.text}</b></span></div>
+      <div className="flex gap-2"><button onClick={() => setSeen(last.m.id)} className="h-11 flex-1 rounded-xl border-[1.5px] border-line text-sm font-extrabold">Yopish</button><button onClick={() => { setSeen(last.m.id); onOpen(last.r.id); }} className="h-11 flex-[1.4] rounded-xl bg-brand text-[15px] font-extrabold text-ink">Javob yozish</button></div>
+    </div>
+  );
 }
 
 export function ChatButton({ n, onClick, className = '' }: { n: number; onClick: () => void; className?: string }) {

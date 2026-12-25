@@ -41,8 +41,9 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .ug-me .halo { position: absolute; inset: 0; border-radius: 50%; background: rgba(18, 205, 187, 0.18); animation: ug-pulse 2s ease-out infinite; }
 
 /* Mashina: yurgan tomoniga burilib turadi */
-.ug-veh .turn { width: 100%; height: 100%; }
-.ug-veh b { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 3px; border: 1.5px solid; border-radius: 10px; font: 800 13px/17px 'Manrope Variable', Manrope, sans-serif; text-align: center; }
+/* GPS nuqtasi mashinaning old qismida: chorrahani hali kesib o'tmagan bo'lsa, xaritada ham kesib o'tmaydi */
+.ug-veh .turn { width: 100%; height: 100%; transform: rotate(var(--deg, 0deg)) translateY(46%); }
+.ug-veh b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(var(--deg, 0deg)) translateY(28px) rotate(calc(-1 * var(--deg, 0deg))); min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 3px; border: 1.5px solid; border-radius: 10px; font: 800 13px/17px 'Manrope Variable', Manrope, sans-serif; text-align: center; }
 
 /* Kutayotgan yo'lovchi: odam belgisi va nechta kishi ekani */
 .ug-pass { filter: drop-shadow(0 2px 3px rgba(16, 24, 23, 0.35)); }
@@ -102,7 +103,7 @@ button.bg-brand:not(:disabled):hover { background-color: #0fc0af; }
 .grab .lit { background: #12cdbb; border-color: #12cdbb; animation: ug-lit 1.1s ease-in-out infinite; }
 @keyframes ug-lit { 50% { opacity: .25; } }
 /* 3D rejimda tekis mashina o'rniga hajmlisi chiziladi (cars3d.ts), raqami qoladi */
-.ug-3d .ug-veh .turn { visibility: hidden; } .ug-3d .ug-veh b { top: -6px; }
+.ug-3d .ug-veh .turn { visibility: hidden; } .ug-3d .ug-veh b { top: -10px; }
 /* Taklif ketgan mashina atrofida to'lqin */
 .ug-ask::before { content: ''; position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px; border-radius: 50%; background: rgba(18, 205, 187, .4); animation: ug-pulse 1.6s ease-out infinite; }
 .dark .ug-pick .stick { background: #eaf1ef; }
@@ -119,3 +120,7 @@ button.bg-brand:not(:disabled):hover { background-color: #0fc0af; }
   .topbar { left: 16px; right: auto; margin: 0; width: 400px; }
   .ovl { right: auto; width: 432px; box-shadow: 8px 0 32px rgba(16, 24, 23, .22); }
 }
+/* Kutayotgan yo'lovchilar tugmasi: rangi oq bilan almashib turadi */
+.ug-wait { color: #101817; background: #12CDBB; box-shadow: inset 0 0 0 2px #12CDBB; animation: ug-wait 1.6s ease-in-out infinite; }
+@keyframes ug-wait { 50% { background: #fff; } }
+@media (prefers-reduced-motion: reduce) { .ug-wait { animation: none; } }

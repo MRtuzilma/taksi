@@ -4,14 +4,53 @@ import { MAHALLAS, coordOf, describe, districtAt } from '../live/mahallas';
 import { roadAt } from '../live/offlineRouter';
 import { onPath } from '../live/walk';
 import { fmtKm, meters } from '../live/geo';
+import { ADV0 } from '../live/dispatch';
 import { PLACES, inUrganch } from '../live/places';
 import { LINE_COLORS, REACH, STOP_MAX, addWay, autoStops, lineColor, linePath, snapStop, wayOf } from '../live/lines';
 import type { LatLng, Line, Place } from '../live/types';
+import { sideView } from './cars';
 import { LineNo } from './LinePicker';
 import { LiveMap, type Mark } from './LiveMap';
 import { MahallaList } from './MahallaList';
 import { ConfirmButton, Icon, Overlay } from './ui';
 
+/** Yengil avtolar shu yo'nalishda yuradimi */
+export function CarSwitch({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+  return <button role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex min-h-12 w-full items-center gap-3 border-t border-hair px-3 py-1.5 text-left first:border-0"><span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">Yengil avtolar shu yo‘nalishda</b><span className="text-[13px] text-ink-2">{on ? 'Qo‘shilgan: Birga va Butun' : 'Qo‘shilmagan: faqat Butun'}</span></span><span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${on ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-[#fff] shadow" /></span></button>;
+}
+/** YO'NALISH NARXI: mashina rasmi va 1 kishi narxi, shu yerning o'zida o'zgartiriladi */
+export function SeatCost({ v, value, base, live = false, onChange }: { v: 'damas' | 'yengil'; value?: number; base: number; /** yozilishi bilan (saqlash tugmasi bor oynada) */ live?: boolean; onChange: (n: number | undefined) => void }) {
+  const show = (n?: number) => (n ? n.toLocaleString('ru-RU').replace(/[\u00a0,]/g, ' ') : '');
+  const [t, setT] = useState(show(value));
+  useEffect(() => setT(show(value)), [value]);
+  const num = (x: string) => Number(x.replace(/\D/g, '')) || undefined;
+  const done = () => { const n = num(t); if (n !== value) onChange(n); setT(show(n)); };
+  return (
+    <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border-[1.5px] border-line bg-white px-2 focus-within:border-brand">
+      <span aria-hidden="true" className="flex-none" style={{ width: 42, height: 25 }} dangerouslySetInnerHTML={{ __html: sideView(v, v === 'damas' ? undefined : 'oq') }} />
+      <input inputMode="numeric" aria-label={v === 'damas' ? 'Damas: 1 kishi narxi' : 'Yengil avto: 1 kishi narxi'} value={t} placeholder={show(base)} onChange={(e) => { const n = num(e.target.value); setT(show(n)); if (live) onChange(n); }} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} className="h-11 w-full min-w-0 flex-1 bg-transparent text-right text-base font-extrabold !outline-none placeholder:text-ink-3" />
+      <span className="hidden flex-none text-[13px] font-semibold text-ink-2 sm:block">so‘m</span>
+    </label>
+  );
+}
+/** DAMAS USTUNLIGI: chiziqni surib belgilanadi, raqam yozilmaydi */
+export function AdvBar({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  const d = 50 + v / 2, done = () => { if (v !== value) onChange(v); };
+  return (
+    <div className="flex flex-col gap-2 border-t border-hair px-3 py-3">
+      <div className="flex items-baseline justify-between text-[15px]"><b>Buyurtma kimga birinchi boradi</b><b className="text-brand-ink">{v ? `Damas +${v}%` : 'Teng'}</b></div>
+      <div className="relative h-12 overflow-hidden rounded-xl bg-navy text-sm font-extrabold">
+        <div className="absolute inset-y-0 left-0 flex items-center overflow-hidden bg-brand pl-3 text-ink" style={{ width: `${d}%` }}>Damas</div>
+        {d < 88 && <span className="absolute inset-y-0 right-3 flex items-center text-white">Yengil</span>}
+        <span className="absolute inset-y-1.5 w-2 -translate-x-1/2 rounded-full bg-[#fff] shadow" style={{ left: `${Math.min(98.5, d)}%` }} />
+        <input type="range" aria-label="Damas ustunligi, foiz" min={0} max={100} step={5} value={v} onChange={(e) => setV(Number(e.target.value))} onPointerUp={done} onKeyUp={done} onBlur={done} className="absolute inset-y-0 right-0 h-full w-1/2 cursor-ew-resize opacity-0" />
+      </div>
+      <p className="text-[13px] text-ink-2">{v >= 100 ? 'Damas bo‘lsa, buyurtma doim Damasga boradi. Yengil avto faqat Damas qolmaganda oladi.' : v ? `Damas ${fmtKm(v * 100)} gacha uzoqroqda tursa ham, buyurtma avval unga boradi. Yengil avto bundan ham yaqin bo‘lsa, o‘sha oladi.` : 'Ustunlik yo‘q: kim yaqin va reytingi baland bo‘lsa, o‘sha oladi.'}</p>
+    </div>
+  );
+}
 /** Bekatga joyidan nom beradi */
 export const stopName = (p: LatLng) => `${describe(p).split(',')[0].replace(/ yaqinida$/, '')} bekati`;
 
@@ -148,7 +187,7 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
             {TOOLS.map((m) => <button key={m.k} role="radio" aria-checked={tool === m.k} onClick={() => { setErr(null); setMode(m.m); }} className={`min-h-11 flex-1 rounded-xl px-1.5 text-sm font-extrabold leading-tight ${tool === m.k ? 'bg-white text-brand-ink shadow-sm' : 'text-ink-2'}`}>{m.t}</button>)}
           </div>}
           <p className={`flex min-h-[56px] items-center rounded-xl px-3 py-2 text-sm font-semibold ${err ? 'bg-red-50 text-red-700' : 'bg-gold-soft text-gold-ink'}`} role="status">{err ?? hint}</p>
-          <div className={`map-tap relative h-[48vh] min-h-[280px] overflow-hidden rounded-2xl ${road.length > 1 ? 'lg:h-[calc(100vh-425px)]' : 'lg:h-[calc(100vh-290px)]'} lg:min-h-[320px]`}>
+          <div className={`map-tap relative h-[48vh] min-h-[280px] overflow-hidden rounded-2xl ${road.length > 1 ? 'lg:h-[calc(100vh-505px)]' : 'lg:h-[calc(100vh-290px)]'} lg:min-h-[320px]`}>
             <LiveMap marks={marks} route={rt?.points ?? null} routeColor={lineColor(l)} fitKey={!fresh ? line.id : rt && road.length ? `n${road[0].lat},${road[0].lng}` : null} onMapClick={tap} centerOn={go ? { ...go, zoom: 16 } : null} />
             <div className="absolute left-3 top-3 z-[500] flex gap-2">
               <button disabled={!past.length} onClick={undo} className="h-11 rounded-xl bg-white px-4 text-sm font-extrabold shadow-md disabled:text-ink-3">Orqaga</button>
@@ -159,6 +198,7 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
           {road.length > 2 && <div className="flex flex-wrap gap-2">{road.slice(1, -1).map((_, i) => (
           <button key={i} aria-label={`${i + 1}-yo‘l nuqtasini olib tashlash`} onClick={() => setBoth(l, road.filter((_, k) => k !== i + 1))} className="flex h-10 items-center gap-1.5 rounded-full bg-brand-soft pl-3.5 pr-2.5 text-sm font-bold text-brand-ink">{i + 1}-yo‘l nuqtasi<Icon name="close" size={14} /></button>
         ))}</div>}
+          {rt && <div className="flex flex-col gap-1.5"><b className="text-[15px]">Shu yo‘nalishda 1 kishi narxi</b><div className="flex gap-2"><SeatCost live v="damas" value={l.damas} base={prices.damas} onChange={(n) => setLine((x) => ({ ...x, damas: n }))} />{l.car !== false && <SeatCost live v="yengil" value={l.yengil} base={prices.yengil} onChange={(n) => setLine((x) => ({ ...x, yengil: n }))} />}</div></div>}
           {rt && <button aria-expanded={more} onClick={() => setMore(!more)} className="flex min-h-[56px] items-center gap-3 rounded-2xl border-[1.5px] border-line px-3 text-left">
             <LineNo no={l.no} color={lineColor(l)} /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[15px]">{l.name.trim() || autoName}</b><span className="block text-[13px] text-ink-2">{fmtKm(rt.meters)}, {l.stops.length + 1} bekat, {mfy.length} mahalla{auto ? '. O‘zi qo‘yildi' : ''}</span></span>
             <span className="flex flex-none items-center gap-1 text-sm font-extrabold text-brand-ink">{more ? 'Yopish' : 'Batafsil'}<Icon name="next" size={16} className={more ? '-rotate-90' : 'rotate-90'} /></span></button>}
@@ -168,12 +208,7 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
           <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Raqami</span><input type="number" min={1} value={l.no || ''} onChange={(e) => { setErr(null); setLine({ ...l, no: Math.max(0, Math.floor(Number(e.target.value) || 0)) }); }} className={input} /></label>
           <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Nomi</span><input value={l.name} onChange={(e) => { setErr(null); setLine({ ...l, name: e.target.value }); }} placeholder={autoName || 'Xonqa – Urganch'} className={input} /></label>
         </div>
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          {(['damas', 'yengil'] as const).map((k) => (
-            <label key={k} className="flex flex-col gap-1"><span className="font-bold text-ink-2">{k === 'damas' ? 'Damas: 1 kishi' : 'Yengil: 1 kishi'}</span>
-              <input type="number" step={500} min={0} placeholder={String(prices[k])} value={l[k] ?? ''} onChange={(e) => { const v = Number(e.target.value); setLine({ ...l, [k]: v > 0 ? v : undefined }); }} className={input} /></label>
-          ))}
-        </div>
+        <div className="rounded-2xl border-[1.5px] border-line"><CarSwitch on={l.car !== false} onChange={(v) => setL({ ...l, car: v })} />{l.car !== false && <AdvBar value={l.adv ?? ADV0} onChange={(v) => setL({ ...l, adv: v })} />}</div>
         <h3 className="mt-1 text-base font-extrabold">Bekatlar</h3>
         <div className="-mt-3">{l.stops.map((s, i) => row(s, i))}{road.length > 1 ? row({ ...l.city, ...road[road.length - 1] }, 'c') : <p className="py-3 text-sm text-ink-2">Yo‘l chizilgach, bekatlar shu yerda turadi.</p>}</div>
         {!!line.extra?.some((s) => !s.main) && <>

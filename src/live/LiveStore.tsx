@@ -23,6 +23,7 @@
 //   ROOT/rat/<kimga>/<buyurtmaId>   baho (1-5 yulduz): yo'lovchi haydovchiga, haydovchi yo'lovchiga
 //   ROOT/wnt/<id>                  vaqtga yozilish: yo'lovchi yozadi, haydovchi qabul qilsa reysga o'tadi
 //   ROOT/use/<yo'lovchiId>          qaysi tarif necha marta chaqirilgani, oylar bo'yicha
+//   ROOT/lst/<haydovchiId>/<buyurtmaId>  mashinada qolib ketgan buyum: yo'lovchi yozadi, haydovchi «Xo'p» bosadi
 //   ROOT/cfg                        admin sozlamalari
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_CONFIG, TOPIC_ROOT } from './config';
@@ -34,7 +35,7 @@ import { getKeys, type Keys } from './contact';
 import { lineDistance } from './lines';
 import { planAlive } from './plans';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
-import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, LatLng, Line, Msg, Offer, Order, OrderView, Place, Plan, Profile, RoadFix, Star, Tier, Usage, Want } from './types';
+import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, LatLng, Line, Lost, Msg, Offer, Order, OrderView, Place, Plan, Profile, RoadFix, Star, Tier, Usage, Want } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
@@ -57,10 +58,11 @@ interface Raw {
   rats: Record<string, Record<string, Star>>;
   uses: Record<string, Usage>;
   wants: Record<string, Want>;
+  losts: Record<string, Record<string, Lost>>;
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, losts: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -305,6 +307,8 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
       publish(`asg/${id}`, null);
       publish(`ord/${id}`, null);
     },
+    lostsOf: (driverId: string) => Object.values(raw.losts[driverId] ?? {}).sort((a, b) => b.ts - a.ts),
+    publishLost: (l: Lost) => publish(`lst/${l.driverId}/${l.id}`, l),
     clearDriver: (id: string) => publish(`drv/${id}`, null),
   };
 }
@@ -352,6 +356,7 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     case 'fot': return !val || ((val as FootPath).v ?? 0) < (r.fot[id]?.v ?? 0) ? r : { ...r, fot: put(r.fot) };
     case 'rod': return !val || ((val as RoadFix).v ?? 0) < (r.rod[id]?.v ?? 0) ? r : { ...r, rod: put(r.rod) };
     case 'rat': return { ...r, rats: put2(r.rats) };
+    case 'lst': return { ...r, losts: put2(r.losts) };
     case 'wnt': return { ...r, wants: put(r.wants) };
     case 'use': return { ...r, uses: put(r.uses) };
     case 'cfg': return !val || ((val as Config).v ?? 0) < (r.cfg.v ?? 0) ? r : { ...r, cfg: { ...DEFAULT_CONFIG, ...(val as Config) } };
