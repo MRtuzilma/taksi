@@ -78,6 +78,9 @@ interface Props {
   net?: NetLine[];
   onNet?: (id: string) => void;
   routeColor?: string;
+  ends?: LineEnds | null;
+  /** Belgi o'rnida qo'l ko'targan odam */
+  pinHail?: boolean;
   /** Marshrutdan keyingi yo'l (yo'lovchidan manzilgacha): uzuk-uzuk, oldinga siljib turadi */
   next?: LatLng[] | null;
   /** `near` — barmoq xatosi: shu masshtabda 24 nuqta necha metr */
@@ -115,8 +118,18 @@ interface Props {
   car?: LatLng | null;
 }
 
-export interface NetLine { id: string; pts: LatLng[]; color?: string; no?: number; dim?: boolean }
+/** Yo'nalishning ikki uchi: ekran chetida, yo'l chiqib ketgan joyda tugma bo'lib turadi */
+export interface LineEnds { pts: LatLng[]; from: LatLng; list: { key: string; to: 1 | -1; text: string; on: boolean; pick: () => void }[] }
+export interface NetLine { /** ketish tomonini ko'rsatuvchi strelkalar (pts shu tomonga qarab tartiblangan) */ arrow?: boolean; id: string; pts: LatLng[]; color?: string; no?: number; dim?: boolean }
 
+/** Yo'l ustidagi strelka: chiziq yo'nalishiga qaraydi */
+function arrowImg(): ImageData {
+  const c = document.createElement('canvas'); c.width = c.height = 48;
+  const g = c.getContext('2d')!;
+  g.scale(2, 2); g.beginPath(); g.arc(12, 12, 10, 0, 7); g.fillStyle = '#07877A'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke();
+  g.beginPath(); g.moveTo(10, 8); g.lineTo(14.5, 12); g.lineTo(10, 16); g.lineWidth = 2.6; g.lineCap = g.lineJoin = 'round'; g.stroke();
+  return g.getImageData(0, 0, 48, 48);
+}
 /** Yo'nalish raqami yozilgan rangli belgi */
 function badge(no: number, color: string): ImageData {
   const c = document.createElement('canvas'), t = String(no), w = 34 + (t.length - 1) * 14;
@@ -130,7 +143,7 @@ function badge(no: number, color: string): ImageData {
 /** 16-masshtabda to'liq, uzoqlashgan sari kichrayadi */
 export const carScale = (z: number) => Math.max(0.36, Math.min(0.86, 0.79 * 2 ** ((z - 15.6) * 0.42)));
 
-export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#4CCFC2', next = null, onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null }: Props) {
+export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#4CCFC2', next = null, ends = null, pinHail = false, onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null }: Props) {
   const { mfyCoords, cfg } = useLive();
   const { dark, tilt } = useLook();
   const darkRef = useRef(dark);
@@ -281,6 +294,8 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           m.addLayer({ id: 'net-case', type: 'line', source: 'net', layout: cap, paint: { 'line-color': '#fff', 'line-width': ['case', ['get', 'dim'], 6, 9], 'line-offset': side(5), 'line-opacity': ['case', ['get', 'dim'], 0.6, 1] } });
           m.addLayer({ id: 'net', type: 'line', source: 'net', layout: cap, paint: { 'line-color': ['get', 'color'], 'line-width': ['case', ['get', 'dim'], 3.5, 5.5], 'line-offset': side(5), 'line-opacity': ['case', ['get', 'dim'], 0.6, 1] } });
           m.addLayer({ id: 'net-no', type: 'symbol', source: 'net', filter: ['has', 'img'], layout: { 'symbol-placement': 'line', 'symbol-spacing': 260, 'icon-image': ['get', 'img'], 'icon-size': 0.75, 'icon-rotation-alignment': 'viewport', 'icon-padding': 6 } });
+          m.addImage('strelka', arrowImg(), { pixelRatio: 2 });
+          m.addLayer({ id: 'net-dir', type: 'symbol', source: 'net', filter: ['has', 'arrow'], layout: { 'symbol-placement': 'line', 'symbol-spacing': 95, 'icon-image': 'strelka', 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
           m.on('click', 'net-case', (e) => { const id = e.features?.[0]?.properties?.id; if (id) netRef.current?.(String(id)); });
           m.on('mousemove', 'net-case', () => { if (netRef.current) m.getCanvas().style.cursor = 'pointer'; });
           m.on('mouseleave', 'net-case', () => { m.getCanvas().style.cursor = ''; });
@@ -437,7 +452,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     (m.getSource('net') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: list.map((l, i) => {
       const color = l.color ?? '#00A896', img = l.no != null ? `no${l.no}${color}` : undefined;
       if (img && !m.hasImage(img)) m.addImage(img, badge(l.no!, color), { pixelRatio: 2 });
-      return { l, f: { type: 'Feature' as const, properties: { id: l.id, color, dim: !!l.dim, off: lane[i], ...(img ? { img } : {}) }, geometry: { type: 'LineString' as const, coordinates: l.pts.map((p) => [p.lng, p.lat]) } } };
+      return { l, f: { type: 'Feature' as const, properties: { id: l.id, color, dim: !!l.dim, off: lane[i], ...(l.arrow ? { arrow: 1 } : {}), ...(img ? { img } : {}) }, geometry: { type: 'LineString' as const, coordinates: l.pts.map((p) => [p.lng, p.lat]) } } };
     }).sort((a, b) => Number(!!b.l.dim) - Number(!!a.l.dim)).map((x) => x.f) });
   }, [net, loaded]);
 
@@ -572,17 +587,54 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
 
   // Belgi turgan joy kattalashtirganda siljib ketmasin
   const zoom = (d: number) => { hold(); map.current?.easeTo({ zoom: Math.round((map.current.getZoom() + d) * 2) / 2, duration: 250 }); };
+  // Yo'nalish uchlari: xarita qimirlaganda tugmalar ham yo'l chiqib ketadigan chetga suriladi
+  const endEls = useRef<Record<string, HTMLButtonElement | null>>({});
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !loaded || !ends) return;
+    const n0 = onPath(ends.pts, ends.from);
+    let raf = 0;
+    const place = () => {
+      raf = 0;
+      const W = m.getContainer().clientWidth, H = m.getContainer().clientHeight, p = padRef.current;
+      const x0 = 10 + p.left, x1 = W - 10, y0 = p.top + 34, y1 = Math.max(y0 + 80, H - p.bottom - 34);
+      const inn = (q: { x: number; y: number }) => q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1;
+      const mid = (a: { x: number; y: number }, b: { x: number; y: number }) => { for (let k = 0; k < 14; k++) { const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; if (inn(c)) a = c; else b = c; } return a; };
+      const got: { x: number; y: number; w: number }[] = [];
+      for (const e of ends.list) {
+        const el = endEls.current[e.key];
+        if (!el) continue;
+        let at = m.project([n0.at.lng, n0.at.lat]) as { x: number; y: number };
+        const last = e.to > 0 ? ends.pts[ends.pts.length - 1] : ends.pts[0];
+        if (inn(at)) for (let i = e.to > 0 ? n0.i + 1 : n0.i; i >= 0 && i < ends.pts.length; i += e.to) { const q = m.project([ends.pts[i].lng, ends.pts[i].lat]); if (!inn(q)) { at = mid(at, q); break; } at = q; }
+        else { const c = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, q = m.project([last.lng, last.lat]); at = inn(q) ? q : mid(c, q); }
+        const w = el.offsetWidth, h = el.offsetHeight;
+        let x = Math.max(x0 + w / 2, Math.min(x1 - w / 2, at.x)), y = Math.max(y0, Math.min(y1, at.y));
+        if (x + w / 2 > W - 64) x = Math.max(x0 + w / 2, W - 64 - w / 2); // o'ngda xarita tugmalari turadi
+        for (const g of got) if (Math.abs(g.x - x) < (g.w + w) / 2 + 6 && Math.abs(g.y - y) < h + 6) y = g.y + (g.y + h + 8 <= y1 ? h + 8 : -h - 8);
+        got.push({ x, y, w });
+        el.style.transform = `translate(${Math.round(x - w / 2)}px, ${Math.round(y - h / 2)}px)`; el.style.visibility = 'visible';
+      }
+    };
+    const go = () => { raf ||= requestAnimationFrame(place); };
+    place(); m.on('move', go);
+    return () => { m.off('move', go); cancelAnimationFrame(raf); };
+  }, [loaded, ends, pad.top, pad.bottom, pad.left, tall]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const [num, unit] = (pinText ?? '').split(' ');
   const ctl = 'flex h-11 w-11 items-center justify-center bg-white';
 
   return (
     <>
       <div ref={box} className="absolute inset-0 z-0" />
+      {ends?.list.map((e) => (
+        <button key={e.key} ref={(el) => { endEls.current[e.key] = el; }} aria-pressed={e.on} onClick={e.pick} style={{ visibility: 'hidden' }} className={`absolute left-0 top-0 z-[455] flex min-h-[54px] items-center gap-1.5 whitespace-nowrap rounded-[20px] border-[3px] border-white px-4 text-[19px] font-extrabold shadow-[0_4px_16px_rgba(16,24,23,.28)] ${e.on ? 'bg-[#07776B] text-white' : 'bg-white text-ink'}`}>{e.on && <Icon name="check" size={18} />}{e.text}</button>
+      ))}
       {pinned && (
-        <div className={`ug-pick ${lift ? 'up' : ''}`} style={{ left: `calc(50% + ${pad.left / 2}px)`, top: `calc(50% + ${(pad.top - pad.bottom) / 2}px)` }} aria-hidden="true">
+        <div className={`ug-pick ${lift ? 'up' : ''} ${pinHail ? 'odam' : ''}`} style={{ left: `calc(50% + ${pad.left / 2}px)`, top: `calc(50% + ${(pad.top - pad.bottom) / 2}px)` }} aria-hidden="true">
           <span className="ground" />
           {pinLabel && !lift && <span className="say">{pinLabel}</span>}
-          <span className="stick"><span className="head">{pinText && !lift ? <><b>{num}</b><i>{unit?.replace('daqiqa', 'daq')}</i></> : <u />}</span></span>
+          {pinHail ? <span className="stick"><span className="absolute bottom-0 left-0 -translate-x-1/2" dangerouslySetInnerHTML={{ __html: HAIL }} /></span> : <span className="stick"><span className="head">{pinText && !lift ? <><b>{num}</b><i>{unit?.replace('daqiqa', 'daq')}</i></> : <u />}</span></span>}
         </div>
       )}
       <div className="absolute right-3 z-[450] flex flex-col gap-2" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>

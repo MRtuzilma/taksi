@@ -68,6 +68,12 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 @keyframes ug-pulse { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ug-pick .stick { animation: none !important; } .ug-pass .ring2, .ug-me .halo { animation: none; } .ug-veh .turn { transition: none; } }
 
+/* Yangi ko'rinish: qidirilayotganda doira atrofi to'lqinlanadi */
+.ug-ring { opacity: .25; animation: ug-ring 1.7s ease-out infinite; }
+@keyframes ug-ring { from { transform: scale(.82); opacity: .5; } to { transform: scale(1.24); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ug-ring { animation: none; } }
+.ug-pick.odam .stick { animation: none; }
+
 /* Yo'nalish chizish: xaritani bosib nuqta qo'yiladi */
 .map-tap .maplibregl-canvas-container.maplibregl-interactive { cursor: crosshair; }
 

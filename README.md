@@ -1,6 +1,9 @@
-# SHAHARGA — sinov versiyasi (v0.23)
+# SHAHARGA — sinov versiyasi (v0.24)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.24 da nima yangi
+- **Yo'lovchi oynasining yangi ko'rinishi** (`src/screens/YangiOyna.tsx`): katta xarita, yo'l uchlarida «Shahar» va mahalla tugmalari (`LiveMap`, `ends`), strelkali yo'l, bitta katta doira. Menyu → «Bosh oyna ko'rinishi» → «Oldingi» bosilsa, avvalgi oyna qaytadi (`look.fresh`, `ug-view`). Keng ekranda avvalgi oyna turadi.
 
 ## v0.23 da nima yangi
 - **Joy tanlash (v0.23.4):** barmoq xaritada turganda panel o'zgarsa ham surish uzilmaydi (`LiveMap.tsx`, `finger`, `late`); boshqa joy tanlansa, eski bekat ko'rsatilmaydi (`endsRaw.of`).
