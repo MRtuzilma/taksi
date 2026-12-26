@@ -152,13 +152,22 @@ export async function routeAlong(l: Line, dir: Direction, from: LatLng, to: LatL
   return a.m > 600 && direct.meters < out.meters * 0.8 ? direct : out;
 }
 
-/** Yo'lning shaharga yaqin yarmidami. Yarmi atrofida (5%) oldingi holat saqlanadi. */
-export function cityHalf(path: LatLng[], p: LatLng, was?: boolean): boolean {
-  const f = onPath(path, p).done / (pathLength(path) || 1);
-  return f > 0.55 ? true : f < 0.45 ? false : was ?? f > 0.5;
+/** Shaharga ketayotgan mashina shaharga shuncha metr qolganda qaytishga odam qidira boshlaydi (qisqa yo'lda — oxirgi 15 %) */
+export const END_ZONE = 1500;
+/** HAYDOVCHI TOMONI: faqat yo'l oxirida almashadi. Yo'lda ketayotganda o'zgarmaydi (undefined), shuning uchun yo'ldagi hamma odamni oladi. */
+export function dirAtEnd(path: LatLng[], p: LatLng): Direction | undefined {
+  const len = pathLength(path), done = onPath(path, p).done, z = Math.min(END_ZONE, len * 0.15);
+  return done > len - z ? 'toMahalla' : done < z ? 'toCity' : undefined;
 }
-/** Joylashuvga mos tomon: shahar yarmida — mahallaga, mahalla yarmida — shaharga. */
-export const dirAt = (inCityHalf: boolean): Direction => (inCityHalf ? 'toMahalla' : 'toCity');
+/** YO'LOVCHI TOMONI (o'zi tanlamagan bo'lsa): shahar bekati atrofida turgan — mahallaga, qolgan hamma — shaharga */
+export const CITY_DIR = 2500;
+export const dirFor = (l: Pick<Line, 'city'> | null, p: LatLng | null): Direction => (l && p && meters(p, l.city) < CITY_DIR ? 'toMahalla' : 'toCity');
+/** Mashina yo'lovchidan o'tib ketganmi: yo'nalishda shu tomonga ketyapti-yu, minish joyidan 250 metrdan ko'p o'tgan */
+export function passedBy(path: LatLng[], d: LatLng & { dir?: Direction; lineId?: string; lead?: number; park?: string }, lineId: string, at: LatLng): boolean {
+  if (d.lineId !== lineId || !d.dir || d.lead || d.park) return false;
+  const c = onPath(path, d);
+  return c.m < 400 && (c.done - onPath(path, at).done) * (d.dir === 'toCity' ? 1 : -1) > 250;
+}
 
 /** Yo'nalishning qisqa nomlari: bekatlar va biriktirilgan mahallalar. */
 export function lineNames(l: Line): string[] {

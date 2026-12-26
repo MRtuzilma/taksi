@@ -114,7 +114,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
             <div className="flex items-center gap-3"><span aria-hidden="true" className="block h-[42px] w-[72px] flex-none" dangerouslySetInnerHTML={{ __html: sideView(car.vehicle, car.color) }} /><span className="min-w-0 leading-tight"><b className="block text-lg">{car.plate}</b><span className="text-sm text-ink-2">{car.name}. {[colorName(car.vehicle, car.color), car.vehicle === 'damas' ? 'Damas' : 'yengil avto'].filter(Boolean).join(' ')}</span></span></div>
             <p className="mt-2 text-sm font-semibold">{nameOf(lineOfCar(car))}{heads(car) ? `, ${heads(car)} ketyapti` : ''}.</p>
             <p className="mt-0.5 text-[15px] font-extrabold">{seatsText(car)}</p>
-            {car.lead != null && <p className="text-[13px] text-ink-2">Yo‘lning yarmidan o‘tgan, qaytishga {car.free} joyga odam qidiryapti.</p>}
+            {car.lead != null && <p className="text-[13px] text-ink-2">Yetib boryapti, qaytishga {car.free} joyga odam qidiryapti.</p>}
             {riders(car).map((o) => <button key={o.id} onClick={() => show1(o.id, where(o))} className="mt-1 block min-h-9 text-left text-sm font-bold text-brand-ink">{o.forName ?? o.pname}, {o.seats} kishi: {STATE[o.state].toLowerCase()}</button>)}
           </div>
         )}

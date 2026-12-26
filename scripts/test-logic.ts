@@ -15,7 +15,7 @@ import { applyMessage } from '../src/live/LiveStore';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../src/live/config';
 import { MAHALLAS, describe, districtAt, guessMahalla, norm } from '../src/live/mahallas';
 import { ownFoot, setFoot } from '../src/live/foot';
-import { autoStops, addWay, boardStops, cityHalf, dirAt, nearestStop, lanes, lineColor, linesHere, linesNear, snapStop, unspur } from '../src/live/lines';
+import { autoStops, addWay, boardStops, dirAtEnd, dirFor, passedBy, nearestStop, lanes, lineColor, linesHere, linesNear, snapStop, unspur } from '../src/live/lines';
 import { planSeats } from '../src/live/plans';
 import { pickOption, turnTo, stepOf, learn, type Option, type Step } from '../src/live/ride';
 import { meters, pointAt, zoomForSpeed } from '../src/live/geo';
@@ -92,8 +92,12 @@ const dOrd: Order = { ...order, seats: 2 };
 check('Damas yo‘q bo‘lsa, Damas buyurtmasi yengil avtoga boradi', nextOfferTarget(dOrd, [y('e', 41.5, 3)], [], now)?.id === 'e' && nextOfferTarget(dOrd, [y('e', 41.5, 3), drv('dm', 41.6)], [], now)?.id === 'dm');
 check('Yengil buyurtmasi Damasga bormaydi', !canServe(drv('dm', 41.5), sh));
 const path = [{ lat: 41.4, lng: 60.8 }, { lat: 41.5, lng: 60.8 }, { lat: 41.6, lng: 60.8 }];
-check('Yarim yo‘ldan keyin tomon almashadi', dirAt(cityHalf(path, { lat: 41.45, lng: 60.801 })) === 'toCity' && dirAt(cityHalf(path, { lat: 41.55, lng: 60.801 })) === 'toMahalla');
-check('Yarmi atrofida tomon sakramaydi', cityHalf(path, { lat: 41.503, lng: 60.8 }, false) === false && cityHalf(path, { lat: 41.497, lng: 60.8 }, true) === true);
+check('Haydovchi tomoni yo‘lda o‘zgarmaydi, faqat oxirida', dirAtEnd(path, { lat: 41.45, lng: 60.801 }) === undefined && dirAtEnd(path, { lat: 41.57, lng: 60.801 }) === undefined && dirAtEnd(path, { lat: 41.595, lng: 60.8 }) === 'toMahalla' && dirAtEnd(path, { lat: 41.402, lng: 60.8 }) === 'toCity');
+{
+  const L = { city: { lat: 41.6, lng: 60.8, label: 'Shahar' } }, me = { lat: 41.56, lng: 60.8 }, car = (lat: number, x = {}) => ({ ...drv('q', lat), lng: 60.8, lineId: 'L', dir: 'toCity' as const, ...x });
+  check('Yo‘lning shaharga yaqin yarmida ham «shaharga» bo‘ladi, shahar bekatida «mahallaga»', dirFor(L, me) === 'toCity' && dirFor(L, { lat: 41.45, lng: 60.8 }) === 'toCity' && dirFor(L, { lat: 41.595, lng: 60.8 }) === 'toMahalla');
+  check('O‘tib ketgan mashina chaqirilmaydi, kelayotgani chaqiriladi', passedBy(path, car(41.57), 'L', me) && !passedBy(path, car(41.5), 'L', me) && !passedBy(path, car(41.57, { dir: 'toMahalla' }), 'L', me) && !passedBy(path, car(41.561), 'L', me));
+}
 check('Bosib o‘tilgan yo‘l kesiladi', (() => { const t = trimPath(path, { lat: 41.55, lng: 60.8 }); return t.length === 2 && t[0].lat === 41.55 && t[1].lat === 41.6; })());
 check('Safardagi mashinaning vaqti: avval safarini tugatadi', etaSeconds(drv('q', 41.5, { lead: 600 }), { lat: 41.55, lng: 60.7 }, { lat: 41.55, lng: 60.7 }) === 600);
 const pl: Plan = { id: 'r1', driverId: 'A', driverName: 'A', plate: '', vehicle: 'damas', capacity: 6, lineId: 'l1', dir: 'toCity', at: now, block: [1], ts: now };

@@ -20,7 +20,7 @@ import { DriverPlans } from '../components/Plans';
 import { Trips } from '../components/Trips';
 import { VERSION } from '../live/version';
 import { DriverStops } from '../components/Stops';
-import { boardStops, cityHalf, dirAt, linePath, lineColor, lineTitle, routeAlong, wayOf } from '../live/lines';
+import { boardStops, dirAtEnd, linePath, lineColor, lineTitle, routeAlong, wayOf } from '../live/lines';
 import { planSeats, whenText } from '../live/plans';
 import { onRoadText } from '../live/ride';
 import { guideStep, makeGuide, turnM, turnText, type Guide } from '../live/guide';
@@ -92,7 +92,7 @@ export default function Haydovchi() {
   const taken = seatsTaken(me?.id ?? '', here, street);
   const free = Math.max(0, capacity - Math.max(taken.length, seatsInUse(me?.id ?? '', here) + street.length));
   const pts = line && path?.id === line.id ? path.pts : null;
-  // YARIM YO'L: shaharga ketayotib yo'lning yarmidan o'tsa, tomon almashadi va qaytishga odam qidiradi.
+  // YO'L OXIRI: shaharga yetay deb qolganda (1,5 km), tomon almashadi va qaytishga odam qidiradi.
   // Mashinadagi (eski tomondagi) yo'lovchilar avval manziliga yetkaziladi.
   const now2 = line ? jobs.filter((o) => !o.lineId || o.dir !== dir) : [];
   const phase = now2.length ? now2 : jobs;
@@ -119,10 +119,9 @@ export default function Haydovchi() {
     if (line) linePath(line).then((r) => !off && setPath({ id: line.id, pts: r.points }));
     return () => { off = true; };
   }, [line]);
-  // Tomon yo'lning yarmida o'zi almashadi. Qo'lda almashtirilsa, keyingi yarimgacha shunday qoladi.
-  const side = useRef<boolean | undefined>(undefined);
-  const half = pts && pos ? (side.current = cityHalf(pts, pos, side.current)) : undefined;
-  useEffect(() => { if (autoDir && half !== undefined) setDir(dirAt(half)); }, [half, line?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Tomon faqat yo'l oxirida o'zi almashadi: yo'l bo'yi shaharga (yoki mahallaga) ketayotganlarni olib ketaveradi
+  const end = pts && pos ? dirAtEnd(pts, pos) : undefined;
+  useEffect(() => { if (autoDir && end) setDir(end); }, [end, line?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Safar oxiriga yetganda yo'ldan o'tirganlar tushgan hisoblanadi
   const atEnd = !!pts && toEnd < 400;
   useEffect(() => { if (atEnd && streetBy[back].length && !now2.length) setStreetBy((x) => ({ ...x, [back]: [] })); }, [atEnd, now2.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -494,7 +493,7 @@ export default function Haydovchi() {
               ))}
             </div>
           )}
-          {lead != null && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yo‘lning yarmidan o‘tdingiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti, {free} joy.</div>}
+          {lead != null && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yetib boryapsiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti, {free} joy.</div>}
           {!only && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">Siz boshqa oynada ham ishdasiz. Yo‘lovchilar o‘sha oynadagi joyingizni ko‘radi.<button onClick={() => { setSimPos(null); setBoot(Math.max(Date.now(), live.bootOf(me.id) + 1)); }} className="ml-2 h-9 rounded-lg bg-brand px-3 font-extrabold text-ink">Shu yerda ishlash</button></div>}
           {status !== 'ulandi' && <div className="rounded-xl bg-red-700 px-3 py-2 text-center text-sm font-bold text-white" role="status">{status === 'ulanmoqda' ? 'Serverga ulanmoqda…' : 'Internet yo‘q. Buyurtmalar kelmaydi.'}</div>}
           {gps.error && !sim && <button onClick={() => setPlacing('car')} className="rounded-xl bg-gold-soft px-3 py-2 text-left text-sm font-semibold text-gold-ink">{gps.error} <u>Joyimni xaritada ko‘rsatish</u></button>}
@@ -675,7 +674,7 @@ export default function Haydovchi() {
               <MenuRow icon="clock" t="Rejali reyslarim" s={myPlans.length ? `${myPlans.length} ta reja` : 'Ketish vaqtini oldindan e’lon qilish'} onClick={() => { setMenu(false); setPlansOpen(true); }} />
               <MenuRow icon="map" t="Yo‘nalishim" s={line ? lineTitle(line) : 'Tanlanmagan'} off={jobs.length > 0 || !myLines.length} onClick={() => { setMenu(false); setLineSheet(true); }} />
               {line && <MenuRow icon="pin" t="Yo‘nalish bekatlari" s={`${boardStops(line).length + 1} ta bekat. Yangisini belgilash`} onClick={() => { setMenu(false); setStopsOpen(true); }} />}
-              <MenuRow icon="swap" t="Tomon o‘zi almashsin" s={autoDir ? 'Yoqilgan: yo‘lning yarmida almashadi' : 'O‘chirilgan: o‘zingiz tanlaysiz'} onClick={() => { setAutoDir(!autoDir); kv.set('ug-driver-autodir', autoDir ? '0' : '1'); }} />
+              <MenuRow icon="swap" t="Tomon o‘zi almashsin" s={autoDir ? 'Yoqilgan: yo‘l oxirida almashadi' : 'O‘chirilgan: o‘zingiz tanlaysiz'} onClick={() => { setAutoDir(!autoDir); kv.set('ug-driver-autodir', autoDir ? '0' : '1'); }} />
               <MenuRow icon="user" t="Ism, telefon va mashina" s="Ma’lumotlarni o‘zgartirish" off={jobs.length > 0} onClick={() => { goOffline(); nav('/kirish/driver'); }} />
               <MenuRow icon="locate" t="Joyimni qo‘lda ko‘rsatish" s="GPS ishlamasa yoki uydan sinash uchun" onClick={() => { setMenu(false); setPlacing('car'); }} />
               <MenuRow icon="wheel" t="Sinov harakati" s={sim ? 'Yoqilgan: mashina marshrut bo‘ylab o‘zi yuradi' : 'O‘chirilgan: haqiqiy GPS ishlaydi'} onClick={() => { setSim(!sim); if (sim) setSimPos(null); }} />
