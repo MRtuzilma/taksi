@@ -27,6 +27,8 @@
 //   ROOT/wx/urganch                hozirgi ob-havo (birinchi bo'lib so'ragan qurilma hammaga tarqatadi)
 //   ROOT/act/<haydovchiId>          intizomi: voz kechgan va ketma-ket bajargan safarlari
 //   ROOT/pul/<kimniki>/<yozuvId>   hisob yozuvi (pul.ts): o'chirilmaydi, balans ularning yig'indisi
+//   ROOT/phn/<belgi>               shu telefon raqami oldin ro'yxatdan o'tgan (raqamning o'zi ham, egasi ham yozilmaydi)
+//   ROOT/ref/<belgi>               do'st taklifi: kim chaqirgani
 //   ROOT/reg/<haydovchiId>          haydovchilar ro'yxati (telefonning faqat oxirgi 4 raqami bilan)
 //   ROOT/cfg                        admin sozlamalari
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -39,8 +41,9 @@ import { getKeys, type Keys } from './contact';
 import { autoSur, readWeather } from './market';
 import { lineDistance } from './lines';
 import { planAlive } from './plans';
+import { giftRow, phoneTag, pulOf, refRows } from './pul';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
-import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, LatLng, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
+import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, Invite, LatLng, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
@@ -68,10 +71,12 @@ interface Raw {
   wx: Record<string, Weather>;
   pul: Record<string, Record<string, Money>>;
   reg: Record<string, Reg>;
+  phn: Record<string, { ts: number }>;
+  ref: Record<string, Invite>;
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, phn: {}, ref: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -91,6 +96,7 @@ export function readJson<T>(kv: Kv, k: string, d: T): T {
 
 const NET_KEY = 'ug-net'; // yo'nalishlar va narxlar nusxasi: internet kelguncha ham, server yo'qotib qo'ysa ham ishlaydi
 const PROFILE_KEY = 'urganchga-profile';
+const REF_KEY = 'ug-ref';
 const LAST_KEY = 'urganchga-last-'; // chiqib, qayta kirganda ism va mashina ma'lumoti saqlanib qoladi
 
 /** "2026-12": n oy oldingi */
@@ -103,6 +109,8 @@ export interface PhoneProps { connect?: Connect; kv?: Kv; fixedGps?: LatLng | nu
 
 function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, demo = false }: PhoneProps) {
   const [raw, setRaw] = useState<Raw>(() => { const c = readJson<Partial<Pick<Raw, 'lin' | 'fot' | 'rod' | 'mfy' | 'cfg'>>>(kv, NET_KEY, {}); return { ...empty, lin: c.lin ?? {}, fot: c.fot ?? {}, rod: c.rod ?? {}, mfy: c.mfy ?? {}, cfg: { ...DEFAULT_CONFIG, ...c.cfg } }; });
+  // DO'ST TAKLIFI: havola (?do=<raqam>) orqali birinchi marta kirgan qurilmada eslab qolinadi
+  useState(() => { try { const by = new URLSearchParams(location.search).get('do'); if (!demo && by && /^[a-z0-9]{8,24}$/.test(by) && !kv.get(PROFILE_KEY) && !kv.get(LAST_KEY + 'driver') && !kv.get(LAST_KEY + 'passenger')) kv.set(REF_KEY, by); } catch { /* */ } });
   const [status, setStatus] = useState<Status>('ulanmoqda');
   const [profile, setProfileState] = useState<Profile | null>(() => readJson<Profile | null>(kv, PROFILE_KEY, null));
   const [now, setNow] = useState(Date.now());
@@ -192,6 +200,35 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     for (const [u, w] of Object.entries(old)) for (const [id, m] of Object.entries(w)) if (!rawRef.current.pul[u]?.[id]) publish(`pul/${u}/${id}`, m);
   }, [ready, pulKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!ready || !pulKey || !pulMine) return; const t = setTimeout(() => kv.set(pulKey, JSON.stringify(pulMine)), 400); return () => clearTimeout(t); }, [ready, pulKey, pulMine]); // eslint-disable-line react-hooks/exhaustive-deps
+  // RAQAM YANGIMI: taklif va boshlang'ich summa faqat birinchi marta ro'yxatdan o'tgan telefon raqamiga beriladi
+  const [tag, setTag] = useState<string | null>(null), [invited, setInvited] = useState<'new' | 'old' | null>(null);
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    if (!ready || !profile) return;
+    let off = false;
+    phoneTag(profile.phone).then((t) => {
+      if (off) return;
+      setTag(t);
+      if (!t) return;
+      const key = 'ug-join-' + profile.id, had = !!rawRef.current.phn[t], known = kv.get(key), isNew = known ? known === 'new' : !had;
+      if (!had) publish(`phn/${t}`, { ts: Date.now() });
+      setFresh(isNew);
+      if (known) return;
+      kv.set(key, isNew ? 'new' : 'old');
+      const by = kv.get(REF_KEY);
+      if (!by) return;
+      kv.set(REF_KEY, null);
+      if (isNew && by !== profile.id) publish(`ref/${t}`, { by, ts: Date.now() } satisfies Invite);
+      setInvited(isNew && by !== profile.id ? 'new' : 'old');
+    });
+    return () => { off = true; };
+  }, [ready, profile?.id, profile?.phone]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Yangi haydovchiga admin belgilagan summa o'zi tushadi
+  useEffect(() => {
+    if (!ready || profile?.role !== 'driver') return;
+    const row = giftRow(rawRef.current.pul[profile.id], pulOf(rawRef.current.cfg.pul), profile.id, fresh, Date.now());
+    if (row) publish(`pul/${profile.id}/${row[0]}`, row[1]);
+  }, [ready, fresh, profile?.id, raw.cfg.pul]); // eslint-disable-line react-hooks/exhaustive-deps
   // Haydovchi ro'yxatda turadi: ishda bo'lmasa ham admin topib, hisobini to'ldiradi
   useEffect(() => {
     if (!ready || profile?.role !== 'driver') return;
@@ -355,6 +392,16 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     walletOf: (id?: string): Record<string, Money> | undefined => raw.pul[id ?? ''],
     wallets: raw.pul,
     pay: (who: string, row: [id: string, m: Money] | null) => { if (row) publish(`pul/${who}/${row[0]}`, row[1]); },
+    /** Taklif bilan kirdi: new — hisoblanadi, old — raqami oldin ro'yxatdan o'tgan */
+    invited, clearInvited: () => setInvited(null),
+    /** Havola orqali kirgan, hali ro'yxatdan o'tmagan (yoki telefonini yozmagan) */
+    refWaits: () => !!kv.get(REF_KEY),
+    /** Mening taklifim hali hisoblanmagan bo'lsa, buyurtmaga qo'shiladi */
+    refTag: tag && raw.ref[tag] && !raw.pul[raw.ref[tag].by]?.[`r${tag}`] ? tag : undefined,
+    /** Do'stning birinchi safari tugadi: ikkalasiga ham cashback */
+    awardRef: (t: string | undefined, friend: string) => { if (!t) return; const inv = rawRef.current.ref[t]; for (const [who, r] of refRows(rawRef.current.pul[inv?.by ?? ''], pulOf(rawRef.current.cfg.pul), inv, t, friend, Date.now())) publish(`pul/${who}/${r[0]}`, r[1]); },
+    /** Men chaqirgan, lekin hali birinchi safarini qilmagan do'stlar */
+    friendsWait: (me: string) => Object.entries(raw.ref).filter(([t, x]) => x.by === me && !raw.pul[me]?.[`r${t}`]).length,
     regs: raw.reg,
     dropReg: (id: string) => publish(`reg/${id}`, null),
     clearDriver: (id: string) => publish(`drv/${id}`, null),
@@ -408,6 +455,8 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     case 'wx': return !val || ((val as Weather).ts ?? 0) <= (r.wx[id]?.ts ?? 0) ? r : { ...r, wx: put(r.wx) };
     // Hisob yozuvi o'chirilmaydi va o'zgarmaydi: birinchi kelgani qoladi
     case 'pul': return !val || !Number.isFinite((val as Money).n) || r.pul[id]?.[sub] ? r : { ...r, pul: put2(r.pul) };
+    case 'phn': return !val || r.phn[id] ? r : { ...r, phn: put(r.phn) };
+    case 'ref': return !val || r.ref[id] ? r : { ...r, ref: put(r.ref) }; // birinchi taklif qoladi
     case 'reg': return { ...r, reg: put(r.reg) };
     case 'lst': return { ...r, losts: put2(r.losts) };
     case 'wnt': return { ...r, wants: put(r.wants) };

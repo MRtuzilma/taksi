@@ -1,10 +1,12 @@
 // HISOB OYNALARI: admin (haydovchilar ro'yxati va sozlama), haydovchi balansi, yo'lovchi cashbacki.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { SITE_URL } from '../live/config';
+import { say as speak } from '../live/voice';
 import { cleanPhone, showPhone } from '../live/contact';
 import { isLive } from '../live/dispatch';
 import { som } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
-import { MONEY_NAME, TIER_NAME, balance, cashback, dayKey, findDriver, pulOf, signed } from '../live/pul';
+import { MONEY_NAME, TIER_NAME, balance, cashback, dayKey, findDriver, pulOf, refSum, signed } from '../live/pul';
 import type { Money, OrderView, Pul, Reg, Tier, VehicleType } from '../live/types';
 import { ConfirmButton, Icon, Overlay } from './ui';
 
@@ -26,7 +28,7 @@ function History({ rows, max = 60 }: { rows: [string, Money][]; max?: number }) 
   return <div>{l.slice(0, max).map(([id, m]) => (
     <div key={id} className="flex items-center justify-between gap-3 border-b border-hair py-2.5 last:border-0"><span className="min-w-0 leading-tight"><b className="block text-[15px]">{m.k === 'top' && m.n < 0 ? 'Admin ayirdi' : MONEY_NAME[m.k]}{m.t ? `: ${TIER_NAME[m.t]}` : ''}</b><span className="text-[13px] text-ink-2">{when(m.ts)}</span></span><b className={`flex-none text-base ${m.n < 0 ? 'text-red-700' : 'text-brand-ink'}`}>{signed(m.n, som)}</b></div>))}</div>;
 }
-const rowsOf = (w: Record<string, Money> | undefined, driver: boolean) => Object.entries(w ?? {}).filter(([, m]) => ['top', 'day', 'cash'].includes(m.k) === driver);
+const rowsOf = (w: Record<string, Money> | undefined, driver: boolean) => Object.entries(w ?? {}).filter(([, m]) => !(driver ? ['bonus', 'spend', 'fine'] : ['top', 'day', 'cash', 'gift']).includes(m.k));
 
 function Toggle({ on, title, text, disabled, onClick }: { on: boolean; title: string; text: string; disabled?: boolean; onClick: () => void }) {
   return (
@@ -44,16 +46,16 @@ export function PulSettings({ say }: { say: (t: string) => void }) {
   useEffect(() => { setP(saved); setTel(saved.tel ? showPhone(saved.tel) : ''); }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
   const fee = (t: Tier) => (n: number) => setP({ ...p, fee: { ...p.fee, [t]: n } });
   const telOk = !tel.trim() || cleanPhone(tel);
-  const same = JSON.stringify([p.fee, p.bonus, tel.trim() ? cleanPhone(tel) : undefined]) === JSON.stringify([saved.fee, saved.bonus, saved.tel]);
-  const put = (x: Partial<Pul>, t: string) => { live.patchConfig({ pul: { ...saved, ...x } }); say(t); };
-  const debt = Object.values(live.wallets).reduce((a, w) => a + cashback(w), 0);
+  const same = JSON.stringify([p.fee, p.bonus, p.ref, p.gift, tel.trim() ? cleanPhone(tel) : undefined]) === JSON.stringify([saved.fee, saved.bonus, saved.ref, saved.gift, saved.tel]);
+  const put = (x: Partial<Pul>, t: string) => { const n = { ...saved, ...x }, was = saved.on && saved.gift > 0; live.patchConfig({ pul: { ...n, giftAt: n.on && n.gift > 0 ? (was ? saved.giftAt : Date.now()) : undefined } }); say(t); };
+  const debt = Object.entries(live.wallets).reduce((a, [id, w]) => (live.regs[id] ? a : a + cashback(w)), 0);
   return (
     <>
       <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
         <h2 className="text-lg font-extrabold">Funksiyalarni yoqish</h2>
         <Toggle on={saved.on} disabled={!live.ready} title="Haydovchilar hisobi" text="Haydovchida balans ochiladi, har kuni ishlagan tarifi uchun summa yechiladi."
-          onClick={() => put(saved.on ? { on: false, cash: false } : { on: true }, saved.on ? 'O‘chirildi. Balanslar saqlanib turadi.' : 'Yoqildi. Haydovchilarda balans ochildi.')} />
-        <Toggle on={saved.cash} disabled={!live.ready || !saved.on} title="Yo‘lovchilar cashbacki" text={saved.on ? 'Har safar uchun cashback yig‘iladi. Yo‘l haqiga yetsa, undan to‘laydi, pul haydovchi hisobiga tushadi.' : 'Avval haydovchilar hisobini yoqing: cashback puli o‘sha hisobga tushadi.'}
+          onClick={() => put({ on: !saved.on }, saved.on ? 'O‘chirildi. Balanslar saqlanib turadi.' : 'Yoqildi. Haydovchilarda balans ochildi.')} />
+        <Toggle on={saved.cash} disabled={!live.ready} title="Cashback va do‘st chaqirish" text={saved.on ? 'Yo‘lovchi har safar uchun, hamma do‘st chaqirgani uchun cashback oladi. Yo‘l haqini undan to‘laydi, pul haydovchi hisobiga tushadi.' : 'Hamma cashback yig‘ib boradi. Undan to‘lash haydovchilar hisobi yoqilganda o‘zi ochiladi.'}
           onClick={() => put({ cash: !saved.cash }, saved.cash ? 'Cashback o‘chirildi. Yig‘ilgani saqlanib turadi.' : 'Cashback yoqildi.')} />
       </section>
       <section className="flex flex-col rounded-2xl bg-white p-4">
@@ -65,7 +67,13 @@ export function PulSettings({ say }: { say: (t: string) => void }) {
         <Sum label="Yengil avto: Komfort" hint="Komfort buyurtmasini olsa" value={p.fee.komfort} onChange={fee('komfort')} />
       </section>
       <section className="flex flex-col rounded-2xl bg-white p-4">
+        <h2 className="text-lg font-extrabold">Yangi haydovchilar</h2>
+        <Sum label="Boshlang‘ich summa" hint="Hisob yoqilgandan keyin ro‘yxatdan o‘tgan haydovchiga bir marta, o‘zi tushadi. 0 bo‘lsa, berilmaydi" value={p.gift} onChange={(n) => setP({ ...p, gift: n })} />
+        <p className="pt-2 text-sm text-ink-2">Telefon raqamini yozgan va raqami oldin ro‘yxatdan o‘tmagan haydovchiga beriladi. Hozir borlariga «Hammasiga bir xil summa yuborish» orqali berasiz.</p>
+      </section>
+      <section className="flex flex-col rounded-2xl bg-white p-4">
         <h2 className="text-lg font-extrabold">Cashback</h2>
+        <Sum label="Do‘st chaqirgani uchun" hint="Chaqirgan ham, do‘sti ham shuncha oladi. 0 bo‘lsa, menyuda ko‘rinmaydi" value={p.ref} onChange={(n) => setP({ ...p, ref: n })} />
         <Sum label="Har safar uchun" hint="Haydovchi olgandan keyin bekor qilsa, shuncha ayiriladi" value={p.bonus} onChange={(n) => setP({ ...p, bonus: n })} />
         <p className="pt-2 text-sm text-ink-2">Yo‘lovchilarda jami {som(debt)} cashback yig‘ilgan.</p>
       </section>
@@ -74,7 +82,7 @@ export function PulSettings({ say }: { say: (t: string) => void }) {
         <label className="flex flex-col gap-1.5"><span className="text-sm text-ink-2">Haydovchi hisobini to‘ldirish uchun shu raqamga qo‘ng‘iroq qiladi.</span><input type="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="+998 90 123 45 67" className={input} /></label>
         {!telOk && <p className="text-sm font-bold text-red-700">Raqam to‘liq emas.</p>}
       </section>
-      <button disabled={same || !telOk || !live.ready} onClick={() => put({ fee: p.fee, bonus: p.bonus, tel: tel.trim() ? cleanPhone(tel)! : undefined }, 'Saqlandi.')} className="h-14 rounded-xl bg-brand text-base font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{same ? 'Saqlangan' : 'Saqlash'}</button>
+      <button disabled={same || !telOk || !live.ready} onClick={() => put({ fee: p.fee, bonus: p.bonus, ref: p.ref, gift: p.gift, tel: tel.trim() ? cleanPhone(tel)! : undefined }, 'Saqlandi.')} className="h-14 rounded-xl bg-brand text-base font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{same ? 'Saqlangan' : 'Saqlash'}</button>
     </>
   );
 }
@@ -106,7 +114,7 @@ export function DriverWallets({ v, q, setQ, onOther, say }: { v: VehicleType; q:
 function SendAll({ v, list, say }: { v: VehicleType; list: Reg[]; say: (t: string) => void }) {
   const live = useLive(), who = v === 'damas' ? 'Damas' : 'yengil avto';
   const [open, setOpen] = useState(false), [n, setN] = useState(50_000), [fresh, setFresh] = useState(false);
-  const none = list.filter((d) => !Object.values(live.walletOf(d.id) ?? {}).some((m) => m.k === 'top')), to = fresh ? none : list;
+  const none = list.filter((d) => !Object.values(live.walletOf(d.id) ?? {}).some((m) => m.k === 'top' || m.k === 'gift')), to = fresh ? none : list;
   if (!list.length) return null;
   const send = () => { const id = newId('t'), ts = Date.now(); to.forEach((d) => live.pay(d.id, [id, { n, k: 'top', ts }])); say(`${to.length} ta ${who} haydovchisiga ${som(n)}dan yuborildi.`); setOpen(false); };
   return (
@@ -164,17 +172,65 @@ export function DriverWallet({ me, vehicle, comfort, onClose }: { me: string; ve
 }
 
 /** YO'LOVCHI: cashbacki */
-export function CashbackSheet({ me, onClose }: { me: string; onClose: () => void }) {
-  const live = useLive(), p = pulOf(live.cfg.pul), w = live.walletOf(me);
+export function CashbackSheet({ me, driver, onInvite, onClose }: { me: string; driver?: boolean; onInvite: () => void; onClose: () => void }) {
+  const live = useLive(), p = pulOf(live.cfg.pul), w = live.walletOf(me), one = live.cfg.damasSeat;
   return (
     <Overlay title="Cashback" onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <div className="rounded-2xl bg-brand-soft p-5 text-center"><span className="block text-[15px] font-bold text-ink-2">Yig‘ilgan</span><b className="block text-[40px] leading-tight text-brand-ink">{som(cashback(w))}</b></div>
-        <p className="text-[15px] leading-relaxed text-ink-2">Har safar uchun {som(p.bonus)} qo‘shiladi. Yo‘l haqiga yetganda, bekatga yaqinlashganingizda undan to‘lashni so‘raymiz. Haydovchi yo‘lga chiqqandan keyin bekor qilsangiz, {som(p.bonus)} ayiriladi.</p>
-        <History rows={rowsOf(w, false)} />
+        <div className="rounded-2xl bg-brand-soft p-5 text-center"><span className="block text-[15px] font-bold text-ink-2">Yig‘ilgan</span><b className="block text-[40px] leading-tight text-brand-ink">{som(driver ? refSum(w) : cashback(w))}</b></div>
+        {driver ? <p className="text-[15px] leading-relaxed">Bu yerda sizning mablag‘ingiz yig‘iladi. {p.ref > 0 ? `Do‘stingizni ilovaga chaqirsangiz, har biri uchun ${som(p.ref)} qo‘shiladi. ` : ''}Do‘stingiz haydovchi bo‘lsa ham, yo‘lovchi bo‘lsa ham hisoblanadi. Yig‘ilgan cashbackdan kelgusida ilova ichida pul o‘rnida foydalanasiz. Qancha ko‘p do‘st chaqirsangiz, shuncha ko‘p yig‘iladi, yo‘lovchingiz ham ko‘payadi.</p>
+          : <p className="text-[15px] leading-relaxed">Har safaringiz uchun {som(p.bonus)} cashback qo‘shiladi. {p.ref > 0 ? `Do‘stingizni chaqirsangiz, yana ${som(p.ref)} olasiz. ` : ''}{p.on ? 'Yo‘l haqiga yetganda, bekatga yaqinlashganingizda undan to‘lashni o‘zimiz so‘raymiz.' : 'Yig‘ilgan cashbackni keyinchalik yo‘l haqiga to‘laysiz, bu imkoniyat ochilganda ilovada ko‘rasiz.'} Masalan, {som(one)} yig‘ilsa, bitta Damas safariga yetadi. Haydovchi yo‘lga chiqqandan keyin bekor qilsangiz, {som(p.bonus)} ayiriladi.</p>}
+        {p.ref > 0 && <button onClick={onInvite} className="flex h-14 items-center justify-center gap-2 rounded-xl2 bg-brand text-base font-extrabold text-ink"><Icon name="send" size={20} />Do‘st chaqirib, cashback olish</button>}
+        <History rows={rowsOf(w, !!driver).filter(([, m]) => !driver || m.k === 'ref')} />
       </div>
     </Overlay>
   );
+}
+
+/** DO'ST CHAQIRISH: shaxsiy havola va tushuntirish (yo'lovchi va haydovchi uchun bitta) */
+export function InviteSheet({ me, onClose }: { me: string; onClose: () => void }) {
+  const live = useLive(), p = pulOf(live.cfg.pul), w = live.walletOf(me), [ok, setOk] = useState(false);
+  const url = `${live.demo ? SITE_URL : location.origin + location.pathname}?do=${me}`, sum = som(p.ref);
+  const text = `Shaharga: qishloqdan shaharga Damas va taksi chaqirish ilovasi. Shu havoladan kirib ro‘yxatdan o‘ting, birinchi safardan keyin ikkalamizga ${sum}dan cashback beriladi.`;
+  const done = Object.entries(w ?? {}).filter(([id, m]) => m.k === 'ref' && id !== 'rf').length, wait = live.friendsWait(me);
+  const copy = async () => { try { await navigator.clipboard.writeText(url); } catch { const t = document.createElement('textarea'); t.value = url; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); } setOk(true); setTimeout(() => setOk(false), 2500); };
+  const share = async () => { if (navigator.share) { try { await navigator.share({ title: 'Shaharga', text, url }); } catch { /* yopdi */ } } else window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, '_blank', 'noopener'); };
+  return (
+    <Overlay title="Do‘st chaqirish" onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <div className="rounded-2xl bg-brand-soft p-5 text-center"><span className="block text-[15px] font-bold text-ink-2">Har bir do‘st uchun</span><b className="block text-[40px] leading-tight text-brand-ink">{sum}</b><span className="text-[15px] font-bold">Siz ham, do‘stingiz ham olasiz</span></div>
+        <button onClick={share} className="flex h-[58px] items-center justify-center gap-2 rounded-xl2 bg-brand text-lg font-extrabold text-ink"><Icon name="send" size={20} />Do‘stga yuborish</button>
+        <button onClick={copy} className="flex h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-line text-[15px] font-extrabold">{ok ? <><Icon name="check" size={18} />Nusxalandi</> : 'Havolani nusxalash'}</button>
+        {live.demo && <p className="text-center text-[13px] text-ink-2">Bu sinov sahifasi: havolani asosiy saytda sinang.</p>}
+        <ol className="flex flex-col gap-3">{['Tugmani bosib, havolani do‘stingizga yuboring.', 'Do‘stingiz havoladan kirib, telefon raqami bilan ro‘yxatdan o‘tadi.', 'Yo‘lovchi bo‘lsa birinchi safaridan, haydovchi bo‘lsa birinchi buyurtmasidan keyin ikkalangizga cashback tushadi.'].map((t, i) => <li key={t} className="flex items-start gap-3 text-[15px] leading-snug"><b className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-brand-soft text-brand-ink">{i + 1}</b><span className="pt-0.5">{t}</span></li>)}</ol>
+        <div className="flex justify-between gap-3 rounded-2xl bg-bg p-4 text-[15px]"><span><b className="block text-lg">{done} ta do‘st</b><span className="text-ink-2">{wait ? `Yana ${wait} tasi birinchi safarini kutyapti` : 'Hisoblangan do‘stlaringiz'}</span></span><b className="flex-none text-lg text-brand-ink">{som(refSum(w))}</b></div>
+        <p className="text-[13px] text-ink-2">Raqami oldin ro‘yxatdan o‘tgan odam uchun cashback berilmaydi.</p>
+      </div>
+    </Overlay>
+  );
+}
+/** Menyudagi qator */
+export function InviteRow({ onClick }: { onClick: () => void }) {
+  const p = pulOf(useLive().cfg.pul);
+  if (!p.cash || p.ref <= 0) return null;
+  return <button onClick={onClick} className="flex min-h-16 w-full items-center gap-3 rounded-2xl bg-brand-soft px-4 text-left"><span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand text-ink"><Icon name="send" size={20} /></span><span className="min-w-0 flex-1 leading-tight"><b className="block text-base">Do‘st chaqirish</b><span className="text-[13px] text-ink-2">Cashback oling</span></span><Icon name="next" className="flex-none text-ink-3" /></button>;
+}
+/** Do'st cashbacki tushganda va haydovchi hisobi yoqilib, cashback unga qo'shilganda xabar */
+export function useCashNews(me: string | undefined, driver: boolean, flash: (t: string) => void) {
+  const live = useLive(), { ready, kv, invited } = live, p = pulOf(live.cfg.pul), sum = refSum(live.walletOf(me)), on = driver && p.on, f = useRef(flash);
+  f.current = flash;
+  useEffect(() => {
+    if (!ready || !me || !sum) return;
+    const key = 'ug-cb-told-' + me, [was, n] = (kv.get(key) ?? '0:0').split(':'), add = sum - (on && was !== '1' ? 0 : Number(n));
+    if (on ? was === '1' && add <= 0 : add <= 0) return;
+    kv.set(key, `${on ? 1 : was}:${sum}`);
+    speak('cbadd'); f.current(on ? `Hisobingizga ${som(add)} cashbackdan qo‘shildi` : `Do‘st chaqirish uchun ${som(add)} cashback qo‘shildi`);
+  }, [ready, me, sum, on]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!invited) return;
+    if (p.cash && p.ref > 0) f.current(invited === 'new' ? `Do‘stingiz taklifi qabul qilindi. Birinchi ${driver ? 'buyurtmangizdan' : 'safaringizdan'} keyin ${som(p.ref)} cashback olasiz` : 'Bu raqam oldin ro‘yxatdan o‘tgan, shuning uchun taklif cashbacki berilmaydi');
+    live.clearInvited();
+  }, [invited]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export function CashAsk({ o, have, onYes, onNo }: { o: OrderView; have: number; onYes: () => void; onNo: () => void }) {

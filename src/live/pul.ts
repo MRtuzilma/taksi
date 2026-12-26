@@ -1,27 +1,47 @@
 // HISOB: haydovchi balansi, kunlik to'lov va yo'lovchi cashbacki.
 // Har bir o'zgarish alohida yozuv bo'lib turadi (ROOT/pul/<kimniki>/<yozuvId>), balans esa ularning yig'indisi.
 // Yozuv raqami safar yoki kundan yasaladi: ikki telefon bir vaqtda yozsa ham pul ikki marta qo'shilmaydi.
-import type { Money, OrderView, Pul, Tier, VehicleType } from './types';
+import type { Invite, Money, OrderView, Pul, Tier, VehicleType } from './types';
 
-export const PUL0: Pul = { on: false, cash: false, fee: { damas: 5000, birga: 3000, butun: 2000, komfort: 4000 }, bonus: 1000 };
-/** Sozlama hali yozilmagan bo'lsa ham to'liq qiymatlar. Cashback haydovchi hisobisiz ishlamaydi: pul o'sha yerga tushadi */
+export const PUL0: Pul = { on: false, cash: false, fee: { damas: 5000, birga: 3000, butun: 2000, komfort: 4000 }, bonus: 1000, ref: 5000, gift: 0 };
+/** Sozlama hali yozilmagan bo'lsa ham to'liq qiymatlar. Cashback haydovchi hisobisiz ham yig'iladi, faqat undan to'lash hisob yoqilganda ochiladi */
 export function pulOf(p?: Partial<Pul>): Pul {
-  return { ...PUL0, ...p, cash: !!p?.on && !!p?.cash, fee: { ...PUL0.fee, ...p?.fee } };
+  return { ...PUL0, ...p, fee: { ...PUL0.fee, ...p?.fee } };
 }
-const DRIVER = ['top', 'day', 'cash'];
+// Hisob egasi yo haydovchi, yo yo'lovchi: do'st cashbacki (ref) qaysi birida bo'lsa, o'shaniki
+const NOT_DRIVER = ['bonus', 'spend', 'fine'], NOT_PASS = ['top', 'day', 'cash', 'gift'];
+type Row = [id: string, m: Money];
 type Wallet = Record<string, Money> | undefined;
-const total = (w: Wallet, mine: boolean) => Object.values(w ?? {}).reduce((a, m) => (DRIVER.includes(m.k) === mine ? a + m.n : a), 0);
+const total = (w: Wallet, mine: boolean) => Object.values(w ?? {}).reduce((a, m) => ((mine ? NOT_DRIVER : NOT_PASS).includes(m.k) ? a : a + m.n), 0);
 /** Haydovchi balansi (qarz bo'lsa manfiy) */
 export const balance = (w: Wallet) => total(w, true);
 /** Yo'lovchi cashbacki */
 export const cashback = (w: Wallet) => Math.max(0, total(w, false));
+
+/** Do'st chaqirib yig'gani */
+export const refSum = (w: Wallet) => Object.values(w ?? {}).reduce((a, m) => (m.k === 'ref' ? a + m.n : a), 0);
+/** Foydalanuvchi qachon ro'yxatdan o'tgani: raqami ichida vaqti bor (newId) */
+export const bornAt = (id: string) => parseInt(id.slice(1, -5), 36) || 0;
+/** Yangi haydovchiga boshlang'ich summa: raqami yangi va qoida yoqilgandan keyin kirgan bo'lsa, bir marta */
+export const giftRow = (w: Wallet, p: Pul, id: string, fresh: boolean, now: number): Row | null => (p.on && p.gift > 0 && !!p.giftAt && fresh && bornAt(id) > p.giftAt - 60_000 && !w?.start ? ['start', { n: p.gift, k: 'gift', ts: now }] : null);
+/** DO'ST CHAQIRISH: do'stning birinchi safari tugaganda ikkalasiga ham. Chaqirganda yozuv bo'lsa, qayta berilmaydi */
+export function refRows(byWallet: Wallet, p: Pul, inv: Invite | undefined, tag: string, friend: string, now: number): [who: string, row: Row][] {
+  if (!p.cash || p.ref <= 0 || !inv || inv.by === friend || byWallet?.[`r${tag}`]) return [];
+  const m: Money = { n: p.ref, k: 'ref', ts: now };
+  return [[inv.by, [`r${tag}`, m]], [friend, ['rf', m]]];
+}
+/** Telefon belgisi: raqam oldin ro'yxatdan o'tganmi. Atayin qisqa (24 bit): serverda turganidan raqamni bilib bo'lmaydi */
+export async function phoneTag(phone?: string): Promise<string | null> {
+  if (!phone || !globalThis.crypto?.subtle) return null;
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('shaharga|' + phone)));
+  return [...h.slice(0, 3)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
 
 export const dayKey = (t: number) => { const d = new Date(t); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
 /** Haydovchi shu safarda qaysi tarifdan foydalandi */
 export const tierOf = (v: VehicleType | undefined, o: Pick<OrderView, 'lineId' | 'comfort'>): Tier => (v === 'damas' ? 'damas' : o.comfort ? 'komfort' : o.lineId ? 'birga' : 'butun');
 export const TIER_NAME: Record<Tier, string> = { damas: 'Damas', birga: 'Yo‘nalish (Birga)', butun: 'Butun mashina', komfort: 'Komfort' };
 
-type Row = [id: string, m: Money];
 /** Kunlik to'lov: har tarif uchun kuniga bir marta, birinchi safar tugaganda */
 export function dayFees(w: Wallet, p: Pul, tiers: Tier[], now: number): Row[] {
   if (!p.on) return [];
@@ -35,7 +55,7 @@ export function fineRow(w: Wallet, p: Pul, o: Pick<OrderView, 'id' | 'state'>, n
   return p.cash && n > 0 && (o.state === 'taken' || o.state === 'arrived') && !w?.[`f${o.id}`] ? [`f${o.id}`, { n: -n, k: 'fine', ts: now }] : null;
 }
 /** Yo'l haqi to'liq yetsagina cashbackdan to'lanadi */
-export const canPay = (w: Wallet, p: Pul, o: Pick<OrderView, 'id' | 'price'>) => p.cash && o.price > 0 && !w?.[`s${o.id}`] && cashback(w) >= o.price;
+export const canPay = (w: Wallet, p: Pul, o: Pick<OrderView, 'id' | 'price'>) => p.on && p.cash && o.price > 0 && !w?.[`s${o.id}`] && cashback(w) >= o.price;
 
 /** Admin qidiruvi: telefonning oxirgi 4 raqami, avtomobil raqami yoki ism */
 export function findDriver<T extends { name: string; plate: string; p4?: string }>(l: T[], q: string): T[] {
@@ -44,4 +64,4 @@ export function findDriver<T extends { name: string; plate: string; p4?: string 
   return l.filter((d) => (/^\d{4}$/.test(s) && d.p4 === s) || d.plate.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').includes(s) || d.name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').includes(s));
 }
 export const signed = (n: number, som: (n: number) => string) => (n > 0 ? '+' : n < 0 ? '−' : '') + som(Math.abs(n));
-export const MONEY_NAME: Record<Money['k'], string> = { top: 'Admin to‘ldirdi', day: 'Kunlik to‘lov', cash: 'Yo‘lovchi cashbackdan to‘ladi', bonus: 'Safar uchun cashback', spend: 'Yo‘l haqi to‘landi', fine: 'Buyurtma bekor qilindi' };
+export const MONEY_NAME: Record<Money['k'], string> = { top: 'Admin to‘ldirdi', day: 'Kunlik to‘lov', cash: 'Yo‘lovchi cashbackdan to‘ladi', bonus: 'Safar uchun cashback', spend: 'Yo‘l haqi to‘landi', fine: 'Buyurtma bekor qilindi', ref: 'Do‘st chaqirish cashbacki', gift: 'Boshlang‘ich summa' };

@@ -133,6 +133,8 @@ export interface Order {
   coming?: number;
   /** Yo'l haqi cashbackdan to'langan vaqti */
   cash?: number;
+  /** Do'st taklifi bilan kelgan, birinchi safari: telefon belgisi */
+  ref?: string;
   /** Boshqa odam uchun chaqirilgan bo'lsa — uning ismi */
   forName?: string;
   /** Yo'lovchi telefonining ochiq kaliti (raqam va qo'ng'iroqni shifrlash uchun) */
@@ -280,10 +282,17 @@ export interface Rule { on: boolean; kind: Sur['kind']; n: number; since: number
 /** Urganchdagi ob-havo: bitta qurilma so'raydi, hammaga tarqaladi */
 export interface Weather { ts: number; temp: number; code: number; mm: number; /** oxirgi qor yoqqan vaqt (3 kun ichida) */ snow?: number }
 /** HISOB YOZUVI. Haydovchiniki: top — admin to'ldirgan (yoki ayirgan), day — kunlik to'lov, cash — yo'lovchi cashbackdan to'lagan.
- *  Yo'lovchiniki: bonus — safar uchun, spend — yo'l haqiga, fine — bekor qilgani uchun qaytarilgan */
-export interface Money { n: number; k: 'top' | 'day' | 'cash' | 'bonus' | 'spend' | 'fine'; ts: number; t?: Tier }
+ *  Yo'lovchiniki: bonus — safar uchun, spend — yo'l haqiga, fine — bekor qilgani uchun ayirilgan.
+ *  Ikkalasida: ref — do'st chaqirgani uchun. gift — yangi haydovchiga boshlang'ich summa */
+export interface Money { n: number; k: 'top' | 'day' | 'cash' | 'bonus' | 'spend' | 'fine' | 'ref' | 'gift'; ts: number; t?: Tier }
 /** Admin sozlamasi: on — haydovchilar hisobi, cash — yo'lovchilar cashbacki, fee — kunlik to'lovlar, tel — haydovchi qo'ng'iroq qiladigan raqam */
-export interface Pul { on: boolean; cash: boolean; fee: Record<Tier, number>; bonus: number; tel?: string }
+export interface Pul { on: boolean; cash: boolean; fee: Record<Tier, number>; bonus: number; tel?: string;
+  /** Do'st chaqirgani uchun: chaqirgan ham, do'sti ham shuncha oladi. 0 — yashirin */
+  ref: number;
+  /** Yangi haydovchiga o'zi beriladigan summa va shu qoida qachon yoqilgani (oldingilarga berilmaydi) */
+  gift: number; giftAt?: number }
+/** TAKLIF: kim chaqirgani. Kaliti — do'stning telefon belgisi (raqamning o'zi emas) */
+export interface Invite { by: string; ts: number }
 /** RO'YXATDAGI HAYDOVCHI: ishda bo'lmasa ham admin topadi. p4 — telefonning faqat oxirgi 4 raqami */
 export interface Reg { id: string; name: string; plate: string; vehicle: VehicleType; model?: string; color?: string; p4?: string; ts: number }
 export interface Config {

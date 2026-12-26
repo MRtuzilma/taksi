@@ -10,6 +10,8 @@ import { brands } from '../live/models';
 import { newId, useLive } from '../live/LiveStore';
 import { lineColor } from '../live/lines';
 import { LineNo, LinePicker } from '../components/LinePicker';
+import { pulOf } from '../live/pul';
+import { som } from '../live/geo';
 import { mahallaCoord } from '../live/mahallas';
 import { useGps } from '../live/location';
 import type { VehicleType } from '../live/types';
@@ -18,7 +20,8 @@ export default function Login() {
   const { role } = useParams();
   const isDriver = role === 'driver';
   const nav = useNavigate();
-  const { setProfile, profile: cur, lastProfile, cfg, fixedGps, mfyCoords, publishMfyCoord } = useLive();
+  const { setProfile, profile: cur, lastProfile, cfg, fixedGps, mfyCoords, publishMfyCoord, refWaits } = useLive();
+  const pul = pulOf(cfg.pul), invite = pul.cash && pul.ref > 0 && refWaits(); // do'st havolasi bilan kirgan
   // Oldin kirgan bo'lsa, ism va mashina ma'lumoti tayyor turadi
   const profile = cur?.role === role ? cur : lastProfile(isDriver ? 'driver' : 'passenger');
   const gps = useGps(isDriver, fixedGps);
@@ -63,14 +66,15 @@ export default function Login() {
     <div className="relative h-full">
     <Screen className="gap-4 p-5">
       <Header title={isDriver ? 'Haydovchi' : 'Yo‘lovchi'} back="/" />
+      {invite && <p className="rounded-2xl bg-brand-soft p-4 text-[15px] leading-snug"><b className="block text-base">Sizni do‘stingiz chaqirdi</b>Telefon raqamingizni yozib kiring. Birinchi {isDriver ? 'buyurtmangizdan' : 'safaringizdan'} keyin {som(pul.ref)} cashback olasiz.</p>}
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] font-bold">Ismingiz</span>
         <input className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Masalan: Dilshod" autoComplete="name" />
       </label>
       <label className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-bold">Telefon raqamingiz (ixtiyoriy)</span>
+        <span className="text-[13px] font-bold">Telefon raqamingiz{invite ? '' : ' (ixtiyoriy)'}</span>
         <input className={input} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+998 90 123 45 67" autoComplete="tel" />
-        <span className="text-[13px] text-ink-2">{isDriver ? 'Faqat siz olgan yo‘lovchi' : 'Faqat sizni olgan haydovchi'} ko‘radi va qo‘ng‘iroq qila oladi. SMS kelmaydi.</span>
+        <span className="text-[13px] text-ink-2">{isDriver ? 'Faqat siz olgan yo‘lovchi' : 'Faqat sizni olgan haydovchi'} ko‘radi va qo‘ng‘iroq qila oladi.{isDriver ? ' Admin faqat oxirgi 4 raqamini ko‘radi.' : ''} SMS kelmaydi.</span>
       </label>
       {isDriver && (
         <>

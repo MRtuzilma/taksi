@@ -1,5 +1,5 @@
 import { driverStars, missed, seeOf, served } from '../src/live/dispatch';
-import { balance, bonusRow, canPay, cashback, dayFees, findDriver, fineRow, pulOf, tierOf } from '../src/live/pul';
+import { balance, bonusRow, canPay, cashback, bornAt, dayFees, findDriver, fineRow, giftRow, phoneTag, pulOf, refRows, refSum, tierOf } from '../src/live/pul';
 import type { Money } from '../src/live/types';
 import { usual } from '../src/live/plans';
 import { autoPick, stopKey } from '../src/live/ride';
@@ -346,7 +346,7 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
 
 { // HISOB va cashback
   const t = new Date(2026, 11, 27, 9).getTime(), P = pulOf({ on: true, cash: true, bonus: 1000 }), add = (w: Record<string, Money>, l: ([string, Money] | null)[]) => ({ ...w, ...Object.fromEntries(l.filter((x) => !!x)) });
-  check('Hisob o‘chiq bo‘lsa hech narsa yechilmaydi, cashback ham yonmaydi', !dayFees({}, pulOf(), ['damas'], t).length && !pulOf({ cash: true }).cash && !bonusRow({}, pulOf({ on: true }), 'o1', t));
+  check('Hisob o‘chiq bo‘lsa hech narsa yechilmaydi, cashback ham yonmaydi', !dayFees({}, pulOf(), ['damas'], t).length && !pulOf().cash && !bonusRow({}, pulOf({ on: true }), 'o1', t));
   let d = add({ a: { n: 20000, k: 'top', ts: t } }, dayFees({}, P, ['damas', 'damas'], t));
   check('Damas kuniga bir marta 5 000', balance(d) === 15000 && !dayFees(d, P, ['damas'], t + 3600_000).length && dayFees(d, P, ['damas'], t + 86400_000).length === 1);
   d = add({}, dayFees({}, P, ['birga', 'butun', 'komfort'], t));
@@ -361,6 +361,15 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Qaytarish bor cashbackdan oshmaydi', fineRow(w, P, { id: 'y', state: 'arrived' }, t)?.[1].n === -400 && !fineRow({}, P, { id: 'y', state: 'taken' }, t));
   const l = [{ name: 'Sardor', plate: '90 A 111 BC', p4: '4567' }, { name: 'Aziz', plate: '90 Y 456 AA', p4: '1111' }];
   check('Admin telefon oxiri yoki avto raqami bilan topadi', findDriver(l, '4567')[0].name === 'Sardor' && findDriver(l, '90y456').length === 1 && findDriver(l, '90 a 111 bc')[0].name === 'Sardor' && findDriver(l, '456').length === 1 && !findDriver(l, '9999').length);
+  const C = pulOf({ cash: true, ref: 5000 }), inv = { by: 'pinviter', ts: t }, two = refRows({}, C, inv, 'aabbcc', 'pfriend', t);
+  check('Cashback hisob yoqilmasa ham yig‘iladi, lekin undan to‘lab bo‘lmaydi', !!bonusRow({}, C, 'o', t) && !canPay(w, C, { id: 'q', price: 100 }));
+  check('Do‘st chaqirish: ikkalasiga ham bir marta', two.length === 2 && two.every(([, r]) => r[1].n === 5000) && !refRows({ [two[0][1][0]]: two[0][1][1] }, C, inv, 'aabbcc', 'pfriend', t).length);
+  check('O‘zini chaqirsa, taklifsiz bo‘lsa yoki o‘chiq bo‘lsa berilmaydi', !refRows({}, C, inv, 'a', 'pinviter', t).length && !refRows({}, C, undefined, 'a', 'x', t).length && !refRows({}, pulOf(), inv, 'a', 'x', t).length && !refRows({}, { ...C, ref: 0 }, inv, 'a', 'x', t).length);
+  const rw: Record<string, Money> = { rf: two[1][1][1] };
+  check('Do‘st cashbacki haydovchida balansga, yo‘lovchida cashbackka qo‘shiladi', balance({ ...rw, a: { n: 1000, k: 'top', ts: t } }) === 6000 && cashback({ ...rw, b: { n: 1000, k: 'bonus', ts: t } }) === 6000 && refSum(rw) === 5000);
+  const nid = 'd' + (t + 60_000).toString(36) + 'abcde', G = pulOf({ on: true, gift: 50000, giftAt: t });
+  check('Yangi haydovchiga boshlang‘ich summa: faqat yangi raqam, keyin kirgan, bir marta', bornAt(nid) === t + 60_000 && giftRow({}, G, nid, true, t)?.[1].n === 50000 && !giftRow({}, G, nid, false, t) && !giftRow({}, G, 'd' + (t - 3600_000).toString(36) + 'abcde', true, t) && !giftRow({ start: rw.rf }, G, nid, true, t) && !giftRow({}, { ...G, on: false }, nid, true, t));
+  phoneTag('+998901234567').then((x) => { if (!/^[0-9a-f]{6}$/.test(x ?? '')) { console.error('XATO: telefon belgisi'); process.exit(1); } });
   const raw = applyMessage(applyMessage({ pul: {} } as never, ['pul', 'u', 'x'], { n: 5, k: 'top', ts: 1 }, false), ['pul', 'u', 'x'], { n: 500, k: 'top', ts: 2 }, false);
   check('Yozilgan pul yozuvi o‘zgarmaydi va o‘chmaydi', raw.pul.u.x.n === 5 && applyMessage(raw, ['pul', 'u', 'x'], null, false) === raw);
 }

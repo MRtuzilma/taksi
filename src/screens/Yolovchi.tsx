@@ -27,7 +27,7 @@ import { DropAsk } from '../components/DropAsk';
 import { RateSheet, average, partsOf } from '../components/Rate';
 import { RideDetail, type Past } from '../components/Lost';
 import { PassengerPlans } from '../components/Plans';
-import { CashAsk, CashbackSheet } from '../components/Wallet';
+import { CashAsk, CashbackSheet, InviteRow, InviteSheet, useCashNews } from '../components/Wallet';
 import { bonusRow, canPay, cashback, fineRow, pulOf } from '../live/pul';
 import { Trips } from '../components/Trips';
 import { VERSION } from '../live/version';
@@ -88,6 +88,7 @@ export default function Yolovchi() {
   const [center, setCenter] = useState<Place | null>(null);
   const [menu, setMenu] = useState(false);
   const [cashOpen, setCashOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const pul = pulOf(cfg.pul), wallet = live.walletOf(profile?.id);
   const [trips, setTrips] = useState(false);
   const [ride, setRide] = useState<string | null>(null); // tarixdan ochilgan safar
@@ -113,6 +114,7 @@ export default function Yolovchi() {
   const forget = (id: string) => { setMyIds((l) => l.filter((x) => x !== id)); setFocus(null); };
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast((x) => (x === t ? null : x)), 4500); };
 
+  useCashNews(profile?.id, false, flash);
   useEffect(() => { if (!profile || profile.role !== 'passenger') nav('/', { replace: true }); }, [profile, nav]);
   // Guruh ikki mashinaga bo'linsa, buyurtma ham ikkita bo'ladi
   const mine = myIds.map((id) => orders.find((o) => o.id === id)).filter((o): o is OrderView => !!o);
@@ -131,8 +133,8 @@ export default function Yolovchi() {
   const contacts = useContacts(peers, (id) => readJson<Record<string, string>>(kv, 'ug-for-phone', {})[id] ?? profile?.phone);
   const [callFor, setCallFor] = useState<string | null>(null);
   const callPeer = peers.find((p) => p.orderId === callFor);
-  const anyOverlay = !!(cashOpen || search || mapPick || menu || trips || carSel || rateOpen || (chat && active) || editMfy || seatSheet || lineSheet || whoSheet || warn || plansOpen || stopSheet || callPeer);
-  useBack(anyOverlay, () => { setCashOpen(false); setSearch(null); setMapPick(null); setMenu(false); if (ride) { setRide(null); return; } setTrips(false); setCarSel(null); setRateOpen(false); setChat(false); setEditMfy(false); setSeatSheet(false); setLineSheet(false); setWhoSheet(false); setWarn(false); setPlansOpen(false); setStopSheet(false); setCallFor(null); }, live.demo);
+  const anyOverlay = !!(cashOpen || inviteOpen || search || mapPick || menu || trips || carSel || rateOpen || (chat && active) || editMfy || seatSheet || lineSheet || whoSheet || warn || plansOpen || stopSheet || callPeer);
+  useBack(anyOverlay, () => { if (inviteOpen) { setInviteOpen(false); return; } setCashOpen(false); setSearch(null); setMapPick(null); setMenu(false); if (ride) { setRide(null); return; } setTrips(false); setCarSel(null); setRateOpen(false); setChat(false); setEditMfy(false); setSeatSheet(false); setLineSheet(false); setWhoSheet(false); setWarn(false); setPlansOpen(false); setStopSheet(false); setCallFor(null); }, live.demo);
 
   // Mahallaning o'zi: qaytishda tushish joyi, GPS bo'lmasa minish joyi sifatida o'zi qo'yiladi
   const village: Place | null = useMemo(() => {
@@ -286,7 +288,7 @@ export default function Yolovchi() {
     if (!profile || !effPickup || !effDrop || price == null) return;
     const id = newId('o');
     live.publishOrder({
-      id, pid: profile.id, pname: profile.name, prate: live.ratingOf(profile.id)?.weight, comfort: lux || undefined, vehicle, seats, seatIds: mySeats,
+      id, ref: live.refTag, pid: profile.id, pname: profile.name, prate: live.ratingOf(profile.id)?.weight, comfort: lux || undefined, vehicle, seats, seatIds: mySeats,
       dir: whole ? undefined : dir, lineId: whole ? undefined : line?.id,
       pickup: clean(effPickup), drop: clean(effDrop),
       walk: !whole && walk ? { m: walk.m, sec: walk.sec } : undefined, door: byDoor && byDoor.fee ? byDoor : undefined, come: whole && come && !least ? come : undefined, forName: who.trim() || undefined, pk: live.pub,
@@ -334,7 +336,7 @@ export default function Yolovchi() {
       const e = await rideEnds(l, d.dir, d.vehicle, point, goal, habits), [w] = await walkToStops(point, [d]);
       if (meters(d, e.drop) < 150) { flash('Boradigan joyingiz shu bekatning o‘zi. Avval manzilni tanlang.'); setCarSel(null); return; }
       const r = await routeAlong(l, d.dir, d, e.drop), id = newId('o');
-      live.publishOrder({ id, pid: profile.id, pname: profile.name, prate: live.ratingOf(profile.id)?.weight, vehicle: d.vehicle, seats: k, seatIds: giveSeats(picked, k, d.taken ?? [], d.capacity), dir: d.dir, lineId: l.id, want: d.id,
+      live.publishOrder({ id, ref: live.refTag, pid: profile.id, pname: profile.name, prate: live.ratingOf(profile.id)?.weight, vehicle: d.vehicle, seats: k, seatIds: giveSeats(picked, k, d.taken ?? [], d.capacity), dir: d.dir, lineId: l.id, want: d.id,
         pickup: { lat: d.lat, lng: d.lng, label: d.park! }, drop: clean(e.drop), walk: { m: w.m, sec: w.sec }, forName: who.trim() || undefined, pk: live.pub, km: Math.round(r.meters / 100) / 10, price: k * seatPrice(cfg, d.vehicle, l), status: 'open', ts: Date.now() });
       if (who.trim() && cleanPhone(whoPhone)) kv.set('ug-for-phone', JSON.stringify({ [id]: cleanPhone(whoPhone) }));
       setWho(''); setWhoPhone(''); setExpired(false); setCarSel(null); setPicked([]); setStopSel(null); setSwap(null);
@@ -419,7 +421,7 @@ export default function Yolovchi() {
       if (m.state === 'waiting') { say('lost'); setChat(false); flash('Haydovchi kela olmaydigan bo‘ldi. Boshqasini qidiryapmiz.'); }
       if (m.state === 'cancelled') setChat(false);
       if (m.state === 'done' || m.state === 'cancelled') setNews((x) => (x?.k === m.id ? null : x));
-      if (m.state === 'done' && profile) live.pay(profile.id, bonusRow(wallet, pul, m.id, Date.now()));
+      if (m.state === 'done' && profile) { live.pay(profile.id, bonusRow(wallet, pul, m.id, Date.now())); live.awardRef(live.refTag, profile.id); }
       if (m.state === 'done') hist = [{ id: m.id, from: m.pickup.label, to: m.drop.label, price: m.price, ts: Date.now(), vehicle: m.assign?.vehicle ?? m.vehicle, driver: m.assign?.driverName ?? '', driverId: m.assign?.driverId, plate: m.assign?.plate, model: m.assign?.model, color: m.assign?.color, pk: m.assign?.pk, phone: contacts.phones[m.id], seats: m.seats, lineId: m.lineId, dir: m.dir, on: m.assign?.on, off: m.assign?.off ?? Date.now() }, ...hist.filter((h) => h.id !== m.id)].slice(0, 2000);
     }
     if (hist !== history) { setHistory(hist); kv.set(HISTORY, JSON.stringify(hist)); }
@@ -939,7 +941,8 @@ export default function Yolovchi() {
       {plansOpen && <PassengerPlans dir0={dir} rides={mineAt || !ridesOn ? null : ridesNow.some((p) => p.vehicle === vehicle) ? vehicle : ridesNow[0].vehicle} onCall={(p) => { setPlansOpen(false); setCallFor(`p${p.id}${profile.id}`); }} habits={habits} onLearn={learnStop} me={profile} point={point} gps={gps.pos} inCity={inCity} village={village} line={line} vehicle={vehicle} start={startPlan} onClose={() => { setPlansOpen(false); setStartPlan(null); }} />}
       {rateOpen && active?.assign && <RateSheet parts={partsOf(active.assign.vehicle, active.comfort)} value={parts} onClose={() => setRateOpen(false)} onSave={(p) => { const a = active.assign!, r = average(p); live.publishAssign({ ...a, rating: r }); live.rate(a.driverId, active.id, r, p); flash('Rahmat! Bahoyingiz haydovchiga qo‘shildi.'); }} />}
       {dropAsk && active && !rateOpen && <DropAsk line={dropAsk} car={driver ?? null} near={village ?? active.drop} onSkip={() => setAskDrop('?' + active.id)} onPick={(p) => { live.publishOrder({ ...strip(active), drop: p }); setDrops((x) => { const n = { ...x, [`${dropAsk.id}|toMahalla`]: p }; kv.set(DROPS, JSON.stringify(n)); return n; }); setAskDrop(null); flash(`Tushadigan bekatingiz: ${p.label}`); }} />}
-      {cashOpen && <CashbackSheet me={profile.id} onClose={() => setCashOpen(false)} />}
+      {inviteOpen && <InviteSheet me={profile.id} onClose={() => setInviteOpen(false)} />}
+      {cashOpen && !inviteOpen && <CashbackSheet me={profile.id} onInvite={() => setInviteOpen(true)} onClose={() => setCashOpen(false)} />}
       {cashAsk && <CashAsk o={cashAsk} have={cashback(wallet)} onNo={() => { setCashNo(cashAsk.id); kv.set('ug-cash-no', cashAsk.id); }} onYes={() => {
         const ts = Date.now();
         live.pay(profile.id, [`s${cashAsk.id}`, { n: -cashAsk.price, k: 'spend', ts }]);
@@ -1029,6 +1032,7 @@ export default function Yolovchi() {
             {pul.cash && <button onClick={() => { setMenu(false); setCashOpen(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-[13px] font-bold text-ink-2">Cashback</span><b className="text-xl">{som(cashback(wallet))}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button>}
             <Prefs />
             <button onClick={() => { setMenu(false); setTrips(true); }} className="flex min-h-14 items-center gap-3 rounded-2xl bg-bg px-4 text-left"><Icon name="list" className="flex-none text-brand-ink" /><span className="min-w-0 flex-1 leading-tight"><b className="block text-base">Safarlar</b><span className="text-[13px] text-ink-2">Bugungi, haftalik, oylik, yillik</span></span><Icon name="next" className="flex-none text-ink-3" /></button>
+            <InviteRow onClick={() => { setMenu(false); setInviteOpen(true); }} />
             {active ? <p className="mt-4 text-sm text-ink-3">Hisobdan chiqish uchun avval buyurtmani yakunlang yoki bekor qiling.</p>
               : <div className="mt-4"><ConfirmButton confirmText="Ha, chiqaman" onConfirm={() => { live.setProfile(null); nav('/', { replace: true }); }} className="h-12 w-full rounded-xl border-[1.5px] border-line text-sm font-extrabold">Hisobdan chiqish</ConfirmButton></div>}
             <p className="text-center text-[13px] text-ink-3">Versiya {VERSION}</p>

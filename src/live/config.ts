@@ -12,6 +12,9 @@ import type { Config, Line } from './types';
  */
 export const MQTT_URL: string = import.meta.env?.VITE_MQTT_URL || 'wss://broker.hivemq.com:8884/mqtt';
 
+/** Do'st chaqirish havolasi ochadigan sayt */
+export const SITE_URL = 'https://mrtuzilma.github.io/taksi/';
+
 /** Barcha xabarlar shu nom ostida yuradi (boshqa sinovchilar bilan aralashmasligi uchun). */
 export const TOPIC_ROOT = 'urganchga-uz/sinov-v1';
 
