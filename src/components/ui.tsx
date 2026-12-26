@@ -173,17 +173,11 @@ export function NightButton({ className = '' }: { className?: string }) {
   return <button aria-pressed={dark} aria-label={dark ? 'Kunduzgi rejim' : 'Tungi rejim'} onClick={() => setLook({ dark: !dark })} className={`flex flex-none items-center justify-center rounded-2xl bg-white ${className}`}><Icon name={dark ? 'sun' : 'moon'} /></button>;
 }
 /** Ovoz va ko'rinish: har kim o'ziga moslaydi */
-export function Prefs({ driver, view }: { driver?: boolean; view?: boolean }) {
-  const { voice, dark, tilt, guide, fresh } = useLook();
+export function Prefs({ driver }: { driver?: boolean }) {
+  const { voice, dark, tilt, guide } = useLook();
   const row = (t: string, on: boolean, f: () => void) => <button role="switch" aria-checked={on} onClick={f} className="flex min-h-12 items-center justify-between gap-3 text-left text-[15px] font-bold">{t}<span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${on ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-[#fff] shadow" /></span></button>;
   return (
     <div className="flex flex-col gap-1 rounded-2xl bg-bg p-4">
-      {view && <>
-        <span className="text-[15px] font-bold">Bosh oyna ko‘rinishi</span>
-        <div role="radiogroup" aria-label="Bosh oyna ko‘rinishi" className="mb-2 mt-1.5 grid grid-cols-2 gap-1 rounded-[14px] bg-soft p-1">
-          {([[true, 'Yangi'], [false, 'Oldingi']] as [boolean, string][]).map(([k, t]) => <button key={t} role="radio" aria-checked={fresh === k} onClick={() => setLook({ fresh: k })} className={`h-12 rounded-[11px] text-[15px] font-extrabold ${fresh === k ? 'bg-brand text-ink' : 'text-ink-2'}`}>{t}</button>)}
-        </div>
-      </>}
       <span className="text-[15px] font-bold">Kim gapirsin?</span>
       <div role="radiogroup" aria-label="Ovoz" className="mb-1 mt-1.5 grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1">
         {([['madina', 'Madina'], ['temur', 'Temur'], ['off', 'Ovozsiz']] as [Voice, string][]).map(([k, t]) => <button key={k} role="radio" aria-checked={voice === k} onClick={() => { setLook({ voice: k }); if (k !== 'off') say('hello', k); }} className={`h-11 rounded-[11px] text-[15px] font-extrabold ${voice === k ? 'bg-brand text-ink' : 'text-ink-2'}`}>{t}</button>)}
