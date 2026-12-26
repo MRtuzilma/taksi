@@ -26,10 +26,17 @@ export const bornAt = (id: string) => parseInt(id.slice(1, -5), 36) || 0;
 export const giftRow = (w: Wallet, p: Pul, id: string, fresh: boolean, now: number): Row | null => (p.on && p.gift > 0 && !!p.giftAt && fresh && bornAt(id) > p.giftAt - 60_000 && !w?.start ? ['start', { n: p.gift, k: 'gift', ts: now }] : null);
 /** DO'ST CHAQIRISH: do'stning birinchi safari tugaganda ikkalasiga ham. Chaqirganda yozuv bo'lsa, qayta berilmaydi */
 export function refRows(byWallet: Wallet, p: Pul, inv: Invite | undefined, tag: string, friend: string, now: number): [who: string, row: Row][] {
-  if (!p.cash || p.ref <= 0 || !inv || inv.by === friend || byWallet?.[`r${tag}`]) return [];
+  if (!p.cash || p.ref <= 0 || !inv || inv.no || inv.by === friend || byWallet?.[`r${tag}`]) return [];
   const m: Money = { n: p.ref, k: 'ref', ts: now };
   return [[inv.by, [`r${tag}`, m]], [friend, ['rf', m]]];
 }
+/** Admin yozgan havola: https yetishmasa qo'shiladi, xato bo'lsa null */
+export function cleanLink(s: string): string | null {
+  const t = s.trim(); if (!t || /\s/.test(t)) return null;
+  try { const u = new URL(/^[a-z]+:/i.test(t) ? t : 'https://' + t); return u.protocol === 'https:' && /\.[a-z]{2,}$/i.test(u.hostname) ? u.href : null; } catch { return null; }
+}
+/** Shaxsiy havola: kim chaqirgani ichida ketadi */
+export function inviteUrl(base: string, me: string): string { const u = new URL(base); u.searchParams.set('do', me); return u.href; }
 /** Telefon belgisi: raqam oldin ro'yxatdan o'tganmi. Atayin qisqa (24 bit): serverda turganidan raqamni bilib bo'lmaydi */
 export async function phoneTag(phone?: string): Promise<string | null> {
   if (!phone || !globalThis.crypto?.subtle) return null;

@@ -218,7 +218,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
       const by = kv.get(REF_KEY);
       if (!by) return;
       kv.set(REF_KEY, null);
-      if (isNew && by !== profile.id) publish(`ref/${t}`, { by, ts: Date.now() } satisfies Invite);
+      if (isNew && by !== profile.id) { const p = pulOf(rawRef.current.cfg.pul); publish(`ref/${t}`, { by, ts: Date.now(), ...(p.cash && p.ref > 0 ? {} : { no: true }) } satisfies Invite); };
       setInvited(isNew && by !== profile.id ? 'new' : 'old');
     });
     return () => { off = true; };
@@ -397,13 +397,15 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     /** Havola orqali kirgan, hali ro'yxatdan o'tmagan (yoki telefonini yozmagan) */
     refWaits: () => !!kv.get(REF_KEY),
     /** Mening taklifim hali hisoblanmagan bo'lsa, buyurtmaga qo'shiladi */
-    refTag: tag && raw.ref[tag] && !raw.pul[raw.ref[tag].by]?.[`r${tag}`] ? tag : undefined,
+    refTag: tag && raw.ref[tag] && !raw.ref[tag].no && !raw.pul[raw.ref[tag].by]?.[`r${tag}`] ? tag : undefined,
     /** Do'stning birinchi safari tugadi: ikkalasiga ham cashback */
     awardRef: (t: string | undefined, friend: string) => { if (!t) return; const inv = rawRef.current.ref[t]; for (const [who, r] of refRows(rawRef.current.pul[inv?.by ?? ''], pulOf(rawRef.current.cfg.pul), inv, t, friend, Date.now())) publish(`pul/${who}/${r[0]}`, r[1]); },
     /** Men chaqirgan, lekin hali birinchi safarini qilmagan do'stlar */
-    friendsWait: (me: string) => Object.entries(raw.ref).filter(([t, x]) => x.by === me && !raw.pul[me]?.[`r${t}`]).length,
+    friendsWait: (me: string) => Object.entries(raw.ref).filter(([t, x]) => x.by === me && !x.no && !raw.pul[me]?.[`r${t}`]).length,
+    /** Havola orqali kelganlar: meniki (me) yoki hammasi */
+    friendsOf: (me?: string) => Object.values(raw.ref).filter((x) => !me || x.by === me).length,
     /** Havoladan ro'yxatdan o'tgan, birinchi safarini hali qilmaganlar (hammasi) */
-    invitesWait: Object.entries(raw.ref).filter(([t, x]) => !raw.pul[x.by]?.[`r${t}`]).length,
+    invitesWait: Object.entries(raw.ref).filter(([t, x]) => !x.no && !raw.pul[x.by]?.[`r${t}`]).length,
     regs: raw.reg,
     dropReg: (id: string) => publish(`reg/${id}`, null),
     clearDriver: (id: string) => publish(`drv/${id}`, null),

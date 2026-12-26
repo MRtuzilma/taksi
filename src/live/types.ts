@@ -287,12 +287,14 @@ export interface Weather { ts: number; temp: number; code: number; mm: number; /
 export interface Money { n: number; k: 'top' | 'day' | 'cash' | 'bonus' | 'spend' | 'fine' | 'ref' | 'gift'; ts: number; t?: Tier }
 /** Admin sozlamasi: on — haydovchilar hisobi, cash — yo'lovchilar cashbacki, fee — kunlik to'lovlar, tel — haydovchi qo'ng'iroq qiladigan raqam */
 export interface Pul { on: boolean; cash: boolean; fee: Record<Tier, number>; bonus: number; tel?: string;
-  /** Do'st chaqirgani uchun: chaqirgan ham, do'sti ham shuncha oladi. 0 — yashirin */
+  /** Do'st chaqirgani uchun: chaqirgan ham, do'sti ham shuncha oladi. 0 — cashbacksiz taklif */
   ref: number;
+  /** Do'stga yuboriladigan havola (admin belgilaydi). Bo'lmasa saytning o'zi */
+  link?: string;
   /** Yangi haydovchiga o'zi beriladigan summa va shu qoida qachon yoqilgani (oldingilarga berilmaydi) */
   gift: number; giftAt?: number }
 /** TAKLIF: kim chaqirgani. Kaliti — do'stning telefon belgisi (raqamning o'zi emas) */
-export interface Invite { by: string; ts: number }
+export interface Invite { by: string; ts: number; /** cashback o'chiq paytda kirgan: keyin yoqilsa ham berilmaydi */ no?: boolean }
 /** RO'YXATDAGI HAYDOVCHI: ishda bo'lmasa ham admin topadi. p4 — telefonning faqat oxirgi 4 raqami */
 export interface Reg { id: string; name: string; plate: string; vehicle: VehicleType; model?: string; color?: string; p4?: string; ts: number }
 export interface Config {
