@@ -73,6 +73,10 @@ export function topView(v: VehicleType, open = false, color?: string): string {
 
 /** Yon ko'rinish: mashina turini tanlash tugmasi uchun. */
 export function sideView(v: VehicleType, color?: string): string {
+  if (color === 'taksi') { // sariq taksi: katakli yo'lak va oq «taksi» belgisi
+    const box = Array.from({ length: 12 }, (_, i) => `<path d="M${14 + i * 6.5} ${i % 2 ? 36.2 : 33}h6.5v3.200h-6.500z" fill="#101817"/>`).join('');
+    return sideView('yengil', 'sariq').replace(/#EBC44E/g, '#FFC61A').replace(/#BF9A30/g, '#E9A800').replace('fill="#F5B700"', 'fill="#fff" stroke="#101817" stroke-width="1.2"').replace('<rect x="95"', box + '<rect x="95"');
+  }
   const c = paint(v, color).c, edge = 'stroke="#7C8784" stroke-width="1.3"';
   const w = (x: number) => `<circle cx="${x}" cy="47" r="9" fill="#1B2422"/><circle cx="${x}" cy="47" r="4" fill="#DDE4E2"/>`;
   return v === 'damas'

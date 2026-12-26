@@ -70,8 +70,8 @@ export function PassengerPlans({ dir0, rides: hasRides, me, point, gps, inCity, 
   const { cfg, now, plans, drivers } = live;
   const [dir, setDir] = useState<Direction>(dir0);
   const [vehicle, setVehicle] = useState(hasRides ?? v0);
-  const [home, setHome] = useState<Place | null>(inCity ? village : point ?? village); // mahalla tomondagi joy
-  const [town, setTown] = useState<Place | null>(inCity ? point : null); // shahar tomondagi joy (tanlanmasa, shahar bekati)
+  const [home, setHome] = useState<Place | null>(inCity && dir0 === 'toMahalla' ? village : point ?? village); // mahalla tomondagi joy
+  const [town, setTown] = useState<Place | null>(inCity && dir0 === 'toMahalla' ? point : null); // shahar tomondagi joy (tanlanmasa, shahar bekati)
   const [lineId, setLineId] = useState(line0?.id);
   const [pick, setPick] = useState<'home' | 'town' | null>(null);
   const [lineSheet, setLineSheet] = useState(false);
@@ -89,7 +89,7 @@ export function PassengerPlans({ dir0, rides: hasRides, me, point, gps, inCity, 
   const [slot, setSlot] = useState<number | null>(null);
   const [part, setPart] = useState(0); // ertalab, kunduzi, kechqurun
   const [kindW, setKindW] = useState<VehicleType | null>(null); // farqi yo'q, Damas yoki yengil
-  const [tab, setTab] = useState<'vaqt' | 'reys'>(hasRides ? 'reys' : 'vaqt'); // e'lon qilingan reys bo'lsa, darhol o'sha ko'rinadi
+  const [tab, setTab] = useState<'vaqt' | 'reys'>('reys'); // avval haydovchilar tuzgan tayyor reyslar
   const near = linesHere(linesNear(cfg.lines, home, me.mahallaId)).map((x) => x.line).slice(0, LINES_MAX);
   const line = cfg.lines.find((l) => l.id === lineId) ?? near[0] ?? null;
   useEffect(() => { if (line && !carsOn(line)) { setVehicle('damas'); setKindW('damas'); } else setKindW(null); }, [line?.id, line?.car]); // admin yengil avtolarni bu yo'nalishga qo'shmagan
@@ -109,7 +109,6 @@ export function PassengerPlans({ dir0, rides: hasRides, me, point, gps, inCity, 
   // To'lgan reys boshqalarga ko'rinmaydi, o'zim yozilganim esa doim ko'rinadi. Vaqti bo'yicha.
   const rows = plans.map((p) => ({ p, i: info(p), l: cfg.lines.find((x) => x.id === p.lineId) })).filter((x) => x.l);
   const mine = rows.filter((x) => x.i.mine), asks = live.asks.filter((x) => x.pid === me.id && x.state === 'sent');
-  const list = rows.filter((x) => !x.i.mine && x.i.free > 0 && x.p.at > now && x.p.dir === dir && x.p.vehicle === vehicle && x.p.lineId === line?.id);
   // Vaqtga yozilganlar: necha kishi ekani hammaga, kimligi faqat qabul qilgan haydovchiga
   const PARTS = [['Ertalab', 5, 11], ['Kunduzi', 12, 16], ['Kechqurun', 17, 21]] as const;
   const inPart = (k: number) => slots(now, wDay).filter((t) => { const h = new Date(t).getHours(); return h >= PARTS[k][1] && h <= PARTS[k][2]; });
@@ -117,7 +116,19 @@ export function PassengerPlans({ dir0, rides: hasRides, me, point, gps, inCity, 
   const pickBtn = (on: boolean) => `h-12 rounded-xl border-2 text-[15px] font-extrabold disabled:opacity-40 ${on ? 'border-brand bg-brand-soft' : 'border-line'}`;
   const free = rows.filter((x) => !x.i.mine && x.i.free > 0 && x.p.at > now && x.p.dir === dir && x.p.lineId === line?.id), list0 = free.length;
   /** Tanlangan vaqtga yaqin (20 daqiqa) tayyor reyslar */
-  const rides = slot ? free.filter((x) => Math.abs(x.p.at - slot) <= 20 * 60_000 && x.i.free >= n && (!kindW || x.p.vehicle === kindW)) : [];
+const closeTo = (t: number, l: string | undefined, d: Direction, v?: VehicleType | null) => rows.filter((x) => !x.i.mine && x.i.free > 0 && x.p.at > now && x.p.lineId === l && x.p.dir === d && Math.abs(x.p.at - t) <= 20 * 60_000 && (!v || x.p.vehicle === v)).sort((x, y) => Math.abs(x.p.at - t) - Math.abs(y.p.at - t) || Number(y.p.vehicle === 'damas') - Number(x.p.vehicle === 'damas'));
+  const rides = slot ? closeTo(slot, line?.id, dir) : [];
+  // Taklif ekrandan pastda qolib ketmasin
+  useEffect(() => { if (slot) document.getElementById('ug-taklif')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [slot]);
+  /** Reysni ochadi: kerakli joylar oldindan belgilangan bo'ladi */
+  const take = (p: Plan, k: number) => { const i = info(p); setOpen(p.id); setStop(null); setWant(Array.from({ length: p.capacity }, (_, x) => x + 1).filter((x) => !i.taken.includes(x)).slice(0, k)); };
+  /** TAKLIF: tanlangan vaqtda haydovchi o'zi reys qo'ygan bo'lsa */
+  const offer = ({ p, i }: (typeof rows)[number], k: number) => (
+    <div key={'t' + p.id} className="flex flex-col gap-2.5 rounded-2xl border-2 border-brand bg-brand-soft p-3">
+      <div className="flex items-center gap-3"><Pic v={p.vehicle} c={p.color} /><span className="min-w-0 flex-1 leading-tight"><b className="block text-[17px]">{clock(p.at)} da {p.vehicle === 'damas' ? 'Damas' : 'yengil avto'} ketadi</b><span className="mt-0.5 block text-[15px] font-extrabold text-brand-ink">{i.free} ta bo‘sh joy bor</span><span className="block truncate text-[13px] text-ink-2">{p.driverName}, {p.plate}</span></span></div>
+      <button onClick={() => take(p, Math.min(k, i.free))} className="h-12 rounded-xl bg-brand text-[15px] font-extrabold text-ink">{i.free < k ? `${i.free} kishiga joy olish` : 'Shu mashinadan joy olish'}</button>
+    </div>
+  );
   const myWants = live.wants.filter((w) => w.pid === me.id);
   const heads = (t: number) => live.wants.filter((w) => w.at === t && w.lineId === line?.id && w.dir === dir).reduce((x, w) => x + w.seats, 0);
   const cars = line && a ? bookableCars(vehicle, line.id, dir, a, drivers, now) : [];
@@ -162,7 +173,7 @@ export function PassengerPlans({ dir0, rides: hasRides, me, point, gps, inCity, 
     return (<>
       <Overlay title={whenText(open.at, now)} onClose={() => setOpen(null)} footer={i.mine
         ? <ConfirmButton confirmText="Ha, joyimni bo‘shataman" onConfirm={() => { live.clearBooking(open.id, me.id); setOpen(null); }} className="h-14 w-full rounded-xl2 border-[1.5px] border-line text-[15px] font-extrabold text-red-700">Bormayman, joyimni bo‘shatish</ConfirmButton>
-        : <button disabled={!seats.length || !ends || live.status !== 'ulandi'} onClick={() => { if (!ends) return; live.publishBooking({ planId: open.id, pid: me.id, name: me.name, pk: live.pub, seatIds: seats, pickup: ends.pickup, drop: ends.drop, walk: ends.walk && { m: ends.walk.m, sec: ends.walk.sec }, price: one * seats.length, ts: Date.now() }); if (stop) onLearn(oLine.id, open.dir, stop); setOpen(null); }} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{!a || !b ? 'Chiqadigan joyni belgilang' : seats.length ? `${seats.length} joyni band qilish, ${som(one * seats.length)}` : 'Joyni tanlang'}</button>}>
+        : <button disabled={!seats.length || !ends || live.status !== 'ulandi'} onClick={() => { if (!ends) return; live.wants.filter((w) => w.pid === me.id && w.lineId === open.lineId && w.dir === open.dir && Math.abs(w.at - open.at) <= 20 * 60_000).forEach((w) => live.clearWant(w.id)); /* o'zi yozilgan so'rov endi kerak emas */ live.publishBooking({ planId: open.id, pid: me.id, name: me.name, pk: live.pub, seatIds: seats, pickup: ends.pickup, drop: ends.drop, walk: ends.walk && { m: ends.walk.m, sec: ends.walk.sec }, price: one * seats.length, ts: Date.now() }); if (stop) onLearn(oLine.id, open.dir, stop); setOpen(null); }} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{!a || !b ? 'Chiqadigan joyni belgilang' : seats.length ? `${seats.length} joyni band qilish, ${som(one * seats.length)}` : 'Joyni tanlang'}</button>}>
         <div className="mb-3 flex items-center gap-3 rounded-2xl bg-bg p-3"><LineNo no={oLine.no} color={lineColor(oLine)} /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-base">{oLine.name}, {dirText(open.dir).toLowerCase()}</b><span className="text-[13px] text-ink-2">{open.driverName}, {open.plate}</span></span><Pic v={open.vehicle} c={open.color} /></div>
         {i.mine && open.note && <p className="mb-3 rounded-2xl bg-brand-soft p-3.5 text-[15px] font-bold">{open.driverName}: {open.note.text}</p>}
         {i.mine && open.pk && <button onClick={() => onCall(open)} className="mb-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-line text-[15px] font-extrabold"><Icon name="phone" size={18} />Haydovchiga qo‘ng‘iroq</button>}
@@ -197,12 +208,13 @@ export function PassengerPlans({ dir0, rides: hasRides, me, point, gps, inCity, 
     <Overlay title="Oldindan band qilish" onClose={onClose}>
       <div className="flex flex-col gap-3">
         {mine.map(card)}
-        {myWants.map((w) => (
-          <div key={w.id} className="flex items-center gap-3 rounded-2xl border-2 border-brand bg-brand-soft p-3">
+        {myWants.map((w) => { const x = closeTo(w.at, w.lineId, w.dir, w.v)[0]; return (<div key={w.id} className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-3 rounded-2xl border-2 border-brand bg-brand-soft p-3">
             <span className="min-w-0 flex-1 leading-tight"><b className="block text-[19px]">{whenText(w.at, now)}</b><span className="block text-[13px] text-ink-2">{w.seats} kishi, {dirText(w.dir).toLowerCase()}{w.v ? `, ${w.v === 'damas' ? 'Damas' : 'yengil avto'}` : ''}. Haydovchi kutilyapti</span></span>
             <button onClick={() => live.clearWant(w.id)} className="h-11 flex-none rounded-xl bg-white px-3 text-sm font-extrabold shadow-md">Bekor</button>
           </div>
-        ))}
+          {x && offer(x, w.seats)}
+        </div>); })}
         {asks.map((x) => (
           <div key={x.id} className="flex items-center gap-3 rounded-2xl bg-gold-soft p-3">
             <Pic v={x.vehicle} c={x.color} /><span className="min-w-0 flex-1 leading-tight"><b className="block text-[17px]">{whenText(x.at, now)}</b><span className="block truncate text-[13px] text-gold-ink">{x.plate}, haydovchi javobi kutilyapti</span></span>
@@ -210,7 +222,7 @@ export function PassengerPlans({ dir0, rides: hasRides, me, point, gps, inCity, 
           </div>
         ))}
         {sent && myWants.length > 0 && <p role="status" className="text-[15px] font-bold text-brand-ink">Yozildingiz. Haydovchi qabul qilsa, xabar beramiz.</p>}
-        <div role="tablist" className="grid grid-cols-2 gap-2">{([['vaqt', 'Vaqt belgilash', 'Haydovchi sizni topadi'], ['reys', 'Tayyor reyslar', list0 ? `${list0} ta reys bor` : 'Haydovchi e’lon qilgan']] as const).map(([k, t, x]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex min-h-[60px] flex-col items-center justify-center rounded-2xl border-2 leading-tight ${tab === k ? 'border-brand bg-brand-soft' : 'border-line'}`}><b className="text-[15px]">{t}</b><span className="text-[13px] text-ink-2">{x}</span></button>)}</div>
+        <div role="tablist" className="grid grid-cols-2 gap-2">{([['reys', 'Tayyor reyslar', list0 ? `${list0} ta reys bor` : 'Haydovchi e’lon qilgan'], ['vaqt', 'O‘zingiz belgilang', 'Vaqtni o‘zingiz tanlaysiz']] as const).map(([k, t, x]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex min-h-[60px] flex-col items-center justify-center rounded-2xl border-2 leading-tight ${tab === k ? 'border-brand bg-brand-soft' : 'border-line'}`}><b className="text-[15px]">{t}</b><span className="text-[13px] text-ink-2">{x}</span></button>)}</div>
         <DirTabs dir={dir} onChange={setDir} />
         {/* Joyi o'zi olinadi (turgan joyi va mahallasi). Faqat aniqlanmagan bo'lsa so'raladi */}
         {(!a || !b) && points}
@@ -223,28 +235,28 @@ export function PassengerPlans({ dir0, rides: hasRides, me, point, gps, inCity, 
             <h2 className="mt-1 text-lg font-extrabold">2. Soat nechada?</h2>
             <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1">{PARTS.map(([t, h0, h1], k) => <button key={t} disabled={!inPart(k).length} aria-pressed={partNow === k} onClick={() => { setPart(k); setSlot(null); }} className={`flex min-h-12 flex-col items-center justify-center rounded-[11px] leading-tight disabled:opacity-40 ${partNow === k ? 'bg-white shadow-sm' : 'text-ink-2'}`}><b className="text-[15px]">{t}</b><span className="text-[12px]">{h0}:00 – {h1}:30</span></button>)}</div>
             <div role="radiogroup" aria-label="Ketish vaqti" className="grid grid-cols-4 gap-2">
-              {inPart(partNow).map((t) => { const h = heads(t); return <button key={t} role="radio" aria-checked={slot === t} onClick={() => setSlot(slot === t ? null : t)} className={`flex h-14 flex-col items-center justify-center rounded-xl border-2 leading-tight ${slot === t ? 'border-brand bg-brand text-ink' : 'border-line'}`}><b className="text-[17px]">{clock(t)}</b>{h > 0 && <span className={`text-[12px] font-bold ${slot === t ? '' : 'text-brand-ink'}`}>{h} kishi</span>}</button>; })}
+              {inPart(partNow).map((t) => { const h = heads(t); return <button key={t} role="radio" aria-checked={slot === t} onClick={() => setSlot(slot === t ? null : t)} className={`flex h-14 flex-col items-center justify-center rounded-xl border-2 leading-tight ${slot === t ? 'border-brand bg-brand text-ink' : 'border-line'}`}><b className="text-[17px]">{clock(t)}</b>{closeTo(t, line.id, dir).some((x) => Math.abs(x.p.at - t) < 15 * 60_000) ? <span className={`text-[12px] font-extrabold ${slot === t ? '' : 'text-brand-ink'}`}>reys bor</span> : h > 0 && <span className={`text-[12px] font-bold ${slot === t ? '' : 'text-brand-ink'}`}>{h} kishi</span>}</button>; })}
             </div>
-            {!slot ? <p className="text-[15px] text-ink-2">Vaqtni bosing. Raqam ostidagi son shu vaqtga yozilgan odamlar.</p> : <>
+            {!slot ? <p className="text-[15px] text-ink-2">Vaqtni bosing. «reys bor» — shu vaqtda ketadigan mashina bor, son esa shu vaqtga yozilgan odamlar.</p> : <>
+              {rides.length > 0 && <><b className="mt-1 text-[15px]">Shu vaqtda tayyor mashina bor:</b><div id="ug-taklif" className="flex flex-col gap-2.5">{rides.map((x) => offer(x, n))}</div><p className="text-[15px] font-bold">Yoki boshqa mashina kutib, o‘zingiz yoziling:</p></>}
               <h2 className="mt-1 text-lg font-extrabold">3. Qaysi mashinada?</h2>
               <div role="radiogroup" aria-label="Qaysi mashinada" className="grid grid-cols-3 gap-2">{([[null, 'Farqi yo‘q', 'tezroq topiladi'], ['damas', 'Damas', som(seatPrice(noWeather(cfg), 'damas', line))], ['yengil', 'Yengil', som(seatPrice(noWeather(cfg), 'yengil', line))]] as [VehicleType | null, string, string][]).filter(([v]) => carsOn(line) || v === 'damas').map(([v, t, x]) => <button key={t} role="radio" aria-checked={kindW === v} onClick={() => setKindW(v)} className={`flex min-h-[56px] flex-col items-center justify-center rounded-2xl border-2 leading-tight ${kindW === v ? 'border-brand bg-brand-soft' : 'border-line'}`}><b className="text-[15px]">{t}</b><span className="text-[13px] text-ink-2">{x}</span></button>)}</div>
               <div className="flex items-center justify-between"><span className="text-lg font-extrabold">4. Necha kishi?</span><Stepper label="Necha kishi" value={n} min={1} max={kindW === 'damas' ? 6 : 4} onChange={setN} /></div>
               {board && <div className="-mt-3">{board}</div>}
-              {rides.length > 0 && <><b className="mt-1 text-[15px]">Shu vaqtda tayyor reys bor, darhol joy olasiz:</b>{rides.map(card)}</>}
               <button disabled={!ends || live.status !== 'ulandi' || myWants.some((w) => w.at === slot)} onClick={() => { if (!ends) return; live.publishWant({ id: newId('w'), pid: me.id, name: me.name, pk: live.pub, v: kindW ?? undefined, lineId: line.id, dir, at: slot, seats: n, pickup: ends.pickup, drop: ends.drop, walk: ends.walk && { m: ends.walk.m, sec: ends.walk.sec }, ts: Date.now() }); setSlot(null); setN(1); setSent(true); }} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{myWants.some((w) => w.at === slot) ? 'Bu vaqtga yozilgansiz' : !ends ? 'Hisoblanmoqda…' : `${whenText(slot, now)} ga yozilish`}</button>
               <p className="text-[13px] text-ink-2">Haydovchi qabul qilsa, sizga xabar keladi. Ismingizni faqat qabul qilgan haydovchi, joyingiz va telefoningizni esa ketishga 30 daqiqa qolganda ko‘radi.</p>
             </>}
           </section>
         )}
         {tab === 'reys' && <>
+        {line && <>
+          <h2 className="mt-1 text-lg font-extrabold">Haydovchilar tuzgan reyslar</h2>
+          {free.map(card)}
+          {!free.length && <div className="flex flex-col gap-2.5 rounded-2xl bg-soft p-3.5"><p className="text-[15px] font-semibold">Hozircha {dirText(dir).toLowerCase()} reys e’lon qilinmagan.</p><button onClick={() => setTab('vaqt')} className="h-12 rounded-xl bg-brand text-[15px] font-extrabold text-ink">O‘zingiz vaqt belgilang</button></div>}
+          <h2 className="mt-1 text-lg font-extrabold">Hozir ishlayotgan mashinalar</h2>
         <div role="radiogroup" aria-label="Mashina turi" className="grid grid-cols-2 gap-2">
           {(['damas', 'yengil'] as const).filter((v) => v === 'damas' || carsOn(line)).map((v) => <button key={v} role="radio" aria-checked={vehicle === v} onClick={() => setVehicle(v)} className={`flex min-h-[56px] items-center gap-2 rounded-2xl border-2 px-2.5 text-left ${vehicle === v ? 'border-brand bg-brand-soft' : 'border-line'}`}><Pic v={v} /><b className="text-[15px]">{v === 'damas' ? 'Damas' : 'Yengil'}</b></button>)}
         </div>
-        {line && <>
-          <h2 className="mt-1 text-lg font-extrabold">Vaqti e’lon qilingan reyslar</h2>
-          {list.map(card)}
-          {!list.length && <p className="text-[15px] text-ink-2">Hozircha yo‘q. Quyidagi mashinalardan birini kerakli vaqtga so‘rang.</p>}
-          <h2 className="mt-1 text-lg font-extrabold">Hozir ishlayotgan mashinalar</h2>
           {cars.map((d) => (
             <button key={d.id} disabled={asks.some((x) => x.driverId === d.id)} onClick={() => { setCar(d.id); setStop(null); setN(1); }} className="flex w-full items-center gap-3 rounded-2xl border-2 border-line p-3 text-left disabled:opacity-50">
               <Pic v={d.vehicle} c={d.color} />

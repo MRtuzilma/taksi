@@ -726,12 +726,14 @@ export default function Yolovchi() {
   const n = nearest(vehicle, need);
 
   // Tariflar: ilovada ko'p chaqirilgani birinchi turadi (shu va oldingi oy bo'yicha)
+  // «Birga» doim Damasning yonida turadi
+  const use = (k: Tier) => (k === 'damas' || k === 'birga' ? Math.max(live.tierUse.damas, live.tierUse.birga) + 0.5 : live.tierUse[k]);
   const tiers = ([
     { k: 'damas', v: 'damas', w: false, f: false, t: 'Damas', cost: line ? som(seatPrice(cfg, 'damas', line)) : '' },
     { k: 'birga', v: 'yengil', w: false, f: false, t: 'Birga', cost: line ? som(seatPrice(cfg, 'yengil', line)) : '' },
     { k: 'butun', v: 'yengil', w: true, f: false, t: 'Butun', cost: tier === 'butun' && price != null ? som(price) : 'istalgan joyga' },
     { k: 'komfort', v: 'yengil', w: true, f: true, t: 'Komfort', cost: tier === 'komfort' && price != null ? som(price) : `${som(withSur(cfg.comfortMin, cfg)).replace(' so‘m', '')} dan` },
-  ] as { k: Tier; v: VehicleType; w: boolean; f: boolean; t: string; cost: string }[]).filter((x) => x.k !== 'birga' || birga).sort((a, b) => live.tierUse[b.k] - live.tierUse[a.k]);
+  ] as { k: Tier; v: VehicleType; w: boolean; f: boolean; t: string; cost: string }[]).filter((x) => x.k !== 'birga' || birga).sort((a, b) => use(b.k) - use(a.k) || Number(a.k === 'birga') - Number(b.k === 'birga'));
   /** O'zim belgilagan eng yaqin ketish vaqti */
   /** «Band qilish» yonidagi son: faqat shu yo'nalish va shu tomonga, hali ketmagan, joyi bor reyslar. Oyna ochilganda aynan shular ko'rinadi */
   const ridesNow = whole || !line ? [] : live.plans.filter((p) => p.at > now && p.lineId === line.id && p.dir === dir && !booked.includes(p) && planSeats(p, live.bookings(p.id)).free > 0);
@@ -861,7 +863,7 @@ export default function Yolovchi() {
                 return (
                   <button key={k} role="radio" aria-checked={on} onClick={() => { if (on) return; setVehicle(v); setComfort(f); setPicked([]); setSeatsN(w ? CAPACITY.yengil : whole ? 1 : Math.min(seats, v === 'yengil' ? 3 : CAPACITY.damas)); }}
                     className={`flex min-w-[112px] flex-1 flex-col items-start gap-0.5 rounded-2xl border-2 px-2.5 pb-2 pt-1.5 text-left leading-tight ${on ? 'border-brand bg-brand-soft' : 'border-line'}`}>
-                    <span className="flex w-full items-center justify-between gap-1"><Side v={v} w={50} c={f ? 'qora' : w ? 'feruza' : 'oq'} /><span className={`whitespace-nowrap text-[13px] font-extrabold ${e != null ? 'text-brand-ink' : 'text-ink-3'}`}>{e != null ? fmtMin(e).replace('daqiqa', 'daq') : 'yo‘q'}</span></span>
+                    <span className="flex w-full items-center justify-between gap-1"><Side v={v} w={50} c={w ? 'taksi' : 'oq'} /><span className={`whitespace-nowrap text-[13px] font-extrabold ${e != null ? 'text-brand-ink' : 'text-ink-3'}`}>{e != null ? fmtMin(e).replace('daqiqa', 'daq') : 'yo‘q'}</span></span>
                     <span className="mt-0.5 block text-[14px] font-extrabold">{t}</span>
                     <span className="block whitespace-nowrap text-[13px] font-semibold text-ink-2">{cost || '—'}</span>
                   </button>

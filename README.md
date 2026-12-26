@@ -1,6 +1,11 @@
-# SHAHARGA — sinov versiyasi (v0.23)
+# SHAHARGA — sinov versiyasi (v0.24)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.24 da nima yangi
+- **Band qilish:** avval haydovchilar tuzgan tayyor reyslar, keyin «O'zingiz belgilang». Tanlangan vaqtda (20 daqiqa farq bilan) reys bo'lsa, bo'sh joyi bilan taklif qilinadi; yozilib qo'ygan yo'lovchiga ham chiqadi (`Plans.tsx`, `closeTo`, `offer`).
+- «Birga» doim Damas yonida; «Butun» va «Komfort» sariq taksi rasmida (`sideView(…, 'taksi')`).
+- v0.24.0 dagi katta doirali ko'rinish bekor qilindi (git tarixida turadi: 40e54b7).
 
 ## v0.23 da nima yangi
 - **Joy tanlash (v0.23.4):** barmoq xaritada turganda panel o'zgarsa ham surish uzilmaydi (`LiveMap.tsx`, `finger`, `late`); boshqa joy tanlansa, eski bekat ko'rsatilmaydi (`endsRaw.of`).
