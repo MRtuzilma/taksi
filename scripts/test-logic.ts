@@ -1,5 +1,8 @@
 import { driverStars, missed, seeOf, served } from '../src/live/dispatch';
 import { balance, bonusRow, canPay, cashback, bornAt, cashStats, cleanLink, inviteUrl, dayFees, findDriver, fineRow, giftRow, phoneTag, pulOf, refRows, refSum, tierOf } from '../src/live/pul';
+import { fromInput, dayInput, gameFor, pickIndex, pool, ticketNo, tripsIn } from '../src/live/game';
+import { makeXlsx } from '../src/live/xlsx';
+import { writeFileSync } from 'node:fs';
 import type { Money } from '../src/live/types';
 import { usual } from '../src/live/plans';
 import { autoPick, stopKey } from '../src/live/ride';
@@ -376,6 +379,20 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   phoneTag('+998901234567').then((x) => { if (!/^[0-9a-f]{6}$/.test(x ?? '')) { console.error('XATO: telefon belgisi'); process.exit(1); } });
   const raw = applyMessage(applyMessage({ pul: {} } as never, ['pul', 'u', 'x'], { n: 5, k: 'top', ts: 1 }, false), ['pul', 'u', 'x'], { n: 500, k: 'top', ts: 2 }, false);
   check('Yozilgan pul yozuvi o‘zgarmaydi va o‘chmaydi', raw.pul.u.x.n === 5 && applyMessage(raw, ['pul', 'u', 'x'], null, false) === raw);
+}
+
+{ // YUTUQLI O'YIN
+  const g = { id: 'y1', on: true, title: 'TV', terms: '', from: fromInput('2026-12-01'), to: fromInput('2026-12-31', true), trips: 10, dtrips: 0, price: 0 };
+  check('O‘yin kunlari boshidan oxirigacha hisoblanadi', dayInput(g.to) === '2026-12-31' && tripsIn(g, [g.from, g.to, g.from - 1, g.to + 1]) === 2);
+  check('Haydovchi uchun shart qo‘yilmasa, unga ko‘rinmaydi; o‘chirilsa hech kimga', gameFor(g, 'p') && !gameFor(g, 'd') && gameFor({ ...g, dtrips: 5 }, 'd') && !gameFor({ ...g, on: false }, 'p') && !gameFor(undefined, 'p'));
+  const cnt = [0, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < 70_000; i++) cnt[pickIndex(7)]++;
+  check('Lototron: imkoniyat hammada teng', cnt.every((x) => Math.abs(x - 10_000) < 500));
+  let k = 0; check('Lototron: qoldiq birinchilarga ustunlik bermaydi', pickIndex(3, () => [4294967295, 5][k++]) === 2 && k === 2 && pickIndex(0) === -1);
+  const e = (n: string) => ({ n, r: 'p' as const, h: 'trip' as const, t: 10, ts: 1 });
+  check('Yutgan odam qayta tanlanmaydi', pool({ b: e('B'), a: e('A') }, [{ tag: 'a', n: 'A', ts: 1, of: 2 }]).map(([t]) => t).join() === 'b' && ticketNo('0000ff') === '00000255');
+  const z = applyMessage(applyMessage({ gwn: {} } as never, ['gwn', 'y', 'a'], { tag: 'a', n: 'A', ts: 1, of: 2 }, false), ['gwn', 'y', 'a'], null, false);
+  check('G‘olib yozuvi o‘chmaydi', z.gwn.y.a.n === 'A');
+  if (process.env.XLSX) writeFileSync(process.env.XLSX, makeXlsx('Ro\'yxat', ['№', 'Ism', 'Telefon'], [[1, 'O‘tkir & <b>', '+998 90 111 22 33'], [2, '=1+1', '']], [6, 20, 20]));
 }
 
 console.log(`\nHammasi to‘g‘ri: ${ok} ta tekshiruv.`);

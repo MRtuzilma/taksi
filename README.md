@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.26)
+# SHAHARGA — sinov versiyasi (v0.27)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.27 da nima yangi
+- **Yo'lovchi menyusi** tartiblandi, xaritada bor tungi rejim va 3D menyudan olindi.
+- **Yordam markazi va Ilova haqida** (`About.tsx`, matnlar `src/live/about.ts`): yangiliklar (faqat sezilarli o'zgarishda yoziladi), qo'llanma, maxfiylik siyosati. Telefon, Telegram va pochtani admin kiritadi (Sozlama, «Yordam va aloqa»).
+- **Yutuqli o'yin** (`Game.tsx`, `src/live/game.ts`): admin yoqadi. Bitta telefon raqamiga bitta chipta, lototron himoyalangan tasodifiy son bilan, natija o'chmaydi, ro'yxat Excelga chiqadi (`xlsx.ts`). Telefonlar shifrlangan, faqat o'yin yaratilgan brauzerda ochiladi.
+- Chipta sotish (cashbackdan) standart o'chiq: lotereya litsenziyasi masalasi yurist bilan hal qilinishi kerak.
 
 ## v0.26 da nima yangi
 - **Do'st chaqirish** (menyuda): shaxsiy havola `?do=<raqam>`. Do'st telefon raqami bilan ro'yxatdan o'tib, birinchi safarini (haydovchi birinchi buyurtmasini) tugatsa, ikkalasiga ham cashback. Raqam oldin ro'yxatdan o'tgan bo'lsa, berilmaydi (`phn/<belgi>`, `ref/<belgi>`; raqamning o'zi serverga yozilmaydi).

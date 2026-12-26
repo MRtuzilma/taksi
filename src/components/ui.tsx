@@ -98,13 +98,14 @@ export function Overlay({ title, onClose, children, footer }: { title: string; o
 
 /** Telefonning "orqaga" tugmasi ilovadan chiqib ketmasin: avval ochiq oynani yopadi. */
 export function useBack(open: boolean, close: () => void, off = false) {
-  const ref = useRef(close);
-  ref.current = close;
+  const ref = useRef(close), still = useRef(open);
+  ref.current = close; still.current = open;
   useEffect(() => {
     if (!open || off) return;
     history.pushState({ ug: 1 }, '');
     let popped = false;
-    const h = () => { popped = true; ref.current(); };
+    // Ichma-ich oynada faqat ustkisi yopiladi: keyingi «orqaga» ham ilovadan chiqarib yubormasin
+    const h = () => { popped = true; ref.current(); setTimeout(() => { if (still.current && popped) { history.pushState({ ug: 1 }, ''); popped = false; } }, 60); };
     window.addEventListener('popstate', h);
     return () => { window.removeEventListener('popstate', h); if (!popped) history.back(); };
   }, [open, off]);
@@ -173,6 +174,17 @@ export function NightButton({ className = '' }: { className?: string }) {
   return <button aria-pressed={dark} aria-label={dark ? 'Kunduzgi rejim' : 'Tungi rejim'} onClick={() => setLook({ dark: !dark })} className={`flex flex-none items-center justify-center rounded-2xl bg-white ${className}`}><Icon name={dark ? 'sun' : 'moon'} /></button>;
 }
 /** Ovoz va ko'rinish: har kim o'ziga moslaydi */
+/** Menyu qatori */
+export function Row({ icon, t, s, v, onClick, off, open }: { icon: string; t: string; s?: string; v?: string; onClick: () => void; off?: boolean; open?: boolean }) {
+  return (
+    <button disabled={off} aria-expanded={open} onClick={onClick} className="flex min-h-[60px] w-full items-center gap-3 border-b border-hair py-2.5 text-left last:border-0 disabled:opacity-40">
+      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon name={icon} size={20} /></span>
+      <span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">{t}</b>{s && <span className="block truncate text-[13px] text-ink-2">{s}</span>}</span>
+      {v && <b className="flex-none text-[15px] text-brand-ink">{v}</b>}
+      <Icon name="next" size={18} className={`flex-none text-ink-3 ${open == null ? '' : open ? '-rotate-90' : 'rotate-90'}`} />
+    </button>
+  );
+}
 export function Prefs({ driver }: { driver?: boolean }) {
   const { voice, dark, tilt, guide } = useLook();
   const row = (t: string, on: boolean, f: () => void) => <button role="switch" aria-checked={on} onClick={f} className="flex min-h-12 items-center justify-between gap-3 text-left text-[15px] font-bold">{t}<span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${on ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-[#fff] shadow" /></span></button>;
@@ -183,8 +195,8 @@ export function Prefs({ driver }: { driver?: boolean }) {
         {([['madina', 'Madina'], ['temur', 'Temur'], ['off', 'Ovozsiz']] as [Voice, string][]).map(([k, t]) => <button key={k} role="radio" aria-checked={voice === k} onClick={() => { setLook({ voice: k }); if (k !== 'off') say('hello', k); }} className={`h-11 rounded-[11px] text-[15px] font-extrabold ${voice === k ? 'bg-brand text-ink' : 'text-ink-2'}`}>{t}</button>)}
       </div>
       {driver && row('Yo‘lni ovozda ko‘rsatish', guide, () => setLook({ guide: !guide }))}
-      {row('Tungi rejim', dark, () => setLook({ dark: !dark }))}
-      {row('Xarita 3D ko‘rinishda', tilt, () => setLook({ tilt: !tilt }))}
+      {driver && row('Tungi rejim', dark, () => setLook({ dark: !dark }))}
+      {driver && row('Xarita 3D ko‘rinishda', tilt, () => setLook({ tilt: !tilt }))}
     </div>
   );
 }
@@ -240,6 +252,11 @@ const PATHS: Record<string, ReactNode> = {
   bell: <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />,
   chat: <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 10h8M8 13h5" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  wallet: <><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10h18M16 14.500h1.500" /></>,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M4 7.500l8 6 8-6" /></>,
+  lock: <><rect x="5" y="11" width="14" height="9" rx="2.500" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  gift: <><rect x="4" y="11" width="16" height="9" rx="2" /><path d="M3 8h18v3H3zM12 8v12M12 8c-2-5-7-4-5-1 .8 1 3 1 5 1zM12 8c2-5 7-4 5-1-.8 1-3 1-5 1z" /></>,
+  download: <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   send: <path d="M4 12l16-8-6 17-3-7-7-2z" />,

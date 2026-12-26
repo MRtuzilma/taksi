@@ -6,7 +6,7 @@ import { cleanPhone, showPhone } from '../live/contact';
 import { isLive } from '../live/dispatch';
 import { som } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
-import { MONEY_NAME, TIER_NAME, balance, cashStats, cashback, cleanLink, dayKey, findDriver, inviteUrl, pulOf, refSum, signed } from '../live/pul';
+import { MONEY_NAME, TIER_NAME, balance, cashStats, cashback, cleanLink, dayKey, driverCash, findDriver, inviteUrl, pulOf, refSum, signed } from '../live/pul';
 import type { Money, OrderView, Pul, Reg, Tier, VehicleType } from '../live/types';
 import { ConfirmButton, Icon, Overlay } from './ui';
 
@@ -110,7 +110,8 @@ export function CashReport() {
           {big(d.joined, 'do‘st orqali kelgan haydovchi', som(d.ref))}
           {row('Haydovchilar chaqirgan do‘stlar', `${d.called} ta`)}
           {row('Yo‘lovchilar cashbackdan to‘lagani', som(d.got))}
-          {row('Do‘st cashbacki, boshidan beri', som(d.have), true)}
+          {d.game > 0 && row('Yutuqli o‘yin chiptasiga', som(d.game))}
+          {row('Do‘st cashbackidan qolgani', som(d.have), true)}
         </section>
         <section className="rounded-2xl bg-white p-4"><h2 className="mb-2 text-lg font-extrabold">Yo‘lovchilar</h2>
           {big(r.joined, 'do‘st orqali kelgan yo‘lovchi', som(r.ref + r.bonus))}
@@ -119,6 +120,7 @@ export function CashReport() {
           {row('Safarlar uchun berilgan', som(r.bonus))}
           {r.fine > 0 && row('Bekor qilgani uchun ayirilgan', som(r.fine))}
           {row('Yo‘l haqiga ishlatilgan', som(r.spend))}
+          {r.game > 0 && row('Yutuqli o‘yin chiptasiga', som(r.game))}
           {row('Hozir qo‘lida turgani', som(r.have), true)}
         </section>
       </div>
@@ -218,11 +220,11 @@ export function CashbackSheet({ me, driver, onInvite, onClose }: { me: string; d
   return (
     <Overlay title="Cashback" onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <div className="rounded-2xl bg-brand-soft p-5 text-center"><span className="block text-[15px] font-bold text-ink-2">Yig‘ilgan</span><b className="block text-[40px] leading-tight text-brand-ink">{som(driver ? refSum(w) : cashback(w))}</b></div>
+        <div className="rounded-2xl bg-brand-soft p-5 text-center"><span className="block text-[15px] font-bold text-ink-2">Yig‘ilgan</span><b className="block text-[40px] leading-tight text-brand-ink">{som(driver ? driverCash(w) : cashback(w))}</b></div>
         {driver ? <p className="text-[15px] leading-relaxed">Bu yerda sizning mablag‘ingiz yig‘iladi. {p.ref > 0 ? `Do‘stingizni ilovaga chaqirsangiz, har biri uchun ${som(p.ref)} qo‘shiladi. ` : ''}Do‘stingiz haydovchi bo‘lsa ham, yo‘lovchi bo‘lsa ham hisoblanadi. Yig‘ilgan cashbackdan kelgusida ilova ichida pul o‘rnida foydalanasiz. Qancha ko‘p do‘st chaqirsangiz, shuncha ko‘p yig‘iladi, yo‘lovchingiz ham ko‘payadi.</p>
           : <p className="text-[15px] leading-relaxed">Har safaringiz uchun {som(p.bonus)} cashback qo‘shiladi. {p.ref > 0 ? `Do‘stingizni chaqirsangiz, yana ${som(p.ref)} olasiz. ` : ''}{p.on ? 'Yo‘l haqiga yetganda, bekatga yaqinlashganingizda undan to‘lashni o‘zimiz so‘raymiz.' : 'Yig‘ilgan cashbackni keyinchalik yo‘l haqiga to‘laysiz, bu imkoniyat ochilganda ilovada ko‘rasiz.'} Masalan, {som(one)} yig‘ilsa, bitta Damas safariga yetadi. Haydovchi yo‘lga chiqqandan keyin bekor qilsangiz, {som(p.bonus)} ayiriladi.</p>}
         {p.ref > 0 && <button onClick={onInvite} className="flex h-14 items-center justify-center gap-2 rounded-xl2 bg-brand text-base font-extrabold text-ink"><Icon name="send" size={20} />Do‘st chaqirib, cashback olish</button>}
-        <History rows={rowsOf(w, !!driver).filter(([, m]) => !driver || m.k === 'ref')} />
+        <History rows={rowsOf(w, !!driver).filter(([, m]) => !driver || m.k === 'ref' || m.k === 'game')} />
       </div>
     </Overlay>
   );

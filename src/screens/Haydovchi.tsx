@@ -17,8 +17,11 @@ import { fmtKm, fmtMin, meters, pointAt, route, som, type RouteResult } from '..
 import { alertBeep, ticker, useAwake, useGps } from '../live/location';
 import { newId, readJson, useLive } from '../live/LiveStore';
 import { DriverPlans } from '../components/Plans';
+import { AboutSheet, aboutBack, type AboutPage } from '../components/About';
+import { GameLayer } from '../components/Game';
+import { gameFor } from '../live/game';
 import { CashbackSheet, DriverWallet, InviteRow, InviteSheet, useCashNews } from '../components/Wallet';
-import { balance, bonusRow, dayFees, pulOf, refSum, tierOf } from '../live/pul';
+import { balance, bonusRow, dayFees, pulOf, driverCash, tierOf } from '../live/pul';
 import { Trips } from '../components/Trips';
 import { VERSION } from '../live/version';
 import { DriverStops } from '../components/Stops';
@@ -66,6 +69,9 @@ export default function Haydovchi() {
   const [wallet, setWallet] = useState(false);
   const [cashOpen, setCashOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [about, setAbout] = useState<AboutPage | null>(null);
+  const [gameOpen, setGameOpen] = useState(false);
+  const gameOn = gameFor(cfg.game, 'd');
   const pul = pulOf(cfg.pul);
   const [waitOpen, setWaitOpen] = useState(false); // kutayotganlar ro'yxati
   const [chat, setChat] = useState<string | null>(null);
@@ -305,7 +311,7 @@ export default function Haydovchi() {
   const contacts = useContacts(peers, () => me?.phone);
   const callPeer = peers.find((p) => p.orderId === callFor);
 
-  useBack(!!(menu || cashOpen || inviteOpen || wallet || waitOpen || trips || chat || placing || seatSheet || lineSheet || plansOpen || stopsOpen || callPeer), () => { if (inviteOpen) { setInviteOpen(false); return; } setCashOpen(false); setWaitOpen(false); setWallet(false); setTrips(false); setStopsOpen(false); setCallFor(null); setPlansOpen(false); setMenu(false); setSeatSheet(false); setLineSheet(false); setChat(null); setPlacing(null); }, live.demo);
+  useBack(!!(menu || cashOpen || inviteOpen || about || gameOpen || wallet || waitOpen || trips || chat || placing || seatSheet || lineSheet || plansOpen || stopsOpen || callPeer), () => { if (about) { setAbout(aboutBack(about)); return; } setGameOpen(false); if (inviteOpen) { setInviteOpen(false); return; } setCashOpen(false); setWaitOpen(false); setWallet(false); setTrips(false); setStopsOpen(false); setCallFor(null); setPlansOpen(false); setMenu(false); setSeatSheet(false); setLineSheet(false); setChat(null); setPlacing(null); }, live.demo);
   // Yo'lovchi qo'ygan baho
   useEffect(() => {
     let ch = false;
@@ -491,7 +497,7 @@ export default function Haydovchi() {
 
   return (
     <div className="stage relative h-full w-full overflow-hidden bg-canvas">
-      <LiveMap panel marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
+      <LiveMap panel gift={gameOn && !placing && !jobs.length ? () => setGameOpen(true) : undefined} marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
         fitKey={placing ? null : target ? `${target.order.id}:${target.kind}${target.kind === 'pickup' && people[target.order.id] ? '|p' : ''}` : seeNew ? `of${offered!.id}|${seeNew.length}` : walks.some((w) => w.length > 1) ? 'w' + waitFor.map((j) => j.id).join() : line ? `line:${line.id}` : null} follow={!placing && !offered && pos ? pos : null} onLocate={!placing && pos ? () => setCenterKey(Date.now()) : undefined}
         onCenter={placing ? setCenter : undefined}
         centerOn={placing ? { ...(pos ?? cfg.lines[0]?.city ?? { lat: 41.55, lng: 60.63 }), key: 'pl' + placing, zoom: 15 } : pos && (centerKey || !line) ? { ...pos, key: centerKey || 'first', zoom: centerKey ? 16 : 13 } : null} />
@@ -669,6 +675,8 @@ export default function Haydovchi() {
           </div>
         </div>
       ); })()}
+      {about && <AboutSheet page={about} setPage={setAbout} driver />}
+      <GameLayer role="d" trips={log.map((t) => t.ts)} opened={gameOpen} onClose={() => setGameOpen(false)} onPhone={() => nav('/kirish/driver')} />
       {inviteOpen && <InviteSheet me={me.id} onClose={() => setInviteOpen(false)} />}
       {cashOpen && !inviteOpen && <CashbackSheet driver me={me.id} onInvite={() => setInviteOpen(true)} onClose={() => setCashOpen(false)} />}
       {wallet && <DriverWallet me={me.id} vehicle={me.vehicle!} comfort={comfort} onClose={() => setWallet(false)} />}
@@ -699,7 +707,7 @@ export default function Haydovchi() {
               <div className="mt-1 text-sm text-[#AEBBB8]">{today.length} ta safar. Jami: {log.length} ta, {som(sum(log))}</div>
             </div>
             {pul.on ? <button onClick={() => { setMenu(false); setWallet(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-sm font-bold text-ink-2">Hisobim</span><b className={`text-2xl ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}>{som(balance(live.walletOf(me.id))).replace('-', '−')}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button>
-            : pul.cash ? <button onClick={() => { setMenu(false); setCashOpen(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-sm font-bold text-ink-2">Cashback</span><b className="text-2xl">{som(refSum(live.walletOf(me.id)))}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button>
+            : pul.cash ? <button onClick={() => { setMenu(false); setCashOpen(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-sm font-bold text-ink-2">Cashback</span><b className="text-2xl">{som(driverCash(live.walletOf(me.id)))}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button>
             : <div className="rounded-2xl bg-bg p-4">
               <div className="flex items-baseline justify-between gap-3"><span className="text-[15px] font-bold">Taksi parkiga ({cfg.commissionPct}%)</span><b className="text-lg">{som(commission(sum(log), cfg.commissionPct))}</b></div>
               <p className="mt-1 text-[13px] text-ink-2">Shu telefondagi safarlar bo‘yicha hisob.</p>
@@ -715,7 +723,12 @@ export default function Haydovchi() {
               <MenuRow icon="locate" t="Joyimni qo‘lda ko‘rsatish" s="GPS ishlamasa yoki uydan sinash uchun" onClick={() => { setMenu(false); setPlacing('car'); }} />
               <MenuRow icon="wheel" t="Sinov harakati" s={sim ? 'Yoqilgan: mashina marshrut bo‘ylab o‘zi yuradi' : 'O‘chirilgan: haqiqiy GPS ishlaydi'} onClick={() => { setSim(!sim); if (sim) setSimPos(null); }} />
             </div>
+            {gameOn && <MenuRow icon="gift" t="Yutuqli o‘yin" s={cfg.game!.title} onClick={() => { setMenu(false); setGameOpen(true); }} />}
             <InviteRow onClick={() => { setMenu(false); setInviteOpen(true); }} />
+            <div className="flex flex-col">
+              <MenuRow icon="phone" t="Yordam markazi" s="Savol yoki muammo bo‘lsa" onClick={() => { setMenu(false); setAbout('help'); }} />
+              <MenuRow icon="info" t="Ilova haqida" s="Yangiliklar, qo‘llanma, maxfiylik" onClick={() => { setMenu(false); setAbout('about'); }} />
+            </div>
             {jobs.length ? <p className="text-sm text-ink-3">Hisobdan chiqish uchun avval safarlarni tugating.</p>
               : <ConfirmButton confirmText="Ha, chiqaman" onConfirm={() => { goOffline(); live.setProfile(null); nav('/', { replace: true }); }} className="h-12 w-full rounded-xl border-[1.5px] border-line text-sm font-extrabold">Hisobdan chiqish</ConfirmButton>}
             <p className="text-center text-[13px] text-ink-3">Versiya {VERSION}</p>

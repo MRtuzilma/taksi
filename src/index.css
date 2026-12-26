@@ -123,3 +123,9 @@ button.bg-brand:not(:disabled):hover { background-color: #0fc0af; }
 .ug-wait { color: #101817; background: #12CDBB; box-shadow: inset 0 0 0 2px #12CDBB; animation: ug-wait 1.6s ease-in-out infinite; }
 @keyframes ug-wait { 50% { background: #fff; } }
 @media (prefers-reduced-motion: reduce) { .ug-wait { animation: none; } }
+
+/* Sovg'a qutisi: qopqog'i vaqti-vaqti bilan bir sakraydi */
+@keyframes ug-lid { 0%, 88%, 100% { transform: none; } 91% { transform: translateY(-4px) rotate(-6deg); } 94% { transform: translateY(-1px) rotate(5deg); } 97% { transform: translateY(-2px) rotate(-2deg); } }
+.ug-gift { overflow: visible; }
+.ug-gift .lid { transform-origin: 20px 18px; animation: ug-lid 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ug-gift .lid { animation: none; } }

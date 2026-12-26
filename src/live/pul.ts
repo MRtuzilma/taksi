@@ -20,6 +20,8 @@ export const cashback = (w: Wallet) => Math.max(0, total(w, false));
 
 /** Do'st chaqirib yig'gani */
 export const refSum = (w: Wallet) => Object.values(w ?? {}).reduce((a, m) => (m.k === 'ref' ? a + m.n : a), 0);
+/** Haydovchining cashbacki: yig'gani, o'yin chiptasiga ishlatgani ayirilib */
+export const driverCash = (w: Wallet) => Object.values(w ?? {}).reduce((a, m) => (m.k === 'ref' || m.k === 'game' ? a + m.n : a), 0);
 /** Foydalanuvchi qachon ro'yxatdan o'tgani: raqami ichida vaqti bor (newId) */
 export const bornAt = (id: string) => parseInt(id.slice(1, -5), 36) || 0;
 /** Yangi haydovchiga boshlang'ich summa: raqami yangi va qoida yoqilgandan keyin kirgan bo'lsa, bir marta */
@@ -65,18 +67,19 @@ export function fineRow(w: Wallet, p: Pul, o: Pick<OrderView, 'id' | 'state'>, n
 export const canPay = (w: Wallet, p: Pul, o: Pick<OrderView, 'id' | 'price'>) => p.on && p.cash && o.price > 0 && !w?.[`s${o.id}`] && cashback(w) >= o.price;
 
 /** ADMIN HISOBOTI: haydovchilar va yo'lovchilar alohida. from — shu vaqtdan beri */
-export interface CashStat { joined: number; called: number; ref: number; bonus: number; fine: number; spend: number; got: number; have: number }
+export interface CashStat { joined: number; called: number; ref: number; bonus: number; fine: number; spend: number; game: number; got: number; have: number }
 export function cashStats(all: Record<string, Record<string, Money>>, isDriver: (id: string) => boolean, from: number): { drivers: CashStat; riders: CashStat } {
-  const z = (): CashStat => ({ joined: 0, called: 0, ref: 0, bonus: 0, fine: 0, spend: 0, got: 0, have: 0 }), out = { drivers: z(), riders: z() };
+  const z = (): CashStat => ({ joined: 0, called: 0, ref: 0, bonus: 0, fine: 0, spend: 0, game: 0, got: 0, have: 0 }), out = { drivers: z(), riders: z() };
   for (const [id, w] of Object.entries(all)) {
     const drv = isDriver(id), s = drv ? out.drivers : out.riders;
-    s.have += drv ? refSum(w) : cashback(w);
+    s.have += drv ? driverCash(w) : cashback(w);
     for (const [k, m] of Object.entries(w)) {
       if (m.ts < from) continue;
       if (m.k === 'ref') { s.ref += m.n; if (k === 'rf') s.joined++; else s.called++; }
       else if (m.k === 'bonus') s.bonus += m.n;
       else if (m.k === 'fine') s.fine -= m.n;
       else if (m.k === 'spend') s.spend -= m.n;
+      else if (m.k === 'game') s.game -= m.n;
       else if (m.k === 'cash') s.got += m.n;
     }
   }
@@ -90,4 +93,4 @@ export function findDriver<T extends { name: string; plate: string; p4?: string 
   return l.filter((d) => (/^\d{4}$/.test(s) && d.p4 === s) || d.plate.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').includes(s) || d.name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').includes(s));
 }
 export const signed = (n: number, som: (n: number) => string) => (n > 0 ? '+' : n < 0 ? '−' : '') + som(Math.abs(n));
-export const MONEY_NAME: Record<Money['k'], string> = { top: 'Admin to‘ldirdi', day: 'Kunlik to‘lov', cash: 'Yo‘lovchi cashbackdan to‘ladi', bonus: 'Safar uchun cashback', spend: 'Yo‘l haqi to‘landi', fine: 'Buyurtma bekor qilindi', ref: 'Do‘st chaqirish cashbacki', gift: 'Boshlang‘ich summa' };
+export const MONEY_NAME: Record<Money['k'], string> = { top: 'Admin to‘ldirdi', day: 'Kunlik to‘lov', cash: 'Yo‘lovchi cashbackdan to‘ladi', bonus: 'Safar uchun cashback', spend: 'Yo‘l haqi to‘landi', fine: 'Buyurtma bekor qilindi', ref: 'Do‘st chaqirish cashbacki', gift: 'Boshlang‘ich summa', game: 'Yutuqli o‘yin chiptasi' };

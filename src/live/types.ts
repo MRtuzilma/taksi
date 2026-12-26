@@ -283,8 +283,8 @@ export interface Rule { on: boolean; kind: Sur['kind']; n: number; since: number
 export interface Weather { ts: number; temp: number; code: number; mm: number; /** oxirgi qor yoqqan vaqt (3 kun ichida) */ snow?: number }
 /** HISOB YOZUVI. Haydovchiniki: top — admin to'ldirgan (yoki ayirgan), day — kunlik to'lov, cash — yo'lovchi cashbackdan to'lagan.
  *  Yo'lovchiniki: bonus — safar uchun, spend — yo'l haqiga, fine — bekor qilgani uchun ayirilgan.
- *  Ikkalasida: ref — do'st chaqirgani uchun. gift — yangi haydovchiga boshlang'ich summa */
-export interface Money { n: number; k: 'top' | 'day' | 'cash' | 'bonus' | 'spend' | 'fine' | 'ref' | 'gift'; ts: number; t?: Tier }
+ *  Ikkalasida: ref — do'st chaqirgani uchun. gift — yangi haydovchiga boshlang'ich summa. game — yutuqli o'yin chiptasi */
+export interface Money { n: number; k: 'top' | 'day' | 'cash' | 'bonus' | 'spend' | 'fine' | 'ref' | 'gift' | 'game'; ts: number; t?: Tier }
 /** Admin sozlamasi: on — haydovchilar hisobi, cash — yo'lovchilar cashbacki, fee — kunlik to'lovlar, tel — haydovchi qo'ng'iroq qiladigan raqam */
 export interface Pul { on: boolean; cash: boolean; fee: Record<Tier, number>; bonus: number; tel?: string;
   /** Do'st chaqirgani uchun: chaqirgan ham, do'sti ham shuncha oladi. 0 — cashbacksiz taklif */
@@ -297,8 +297,17 @@ export interface Pul { on: boolean; cash: boolean; fee: Record<Tier, number>; bo
 export interface Invite { by: string; ts: number; /** cashback o'chiq paytda kirgan: keyin yoqilsa ham berilmaydi */ no?: boolean }
 /** RO'YXATDAGI HAYDOVCHI: ishda bo'lmasa ham admin topadi. p4 — telefonning faqat oxirgi 4 raqami */
 export interface Reg { id: string; name: string; plate: string; vehicle: VehicleType; model?: string; color?: string; p4?: string; ts: number }
+/** YUTUQLI O'YIN. trips/dtrips — chipta uchun yo'lovchi safari va haydovchi buyurtmasi, price — cashbackdan chipta narxi, pk — telefonlarni ocha oladigan admin kaliti */
+export interface Game { id: string; on: boolean; title: string; terms: string; from: number; to: number; trips: number; dtrips: number; price: number; pk?: string }
+/** Qatnashchi. Kaliti — telefon belgisi. s — shifrlangan telefon */
+export interface GameEntry { n: string; r: 'p' | 'd'; h: 'trip' | 'cash'; t: number; ts: number; pl?: string; v?: VehicleType; pk?: string; s?: string }
+/** G'olib: of — nechta chiptadan tanlangani */
+export interface GameWin { tag: string; n: string; ts: number; of: number }
 export interface Config {
   pul?: Pul;
+  /** Yordam markazi: admin kiritadi */
+  help?: { tels: string[]; mail?: string; tg?: string };
+  game?: Game;
   sur?: Sur[];
   auto?: Partial<Record<'snow' | 'rain' | 'cold', Rule>>;
   /** Benzin litri: odatdagi va hozirgi narxi */

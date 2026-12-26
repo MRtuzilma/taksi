@@ -1,0 +1,36 @@
+// ILOVA HAQIDA MATNLAR.
+// NEWS: yangi versiyada foydalanuvchi sezadigan narsa o'zgarsa, TEPASIGA yangi yozuv qo'shiladi. O'zgarmasa, tegilmaydi: oldingisi turaveradi.
+// PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
+export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
+export const NEWS: News[] = [
+  { v: '0.27', d: '27.12.2026', all: ['Yordam markazi: telefon, Telegram va pochta bir joyda.', 'Foydalanish qo‘llanmasi va maxfiylik siyosati qo‘shildi.'], p: ['Menyu tartibga keltirildi: safarlar, manzillar va yordam alohida.'] },
+  { v: '0.26', d: '27.12.2026', all: ['Ilovani do‘stingizga bitta tugma bilan yuborasiz.'] },
+  { v: '0.24', d: '27.12.2026', p: ['Oldindan band qilishda avval haydovchilar e’lon qilgan tayyor reyslar chiqadi.', 'O‘zingiz vaqt tanlasangiz, shu vaqtga yaqin reys bo‘sh joyi bilan taklif qilinadi.'] },
+];
+
+export type Part = [title: string, lines: string[]];
+export const GUIDE_P: Part[] = [
+  ['Mashina chaqirish', ['Xaritani suring: belgi turgan joydan ketasiz.', '«Shaharga ketaman» yoki «Mahallaga ketaman»ni tanlang.', 'Mashina turini bosing: Damas, Birga, Butun yoki Komfort.', 'Pastdagi katta tugmani bosing. Eng yaqin haydovchiga xabar boradi.']],
+  ['Mashina kelganda', ['Haydovchi qayerdaligi xaritada ko‘rinib turadi.', '«Hozir chiqaman»ni bossangiz, haydovchi kutib turadi.', 'Mashina raqamini tekshirib o‘tiring, keyin «Ketdik»ni bosing.', 'Yetib kelganda ko‘rsatilgan summani to‘laysiz.']],
+  ['Oldindan joy olish', ['«Band qilish»ni bosing.', 'Tayyor reysni tanlang yoki vaqtni o‘zingiz belgilang.', 'O‘rindig‘ingizni tanlab, tasdiqlang.']],
+  ['Boshqa odam uchun', ['«O‘zim uchun» tugmasini bosib, ismini yozing.', 'Belgini o‘sha odam turgan joyga qo‘ying.']],
+  ['Narsangiz mashinada qolsa', ['Menyudan «Safarlarim»ni oching va o‘sha safarni bosing.', 'Haydovchiga qo‘ng‘iroq qiling yoki buyum haqida yozing.']],
+];
+export const GUIDE_D: Part[] = [
+  ['Ishni boshlash', ['Yo‘nalishingizni tanlang, tepadagi tugmani yoqing.', 'Tomonni tanlang: «Shaharga» yoki «Mahallaga». Yo‘l oxirida o‘zi almashadi.']],
+  ['Buyurtma olish', ['Taklif kelganda ovoz chiqadi. «Qabul qilish»ni bosing.', 'Vaqtida bosmasangiz, keyingi haydovchiga o‘tadi.', 'Yo‘lovchi o‘tirgach «Ketdik», tushgach «Yetib keldim»ni bosing.']],
+  ['Yo‘ldan o‘tirganlar', ['Ilovasiz odam o‘tirsa, sonini «+» bilan qo‘shing.', 'Shunda band joyga ortiqcha buyurtma kelmaydi.']],
+  ['Ketish vaqtini e’lon qilish', ['«Ketish vaqtini e’lon qilish»ni bosib, soatni tanlang.', 'Yo‘lovchilar joyini oldindan band qiladi.']],
+  ['Yulduz', ['Olgan buyurtmangizdan voz kechsangiz, yulduzingiz kamayadi.', 'Ketma-ket safarlar uni qaytaradi.']],
+];
+
+export const PRIVACY_DATE = '27.12.2026';
+export const PRIVACY: Part[] = [
+  ['Qisqasi', ['Ma’lumotlaringizni sotmaymiz va reklama uchun hech kimga bermaymiz.', 'Ular faqat sizga mashina yoki yo‘lovchi topish uchun ishlatiladi.']],
+  ['Nimalarni olamiz', ['Ismingiz va xohlasangiz telefon raqamingiz.', 'Joylashuvingiz: ilova ochiq turganda, mashina topish uchun.', 'Buyurtma: qayerdan, qayerga, narxi va baholar.', 'Haydovchidan yana: mashina turi, rangi va raqami.']],
+  ['Kim nimani ko‘radi', ['Yo‘lovchining telefoni va aniq turgan joyi shifrlab yuboriladi. Uni faqat buyurtmani olgan yoki buyurtma taklif qilingan haydovchi ocha oladi.', 'Haydovchining ismi, mashinasi va ishdagi joyi xaritada yo‘lovchilarga ko‘rinadi.', 'Admin buyurtmalarni va haydovchi telefonining oxirgi 4 raqamini ko‘radi.', 'Yutuqli o‘yinda qatnashsangiz, ismingizni admin va o‘yin tashkilotchisi ko‘radi, telefoningiz unga shifrlab boradi. G‘olibning ismi hammaga e’lon qilinadi.']],
+  ['Telefoningizda nima turadi', ['Safarlar tarixi, uy manzili va sozlamalar faqat shu telefonda saqlanadi.', 'Sayt ma’lumotlarini tozalasangiz, ular o‘chadi.']],
+  ['Tashqi xizmatlar', ['Ob-havo Open-Meteo’dan olinadi, unga ismingiz va joyingiz yuborilmaydi.', 'Yo‘l telefonning o‘zida hisoblanadi. Topilmasa, boshlanish va tugash nuqtasi OpenStreetMap yo‘l xizmatiga ismsiz yuboriladi.', 'Internet qo‘ng‘irog‘ini ulashda Google’ning yordamchi serveridan foydalaniladi, suhbat u orqali o‘tmaydi.']],
+  ['Hozircha sinov versiyasi', ['Ilova hozir umumiy sinov serverida ishlaydi. Shifrlanmagan ma’lumotni (ism, buyurtma manzili, mashina joyi) texnik bilimi bor begona odam ham ko‘rishi mumkin.', 'Rasmiy ishga tushishdan oldin himoyalangan serverga o‘tiladi va bu bo‘lim yangilanadi.']],
+  ['Ma’lumotni o‘chirish', ['Ma’lumotlaringizni o‘chirishni so‘rasangiz, yordam markaziga yozing.']],
+];

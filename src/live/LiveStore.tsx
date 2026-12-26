@@ -29,6 +29,8 @@
 //   ROOT/pul/<kimniki>/<yozuvId>   hisob yozuvi (pul.ts): o'chirilmaydi, balans ularning yig'indisi
 //   ROOT/phn/<belgi>               shu telefon raqami oldin ro'yxatdan o'tgan (raqamning o'zi ham, egasi ham yozilmaydi)
 //   ROOT/ref/<belgi>               do'st taklifi: kim chaqirgani
+//   ROOT/gam/<o'yin>/<belgi>        yutuqli o'yin qatnashchisi (o'chirilmaydi)
+//   ROOT/gwn/<o'yin>/<belgi>        g'olib (o'chirilmaydi)
 //   ROOT/reg/<haydovchiId>          haydovchilar ro'yxati (telefonning faqat oxirgi 4 raqami bilan)
 //   ROOT/cfg                        admin sozlamalari
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -43,7 +45,7 @@ import { lineDistance } from './lines';
 import { planAlive } from './plans';
 import { giftRow, phoneTag, pulOf, refRows } from './pul';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
-import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, Invite, LatLng, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
+import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, GameEntry, GameWin, Invite, LatLng, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
@@ -73,10 +75,12 @@ interface Raw {
   reg: Record<string, Reg>;
   phn: Record<string, { ts: number }>;
   ref: Record<string, Invite>;
+  gam: Record<string, Record<string, GameEntry>>;
+  gwn: Record<string, Record<string, GameWin>>;
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, phn: {}, ref: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, phn: {}, ref: {}, gam: {}, gwn: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -99,6 +103,7 @@ const PROFILE_KEY = 'urganchga-profile';
 const REF_KEY = 'ug-ref';
 const LAST_KEY = 'urganchga-last-'; // chiqib, qayta kirganda ism va mashina ma'lumoti saqlanib qoladi
 
+const NONE = {};
 /** "2026-12": n oy oldingi */
 const month = (n: number) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 export function newId(prefix: string) {
@@ -398,6 +403,11 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     refWaits: () => !!kv.get(REF_KEY),
     /** Mening taklifim hali hisoblanmagan bo'lsa, buyurtmaga qo'shiladi */
     refTag: tag && raw.ref[tag] && !raw.ref[tag].no && !raw.pul[raw.ref[tag].by]?.[`r${tag}`] ? tag : undefined,
+    myTag: tag,
+    entriesOf: (g?: string): Record<string, GameEntry> => raw.gam[g ?? ''] ?? NONE,
+    winsOf: (g?: string) => Object.values(raw.gwn[g ?? ''] ?? {}).sort((a, b) => a.ts - b.ts),
+    enterGame: (g: string, t: string, e: GameEntry) => publish(`gam/${g}/${t}`, e),
+    addWin: (g: string, w: GameWin) => publish(`gwn/${g}/${w.tag}`, w),
     /** Do'stning birinchi safari tugadi: ikkalasiga ham cashback */
     awardRef: (t: string | undefined, friend: string) => { if (!t) return; const inv = rawRef.current.ref[t]; for (const [who, r] of refRows(rawRef.current.pul[inv?.by ?? ''], pulOf(rawRef.current.cfg.pul), inv, t, friend, Date.now())) publish(`pul/${who}/${r[0]}`, r[1]); },
     /** Men chaqirgan, lekin hali birinchi safarini qilmagan do'stlar */
@@ -459,6 +469,8 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     case 'wx': return !val || ((val as Weather).ts ?? 0) <= (r.wx[id]?.ts ?? 0) ? r : { ...r, wx: put(r.wx) };
     // Hisob yozuvi o'chirilmaydi va o'zgarmaydi: birinchi kelgani qoladi
     case 'pul': return !val || !Number.isFinite((val as Money).n) || r.pul[id]?.[sub] ? r : { ...r, pul: put2(r.pul) };
+    case 'gam': return !val || r.gam[id]?.[sub] ? r : { ...r, gam: put2(r.gam) };
+    case 'gwn': return !val || r.gwn[id]?.[sub] ? r : { ...r, gwn: put2(r.gwn) };
     case 'phn': return !val || r.phn[id] ? r : { ...r, phn: put(r.phn) };
     case 'ref': return !val || r.ref[id] ? r : { ...r, ref: put(r.ref) }; // birinchi taklif qoladi
     case 'reg': return { ...r, reg: put(r.reg) };

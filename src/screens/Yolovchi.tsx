@@ -11,7 +11,7 @@ import { colorName, sideView } from '../components/cars';
 import { LineNo, LinePicker } from '../components/LinePicker';
 import { SeatLegend, SeatMap } from '../components/SeatMap';
 import { PlaceSearch } from '../components/PlaceSearch';
-import { ConfirmButton, Icon, NightButton, Overlay, Prefs, Sheet, Stars, Stepper, stars, useBack } from '../components/ui';
+import { ConfirmButton, Icon, NightButton, Overlay, Prefs, Sheet, Stars, Stepper, stars, useBack, Row, SectionLabel } from '../components/ui';
 import { CAPACITY, OFFER_SECONDS } from '../live/config';
 import { ADV0, carsFor, carsOn, comeFee, damasPrice, doorFee, tierCfg, wholePrice, etaSeconds, giveSeats, isLive, nextOfferTarget, seatPrice, splitPlan } from '../live/dispatch';
 import { advanceAlong, fmtKm, fmtMin, meters, route, som, type RouteResult } from '../live/geo';
@@ -23,6 +23,9 @@ import { PHRASES, nearStage, say, warmVoice, type Phrase } from '../live/voice';
 import { surNow, surText, withSur } from '../live/market';
 import { shortModel } from '../live/models';
 import { AT_ROAD, onPath, pathLength, walkToPath, walkToStops, type WalkResult } from '../live/walk';
+import { AboutSheet, aboutBack, type AboutPage } from '../components/About';
+import { GameLayer } from '../components/Game';
+import { gameFor } from '../live/game';
 import { DropAsk } from '../components/DropAsk';
 import { RateSheet, average, partsOf } from '../components/Rate';
 import { RideDetail, type Past } from '../components/Lost';
@@ -89,6 +92,10 @@ export default function Yolovchi() {
   const [menu, setMenu] = useState(false);
   const [cashOpen, setCashOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [about, setAbout] = useState<AboutPage | null>(null);
+  const [gameOpen, setGameOpen] = useState(false);
+  const [homeEdit, setHomeEdit] = useState(false);
+  const gameOn = gameFor(cfg.game, 'p');
   const pul = pulOf(cfg.pul), wallet = live.walletOf(profile?.id);
   const [trips, setTrips] = useState(false);
   const [ride, setRide] = useState<string | null>(null); // tarixdan ochilgan safar
@@ -133,8 +140,8 @@ export default function Yolovchi() {
   const contacts = useContacts(peers, (id) => readJson<Record<string, string>>(kv, 'ug-for-phone', {})[id] ?? profile?.phone);
   const [callFor, setCallFor] = useState<string | null>(null);
   const callPeer = peers.find((p) => p.orderId === callFor);
-  const anyOverlay = !!(cashOpen || inviteOpen || search || mapPick || menu || trips || carSel || rateOpen || (chat && active) || editMfy || seatSheet || lineSheet || whoSheet || warn || plansOpen || stopSheet || callPeer);
-  useBack(anyOverlay, () => { if (inviteOpen) { setInviteOpen(false); return; } setCashOpen(false); setSearch(null); setMapPick(null); setMenu(false); if (ride) { setRide(null); return; } setTrips(false); setCarSel(null); setRateOpen(false); setChat(false); setEditMfy(false); setSeatSheet(false); setLineSheet(false); setWhoSheet(false); setWarn(false); setPlansOpen(false); setStopSheet(false); setCallFor(null); }, live.demo);
+  const anyOverlay = !!(cashOpen || inviteOpen || about || gameOpen || search || mapPick || menu || trips || carSel || rateOpen || (chat && active) || editMfy || seatSheet || lineSheet || whoSheet || warn || plansOpen || stopSheet || callPeer);
+  useBack(anyOverlay, () => { if (about) { setAbout(aboutBack(about)); return; } setGameOpen(false); if (inviteOpen) { setInviteOpen(false); return; } setCashOpen(false); setSearch(null); setMapPick(null); setMenu(false); if (ride) { setRide(null); return; } setTrips(false); setCarSel(null); setRateOpen(false); setChat(false); setEditMfy(false); setSeatSheet(false); setLineSheet(false); setWhoSheet(false); setWarn(false); setPlansOpen(false); setStopSheet(false); setCallFor(null); }, live.demo);
 
   // Mahallaning o'zi: qaytishda tushish joyi, GPS bo'lmasa minish joyi sifatida o'zi qo'yiladi
   const village: Place | null = useMemo(() => {
@@ -771,7 +778,7 @@ export default function Yolovchi() {
 
   return (
     <div className="stage relative h-full w-full overflow-hidden bg-canvas">
-      <LiveMap panel marks={marks} net={needMahalla || editMfy || driverRoute ? undefined : net} onNet={homeMap ? (id) => setLineSel(id) : undefined}
+      <LiveMap panel marks={marks} net={needMahalla || editMfy || driverRoute ? undefined : net} onNet={homeMap ? (id) => setLineSel(id) : undefined} gift={gameOn && homeMap ? () => setGameOpen(true) : undefined}
         walk={homeMap && walk && walk.m > 60 ? [walk.points] : walkNow && walkNow.id === walking?.id ? [walkNow.w.points] : null} car={active ? driver : null} route={active || whole ? shown?.points ?? null : null} next={ahead} rough={!!shown && !shown.byRoad} fitKey={fitKey} fitPts={seek} topPad={mapPick ? 0 : homeMap ? (120) : 60} bottomPad={sheetH}
         centerOn={centerOn} follow={active?.state === 'riding' && driver ? driver : null}
         onLocate={gps.pos || active ? () => { if (!active) setPickup(null); setJump(jump + 1); } : undefined}
@@ -941,6 +948,8 @@ export default function Yolovchi() {
       {plansOpen && <PassengerPlans dir0={dir} rides={mineAt || !ridesOn ? null : ridesNow.some((p) => p.vehicle === vehicle) ? vehicle : ridesNow[0].vehicle} onCall={(p) => { setPlansOpen(false); setCallFor(`p${p.id}${profile.id}`); }} habits={habits} onLearn={learnStop} me={profile} point={point} gps={gps.pos} inCity={inCity} village={village} line={line} vehicle={vehicle} start={startPlan} onClose={() => { setPlansOpen(false); setStartPlan(null); }} />}
       {rateOpen && active?.assign && <RateSheet parts={partsOf(active.assign.vehicle, active.comfort)} value={parts} onClose={() => setRateOpen(false)} onSave={(p) => { const a = active.assign!, r = average(p); live.publishAssign({ ...a, rating: r }); live.rate(a.driverId, active.id, r, p); flash('Rahmat! Bahoyingiz haydovchiga qo‘shildi.'); }} />}
       {dropAsk && active && !rateOpen && <DropAsk line={dropAsk} car={driver ?? null} near={village ?? active.drop} onSkip={() => setAskDrop('?' + active.id)} onPick={(p) => { live.publishOrder({ ...strip(active), drop: p }); setDrops((x) => { const n = { ...x, [`${dropAsk.id}|toMahalla`]: p }; kv.set(DROPS, JSON.stringify(n)); return n; }); setAskDrop(null); flash(`Tushadigan bekatingiz: ${p.label}`); }} />}
+      {about && <AboutSheet page={about} setPage={setAbout} driver={false} />}
+      <GameLayer role="p" trips={history.map((h) => h.ts)} opened={gameOpen} onClose={() => setGameOpen(false)} onPhone={() => nav('/kirish/passenger')} />
       {inviteOpen && <InviteSheet me={profile.id} onClose={() => setInviteOpen(false)} />}
       {cashOpen && !inviteOpen && <CashbackSheet me={profile.id} onInvite={() => setInviteOpen(true)} onClose={() => setCashOpen(false)} />}
       {cashAsk && <CashAsk o={cashAsk} have={cashback(wallet)} onNo={() => { setCashNo(cashAsk.id); kv.set('ug-cash-no', cashAsk.id); }} onYes={() => {
@@ -1014,25 +1023,32 @@ export default function Yolovchi() {
       {menu && (
         <Overlay title={profile.name} onClose={() => setMenu(false)}>
           <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3 rounded-2xl bg-bg p-4">
-              <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold text-ink-3">Mening mahallam</span><span className="block truncate text-base font-extrabold">{profile.mahalla ?? 'Tanlanmagan'}</span><span className="text-[13px] text-ink-2">{districtName(profile.districtId)}</span></span>
-              <button disabled={!!active} onClick={() => { setMenu(false); setEditMfy(true); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand-ink disabled:opacity-40">O‘zgartirish</button>
+            <button disabled={!!active} onClick={() => nav('/kirish/passenger')} className="flex items-center gap-3 rounded-2xl bg-bg p-4 text-left disabled:opacity-60">
+              <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-brand text-ink"><Icon name="user" size={24} /></span>
+              <span className="min-w-0 flex-1 leading-tight"><b className="block text-base">{profile.phone ? showPhone(profile.phone) : 'Telefon kiritilmagan'}</b><span className="text-[13px] text-ink-2">{live.ratingOf(profile.id) ? `Haydovchilar bahosi: ${stars(live.ratingOf(profile.id))}` : 'Ism va telefon'}</span></span>
+              <span className="flex-none text-sm font-extrabold text-brand-ink">O‘zgartirish</span>
+            </button>
+            <div className="flex flex-col">
+              <Row icon="list" t="Safarlarim" s="Bugungi, haftalik, oylik, yillik" onClick={() => { setMenu(false); setTrips(true); }} />
+              {pul.cash && <Row icon="wallet" t="Cashback" s="Yig‘ilgani va tarixi" v={som(cashback(wallet))} onClick={() => { setMenu(false); setCashOpen(true); }} />}
+              {gameOn && <Row icon="gift" t="Yutuqli o‘yin" s={cfg.game!.title} onClick={() => { setMenu(false); setGameOpen(true); }} />}
             </div>
-            <div className="rounded-2xl bg-bg p-4">
-              <span className="block text-[13px] font-bold text-ink-3">Uy manzilim</span>
-              <span className="block text-base font-extrabold">{home ? home.label.replace(/^Uy: /, '') : 'Kiritilmagan'}</span>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {gps.pos && <button onClick={() => { saveHome(gps.pos!); flash('Uy manzili saqlandi.'); setMenu(false); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand-ink">Hozir turgan joyim — uyim</button>}
-                {pickup && <button onClick={() => { saveHome(pickup); flash('Uy manzili saqlandi.'); setMenu(false); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand-ink">Tanlangan minish joyi — uyim</button>}
+            <div><SectionLabel>MANZILLARIM</SectionLabel><div className="flex flex-col">
+              <Row icon="pin" t="Mahallam" s={[profile.mahalla ?? 'Tanlanmagan', districtName(profile.districtId)].filter(Boolean).join(', ')} off={!!active} onClick={() => { setMenu(false); setEditMfy(true); }} />
+              <Row icon="home" t="Uyim" s={home ? home.label.replace(/^Uy: /, '') : 'Kiritilmagan'} open={homeEdit} onClick={() => setHomeEdit(!homeEdit)} />
+              {homeEdit && <div className="flex flex-wrap gap-2 py-3">
+                {gps.pos && <button onClick={() => { saveHome(gps.pos!); flash('Uy manzili saqlandi.'); setMenu(false); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand-ink">Hozir turgan joyim uyim</button>}
+                {pickup && <button onClick={() => { saveHome(pickup); flash('Uy manzili saqlandi.'); setMenu(false); }} className="h-11 rounded-xl bg-brand-soft px-4 text-sm font-extrabold text-brand-ink">Xaritadagi belgi uyim</button>}
                 {home && <button onClick={() => { setHome(null); kv.set(HOME, null); }} className="h-11 rounded-xl px-3 text-sm font-bold text-red-700">O‘chirish</button>}
-              </div>
-            </div>
-            <button disabled={!!active} onClick={() => nav('/kirish/passenger')} className="flex items-center gap-3 rounded-2xl bg-bg p-4 text-left disabled:opacity-60"><span className="min-w-0 flex-1"><span className="block text-[13px] font-bold text-ink-3">Telefon raqamim</span><span className="block text-base font-extrabold">{profile.phone ? showPhone(profile.phone) : 'Kiritilmagan'}</span></span><span className="flex-none text-sm font-extrabold text-brand-ink">O‘zgartirish</span></button>
-            {live.ratingOf(profile.id) && <p className="rounded-2xl bg-bg p-4 text-[15px] font-bold">Haydovchilar bahosi: {stars(live.ratingOf(profile.id))}</p>}
-            {pul.cash && <button onClick={() => { setMenu(false); setCashOpen(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-[13px] font-bold text-ink-2">Cashback</span><b className="text-xl">{som(cashback(wallet))}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button>}
+                {!gps.pos && !pickup && !home && <p className="text-[15px] text-ink-2">Avval xaritada uyingizni belgilang, keyin shu yerga qayting.</p>}
+              </div>}
+            </div></div>
             <Prefs />
-            <button onClick={() => { setMenu(false); setTrips(true); }} className="flex min-h-14 items-center gap-3 rounded-2xl bg-bg px-4 text-left"><Icon name="list" className="flex-none text-brand-ink" /><span className="min-w-0 flex-1 leading-tight"><b className="block text-base">Safarlar</b><span className="text-[13px] text-ink-2">Bugungi, haftalik, oylik, yillik</span></span><Icon name="next" className="flex-none text-ink-3" /></button>
             <InviteRow onClick={() => { setMenu(false); setInviteOpen(true); }} />
+            <div className="flex flex-col">
+              <Row icon="phone" t="Yordam markazi" s="Savol yoki muammo bo‘lsa" onClick={() => { setMenu(false); setAbout('help'); }} />
+              <Row icon="info" t="Ilova haqida" s="Yangiliklar, qo‘llanma, maxfiylik" onClick={() => { setMenu(false); setAbout('about'); }} />
+            </div>
             {active ? <p className="mt-4 text-sm text-ink-3">Hisobdan chiqish uchun avval buyurtmani yakunlang yoki bekor qiling.</p>
               : <div className="mt-4"><ConfirmButton confirmText="Ha, chiqaman" onConfirm={() => { live.setProfile(null); nav('/', { replace: true }); }} className="h-12 w-full rounded-xl border-[1.5px] border-line text-sm font-extrabold">Hisobdan chiqish</ConfirmButton></div>}
             <p className="text-center text-[13px] text-ink-3">Versiya {VERSION}</p>

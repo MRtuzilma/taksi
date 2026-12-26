@@ -1,5 +1,6 @@
 // KARTA (MapLibre + ilova ichidagi oflayn Xorazm xaritasi).
 // Avtomobillar, yo'lovchilar, bekat va marshrut shu yerda chiziladi.
+import { Gift } from './Game';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
@@ -112,6 +113,8 @@ interface Props {
   walk?: LatLng[][] | null;
   /** Marshrutda yurgan mashina: orqada qolgan yo'l o'chib boradi */
   car?: LatLng | null;
+  /** Yutuqli o'yin yoqilgan: o'ng tomonda sovg'a qutisi */
+  gift?: () => void;
 }
 
 export interface NetLine { id: string; pts: LatLng[]; color?: string; no?: number; dim?: boolean }
@@ -129,7 +132,7 @@ function badge(no: number, color: string): ImageData {
 /** 16-masshtabda to'liq, uzoqlashgan sari kichrayadi */
 export const carScale = (z: number) => Math.max(0.36, Math.min(0.86, 0.79 * 2 ** ((z - 15.6) * 0.42)));
 
-export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#4CCFC2', next = null, onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null }: Props) {
+export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#4CCFC2', next = null, onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null, gift }: Props) {
   const { mfyCoords, cfg } = useLive();
   const { dark, tilt } = useLook();
   const darkRef = useRef(dark);
@@ -584,9 +587,10 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           <span className="stick"><span className="head">{pinText && !lift ? <><b>{num}</b><i>{unit?.replace('daqiqa', 'daq')}</i></> : <u />}</span></span>
         </div>
       )}
-      <div className="absolute right-3 z-[450] flex flex-col gap-2" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>
-        {panel && tall - pad.bottom - pad.top > 130 && <button aria-pressed={tilt} aria-label="3D ko‘rinish" onClick={() => setLook({ tilt: !tilt })} className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-extrabold shadow-md ${tilt ? 'bg-brand text-ink' : 'bg-white'}`}>3D</button>}
-        <div className={`flex-col overflow-hidden ${tall - pad.bottom - pad.top < 235 ? 'hidden' : 'flex'} rounded-2xl shadow-md`}>
+      <div className="absolute right-3 z-[450] flex flex-col items-end gap-2" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>
+        {gift && <button aria-label="Yutuqli o‘yin" onClick={gift} className="mb-1 flex h-[52px] w-[52px] items-center justify-center self-end rounded-2xl bg-white shadow-md"><Gift size={36} /></button>}
+        {panel && tall - pad.bottom - pad.top > (gift ? 190 : 130) && <button aria-pressed={tilt} aria-label="3D ko‘rinish" onClick={() => setLook({ tilt: !tilt })} className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-extrabold shadow-md ${tilt ? 'bg-brand text-ink' : 'bg-white'}`}>3D</button>}
+        <div className={`flex-col overflow-hidden ${tall - pad.bottom - pad.top < (gift ? 295 : 235) ? 'hidden' : 'flex'} rounded-2xl shadow-md`}>
           <button aria-label="Kattalashtirish" onClick={() => zoom(1)} className={`${ctl} border-b border-line text-2xl font-bold`}>+</button>
           <button aria-label="Kichiklashtirish" onClick={() => zoom(-1)} className={`${ctl} text-2xl font-bold`}>−</button>
         </div>

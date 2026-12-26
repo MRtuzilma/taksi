@@ -9,6 +9,8 @@ import { brands } from '../live/models';
 import info from '../assets/map/info.json';
 import { VERSION } from '../live/version';
 import { AdvBar, LineEditor, SeatCost } from '../components/LineEditor';
+import { GameAdmin } from '../components/Game';
+import { HelpAdmin } from '../components/HelpAdmin';
 import { CashReport, DriverWallets, PulSettings } from '../components/Wallet';
 import { pulOf } from '../live/pul';
 import { SurTip, Surge } from '../components/Surge';
@@ -48,7 +50,8 @@ const GROUPS = [
   { t: 'Yo‘nalishlar', ic: 'swap', subs: [['lines', 'Yo‘nalishlar'], ['road', 'Mashina yo‘li'], ['foot', 'Piyoda yo‘lak'], ['mfy', 'Mahallalar']] },
   { t: 'Narxlar', ic: 'list', subs: [['price', 'Narxlar']] },
   { t: 'Hisob', ic: 'user', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['pulC', 'Cashback'], ['pulS', 'Yoqish va summalar']] },
-  { t: 'Sozlama', ic: 'wheel', subs: [['more', 'Umumiy'], ['comfort', 'Komfort modellar']] },
+  { t: 'O‘yin', ic: 'gift', subs: [['game', 'Yutuqli o‘yin']] },
+  { t: 'Sozlama', ic: 'wheel', subs: [['more', 'Umumiy'], ['help', 'Yordam va aloqa'], ['comfort', 'Komfort modellar']] },
 ] as const;
 type Tab = (typeof GROUPS)[number]['subs'][number][0];
 
@@ -200,6 +203,8 @@ export default function Admin() {
         </div>
         </>}
 
+        {tab === 'game' && <GameAdmin say={say} />}
+        {tab === 'help' && <HelpAdmin say={say} />}
         {tab === 'pulC' && <CashReport />}
         {tab === 'pulS' && <PulSettings say={say} />}
         {(tab === 'pulD' || tab === 'pulY') && <DriverWallets key={tab} v={tab === 'pulD' ? 'damas' : 'yengil'} q={find} setQ={setFind} onOther={() => go(tab === 'pulD' ? 'pulY' : 'pulD')} say={say} />}
