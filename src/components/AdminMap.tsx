@@ -1,5 +1,6 @@
 // ADMIN XARITASI: hamma yo'nalishlar, mashinalar va buyurtma bergan yo'lovchilar.
 // Yo'nalish tanlansa, faqat o'sha yo'nalishga tegishlilari qoladi.
+import { balance, pulOf } from '../live/pul';
 import { useEffect, useMemo, useState } from 'react';
 import { isLive } from '../live/dispatch';
 import { fmtKm, som } from '../live/geo';
@@ -18,7 +19,9 @@ const ago = (ms: number) => (ms < 60_000 ? 'hozir' : `${Math.floor(ms / 60_000)}
 export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: () => void }) {
   const [open, setOpen] = useState(false); // yo'nalishlar ro'yxati yig'ilib turadi
   const [q, setQ] = useState('');
-  const { cfg, drivers, orders, now } = useLive();
+  const live = useLive(), { cfg, drivers, orders, now } = live, money = pulOf(cfg.pul).on;
+  /** Haydovchi balansi: hisob yoqilgan bo'lsa ko'rinadi */
+  const bal = (id: string) => { const b = balance(live.walletOf(id)); return <b className={b < 0 ? 'text-red-700' : ''}>{som(b).replace('-', '−')}</b>; };
   const [sel, setSel] = useState<string>('all'); // 'all' | 'none' | yo'nalish raqami
   const [show, setShow] = useState({ damas: true, yengil: true, pass: true });
   const [pick, setPick] = useState<string | null>(null);
@@ -114,6 +117,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
             <div className="flex items-center gap-3"><span aria-hidden="true" className="block h-[42px] w-[72px] flex-none" dangerouslySetInnerHTML={{ __html: sideView(car.vehicle, car.color) }} /><span className="min-w-0 leading-tight"><b className="block text-lg">{car.plate}</b><span className="text-sm text-ink-2">{car.name}. {[colorName(car.vehicle, car.color), car.vehicle === 'damas' ? 'Damas' : 'yengil avto'].filter(Boolean).join(' ')}</span></span></div>
             <p className="mt-2 text-sm font-semibold">{nameOf(lineOfCar(car))}{heads(car) ? `, ${heads(car)} ketyapti` : ''}.</p>
             <p className="mt-0.5 text-[15px] font-extrabold">{seatsText(car)}</p>
+            {money && <p className="mt-0.5 text-[15px]">Balansi: {bal(car.id)}</p>}
             {car.lead != null && <p className="text-[13px] text-ink-2">Yetib boryapti, qaytishga {car.free} joyga odam qidiryapti.</p>}
             {riders(car).map((o) => <button key={o.id} onClick={() => show1(o.id, where(o))} className="mt-1 block min-h-9 text-left text-sm font-bold text-brand-ink">{o.forName ?? o.pname}, {o.seats} kishi: {STATE[o.state].toLowerCase()}</button>)}
           </div>
@@ -143,7 +147,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
             <button key={d.id} aria-pressed={pick === d.id} onClick={() => show1(d.id, d)} className="flex w-full items-center gap-3 border-b border-hair py-2 text-left">
               <span aria-hidden="true" className="block h-[28px] w-[48px] flex-none" dangerouslySetInnerHTML={{ __html: sideView(d.vehicle, d.color) }} />
               <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-bold">{d.plate}</span><span className="block truncate text-[13px] text-ink-2">{d.name}. {sel === 'all' ? nameOf(lineOfCar(d)) : `${heads(d) || 'yo‘nalishsiz'}${heads(d) ? ' ketyapti' : ''}`}</span></span>
-              <span className="flex-none text-right text-sm leading-tight"><b className="block">{d.freeNow ?? d.free} joy bo‘sh</b>{!!d.inside && <span className="text-[13px] text-ink-2">{d.inside} kishi bor</span>}</span>
+              <span className="flex-none text-right text-sm leading-tight"><b className="block">{d.freeNow ?? d.free} joy bo‘sh</b>{!!d.inside && <span className="block text-[13px] text-ink-2">{d.inside} kishi bor</span>}{money && <span className="block text-[13px]">{bal(d.id)}</span>}</span>
             </button>
           ))}
           {!myCars.length && <p className="text-sm text-ink-2">Hozir ishda mashina yo‘q.</p>}
