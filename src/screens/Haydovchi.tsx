@@ -12,7 +12,7 @@ import { LineNo, LinePicker } from '../components/LinePicker';
 import { SeatLegend, SeatMap } from '../components/SeatMap';
 import { ConfirmButton, Icon, NightButton, Overlay, Prefs, Sheet, Stars, Stepper, stars, useBack } from '../components/ui';
 import { ARRIVE_METERS, OFFER_SECONDS } from '../live/config';
-import { missed, seeOf, served, carsOn, commission, giveSeats, isLive, nextTarget, onLine, seatsInUse, seatsTaken } from '../live/dispatch';
+import { missed, seeOf, served, carsOn, giveSeats, isLive, nextTarget, onLine, seatsInUse, seatsTaken } from '../live/dispatch';
 import { fmtKm, fmtMin, meters, pointAt, route, som, type RouteResult } from '../live/geo';
 import { alertBeep, ticker, useAwake, useGps } from '../live/location';
 import { newId, readJson, useLive } from '../live/LiveStore';
@@ -529,7 +529,7 @@ export default function Haydovchi() {
               ))}
             </div>
           )}
-          {pul.on && !jobs.length && <button onClick={() => setWallet(true)} className={`flex h-11 items-center gap-2 self-start rounded-full bg-white px-4 text-[15px] font-extrabold shadow-md ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}><span className="font-semibold text-ink-2">Hisob</span>{som(balance(live.walletOf(me.id))).replace('-', '−')}</button>}
+          {pul.on && !jobs.length && <button onClick={() => setWallet(true)} className={`hush flex h-11 items-center gap-2 self-start rounded-full bg-white px-4 text-[15px] font-extrabold shadow-md ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}><span className="font-semibold text-ink-2">Hisob</span>{som(balance(live.walletOf(me.id))).replace('-', '−')}</button>}
           {lead != null && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yetib boryapsiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti, {free} joy.</div>}
           {!only && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">Siz boshqa oynada ham ishdasiz. Yo‘lovchilar o‘sha oynadagi joyingizni ko‘radi.<button onClick={() => { setSimPos(null); setBoot(Math.max(Date.now(), live.bootOf(me.id) + 1)); }} className="ml-2 h-9 rounded-lg bg-brand px-3 font-extrabold text-ink">Shu yerda ishlash</button></div>}
           {status !== 'ulandi' && <div className="rounded-xl bg-red-700 px-3 py-2 text-center text-sm font-bold text-white" role="status">{status === 'ulanmoqda' ? 'Serverga ulanmoqda…' : 'Internet yo‘q. Buyurtmalar kelmaydi.'}</div>}
@@ -676,7 +676,7 @@ export default function Haydovchi() {
         </div>
       ); })()}
       {about && <AboutSheet page={about} setPage={setAbout} driver />}
-      <GameLayer role="d" trips={log.map((t) => t.ts)} opened={gameOpen} onClose={() => setGameOpen(false)} onPhone={() => nav('/kirish/driver')} />
+      <GameLayer role="d" trips={log.map((t) => t.ts)} flash={flash} opened={gameOpen} onClose={() => setGameOpen(false)} onPhone={() => nav('/kirish/driver')} />
       {inviteOpen && <InviteSheet me={me.id} onClose={() => setInviteOpen(false)} />}
       {cashOpen && !inviteOpen && <CashbackSheet driver me={me.id} onInvite={() => setInviteOpen(true)} onClose={() => setCashOpen(false)} />}
       {wallet && <DriverWallet me={me.id} vehicle={me.vehicle!} comfort={comfort} onClose={() => setWallet(false)} />}
@@ -707,12 +707,7 @@ export default function Haydovchi() {
               <div className="mt-1 text-sm text-[#AEBBB8]">{today.length} ta safar. Jami: {log.length} ta, {som(sum(log))}</div>
             </div>
             {pul.on ? <button onClick={() => { setMenu(false); setWallet(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-sm font-bold text-ink-2">Hisobim</span><b className={`text-2xl ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}>{som(balance(live.walletOf(me.id))).replace('-', '−')}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button>
-            : pul.cash ? <button onClick={() => { setMenu(false); setCashOpen(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-sm font-bold text-ink-2">Cashback</span><b className="text-2xl">{som(driverCash(live.walletOf(me.id)))}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button>
-            : <div className="rounded-2xl bg-bg p-4">
-              <div className="flex items-baseline justify-between gap-3"><span className="text-[15px] font-bold">Taksi parkiga ({cfg.commissionPct}%)</span><b className="text-lg">{som(commission(sum(log), cfg.commissionPct))}</b></div>
-              <p className="mt-1 text-[13px] text-ink-2">Shu telefondagi safarlar bo‘yicha hisob.</p>
-              {cfg.tg && <a href={`https://t.me/${cfg.tg}`} target="_blank" rel="noopener noreferrer" className="mt-3 flex h-12 items-center justify-center gap-2 rounded-xl bg-[#101817] text-[15px] font-extrabold text-white"><Icon name="send" size={18} />Telegram orqali to‘lash</a>}
-            </div>}
+            : pul.ref > 0 || driverCash(live.walletOf(me.id)) > 0 ? <button onClick={() => { setMenu(false); setCashOpen(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-sm font-bold text-ink-2">Cashback</span><b className="text-2xl">{som(driverCash(live.walletOf(me.id)))}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button> : null}
             <div className="flex flex-col">
               <MenuRow icon="list" t="Safarlar" s={`Bugun ${today.length} ta. Haftalik, oylik, yillik hisob`} onClick={() => { setMenu(false); setTrips(true); }} />
               <MenuRow icon="clock" t="Rejali reyslarim" s={myPlans.length ? `${myPlans.length} ta reja` : 'Ketish vaqtini oldindan e’lon qilish'} onClick={() => { setMenu(false); setPlansOpen(true); }} />

@@ -253,6 +253,7 @@ const PATHS: Record<string, ReactNode> = {
   chat: <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 10h8M8 13h5" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   wallet: <><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10h18M16 14.500h1.500" /></>,
+  full: <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" />,
   mail: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M4 7.500l8 6 8-6" /></>,
   lock: <><rect x="5" y="11" width="14" height="9" rx="2.500" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
   gift: <><rect x="4" y="11" width="16" height="9" rx="2" /><path d="M3 8h18v3H3zM12 8v12M12 8c-2-5-7-4-5-1 .8 1 3 1 5 1zM12 8c2-5 7-4 5-1-.8 1-3 1-5 1z" /></>,

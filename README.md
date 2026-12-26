@@ -1,6 +1,13 @@
-# SHAHARGA — sinov versiyasi (v0.27)
+# SHAHARGA — sinov versiyasi (v0.28)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.28 da nima yangi
+- **Tezlik:** shaharda belgi qo'yilganda piyoda yo'l hisobi telefonni qotirardi. Ko'chalar kataklarga bo'lindi (`SegGrid`), oxirgi 4 ta hudud eslab qolinadi. Protsessor 4 barobar sekinlashtirilgan sinovda eng uzun to'xtash 4-5 s edi, 0,1-0,4 s bo'ldi.
+- Xarita surilganda yoki bosilganda tugmalar yashirinadi (`data-quiet`, `.hush`).
+- **Admin paneli qayta tartiblandi:** Xarita, Haydovchilar, Yo'nalishlar, Narxlar, Cashback, Yutuqli o'yin, Sozlama. Telefonda bitta ro'yxat oynasi.
+- **Cashback turlari alohida yoqiladi:** do'st uchun, safar uchun, yo'l haqini undan to'lash (`pulRaw`, `pulOf`).
+- **Lototron sahnasi** (`Stage.tsx`): brendli to'liq oyna, videoga olish uchun. Eski foizli komissiya olib tashlandi, o'rnida kunlik to'lov.
 
 ## v0.27 da nima yangi
 - **Yo'lovchi menyusi** tartiblandi, xaritada bor tungi rejim va 3D menyudan olindi.

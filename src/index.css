@@ -86,8 +86,12 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .ug-pick .say { position: absolute; bottom: 67px; left: 0; transform: translateX(-50%); white-space: nowrap; }
 .ug-hail { filter: drop-shadow(0 2px 2.5px rgba(8, 40, 37, .38)); }
 .ug-hail svg { position: absolute; inset: 0; }
-.ug-hail b { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; }
-.ug-pick .say, .ug-hail b { font: 800 13px/1 'Manrope Variable', Manrope, sans-serif; background: #101817; color: #fff; padding: 7px 11px; border-radius: 12px; box-shadow: 0 3px 10px rgba(16, 24, 23, .3); }
+.ug-hail b { position: absolute; left: calc(100% + 3px); top: 9px; width: max-content; max-width: 74px; padding: 4px 7px; border-radius: 9px; background: #D3F5F0; color: #07675E; font: 700 11px/1.2 'Manrope Variable', Manrope, sans-serif; box-shadow: 0 1px 4px rgba(8, 40, 37, .22); transition: opacity .45s ease; }
+[data-quiet] .ug-hail b { opacity: 0; transition-duration: .12s; }
+/* Xarita surilganda yoki bosilganda birga yo'qolib, birga chiqadigan tugmalar */
+.hush { transition: opacity .55s ease, visibility 0s; }
+[data-quiet] .hush { opacity: 0; visibility: hidden; transition: opacity .16s ease, visibility 0s .16s; }
+.ug-pick .say { font: 800 13px/1 'Manrope Variable', Manrope, sans-serif; background: #101817; color: #fff; padding: 7px 11px; border-radius: 12px; box-shadow: 0 3px 10px rgba(16, 24, 23, .3); }
 
 /* ---------- Tugmalar: tekis, yengil soya ---------- */
 button { transition: transform .08s ease, box-shadow .12s ease, background-color .15s ease; }
@@ -129,3 +133,13 @@ button.bg-brand:not(:disabled):hover { background-color: #0fc0af; }
 .ug-gift { overflow: visible; }
 .ug-gift .lid { transform-origin: 20px 18px; animation: ug-lid 5s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ug-gift .lid { animation: none; } }
+
+/* LOTOTRON SAHNASI */
+.ug-stage { background: radial-gradient(120% 70% at 50% 34%, #0F7F75 0%, #0A4A45 46%, #071F1D 100%); }
+.ug-stage .beams { position: absolute; left: 50%; top: 38%; width: 240vmax; height: 240vmax; translate: -50% -50%; background: repeating-conic-gradient(rgba(127, 237, 225, .07) 0 9deg, transparent 9deg 24deg); animation: ug-turn 60s linear infinite; }
+@keyframes ug-turn { to { rotate: 360deg; } }
+@keyframes ug-flip { from { transform: rotateX(90deg) scale(1.25); } to { transform: none; } }
+@keyframes ug-rise { 0% { opacity: 0; transform: translateY(26px) scale(.7); } 60% { transform: translateY(-4px) scale(1.06); } 100% { opacity: 1; transform: none; } }
+@keyframes ug-beat { 50% { transform: scale(1.06); } }
+.ug-flip { animation: ug-flip .32s ease-out; } .ug-rise { animation: ug-rise .8s cubic-bezier(.2, .8, .3, 1) both; } .ug-beat { animation: ug-beat .7s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ug-stage .beams, .ug-beat { animation: none; } }

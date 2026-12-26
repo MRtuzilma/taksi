@@ -1,13 +1,14 @@
 // YUTUQLI O'YIN oynalari: xaritadagi sovg'a, qatnashish, g'olibga xabar va admin bo'limi (ro'yxat, Excel, lototron).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { open, seal, showPhone } from '../live/contact';
-import { dayInput, fromInput, gameFor, inTime, needOf, pickIndex, pool, ticketNo, tripsIn, type GameRole } from '../live/game';
+import { dayInput, fromInput, gameFor, inTime, needOf, pool, ticketNo, tripsIn, type GameRole } from '../live/game';
 import { som } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
 import { balance, cashback, driverCash, pulOf } from '../live/pul';
 import type { Game, GameEntry } from '../live/types';
 import { say } from '../live/voice';
 import { download, makeXlsx } from '../live/xlsx';
+import { Stage } from './Stage';
 import { ConfirmButton, Icon, Overlay } from './ui';
 
 const dmy = (t: number) => { const d = new Date(t); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
@@ -19,9 +20,9 @@ export function Gift({ size = 34 }: { size?: number }) {
 }
 
 /** Yo'lovchi yoki haydovchi: shart bajarilsa o'zi qatnashchi bo'ladi, yutsa xabar chiqadi */
-export function GameLayer({ role, trips, opened, onClose, onPhone }: { role: GameRole; trips: number[]; opened: boolean; onClose: () => void; onPhone: () => void }) {
+export function GameLayer({ role, trips, opened, onClose, onPhone, flash }: { flash: (t: string) => void; role: GameRole; trips: number[]; opened: boolean; onClose: () => void; onPhone: () => void }) {
   const live = useLive(), { cfg, profile, ready, now, keys, kv } = live, g = cfg.game, on = gameFor(g, role), tag = live.myTag;
-  const all = live.entriesOf(g?.id), wins = live.winsOf(g?.id), mine = tag ? all[tag] : undefined, won = wins.find((w) => w.tag === tag);
+  const all = live.entriesOf(g?.id), wins = live.winsOf(g?.id).filter((w) => now - w.ts > 13_000), mine = tag ? all[tag] : undefined, won = wins.find((w) => w.tag === tag);
   const have = g ? tripsIn(g, trips) : 0, need = g ? needOf(g, role) : 0, pul = pulOf(cfg.pul), w = live.walletOf(profile?.id);
   const money = role === 'p' ? cashback(w) : Math.max(0, Math.min(driverCash(w), pul.on ? balance(w) : Infinity));
   const [seen, setSeen] = useState(() => kv.get('ug-won') ?? ''), busy = useRef('');
@@ -37,6 +38,9 @@ export function GameLayer({ role, trips, opened, onClose, onPhone }: { role: Gam
   useEffect(() => { if (ok) void enter('trip'); }, [ok]); // eslint-disable-line react-hooks/exhaustive-deps
   const alert = !!won && !!g?.on && seen !== g.id;
   useEffect(() => { if (alert) say('won'); }, [alert]);
+  // Qatnashganlarga: yutuq chiqdi (bir marta, faqat yaqinda bo'lgan bo'lsa)
+  const fresh = wins[wins.length - 1], news = on && mine && fresh && fresh.tag !== tag && now - fresh.ts < 10 * 60_000 ? g!.id + fresh.tag : '';
+  useEffect(() => { if (!news || kv.get('ug-drawn') === news) return; kv.set('ug-drawn', news); say('drawn'); flash(`Yutuqli o‘yinda g‘olib: ${fresh.n}, chipta № ${ticketNo(fresh.tag)}`); }, [news]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!g || !on) return null;
   const over = now > g.to, soon = now < g.from, shut = () => { setSeen(g.id); kv.set('ug-won', g.id); }, tel = cfg.help?.tels[0] ?? pul.tel;
   if (alert) return (
@@ -50,7 +54,7 @@ export function GameLayer({ role, trips, opened, onClose, onPhone }: { role: Gam
     </div>
   );
   if (!opened) return null;
-  const sell = pul.cash && g.price > 0;
+  const sell = g.price > 0 && (pul.cash || money > 0);
   return (
     <Overlay title="Yutuqli o‘yin" onClose={onClose}>
       <div className="flex flex-col gap-4">
@@ -88,30 +92,19 @@ export function GameAdmin({ say: tell }: { say: (t: string) => void }) {
     Promise.all(list.filter(([, e]) => e.s && e.pk).map(async ([t, e]) => [t, await open<string>(keys, e.pk!, e.s!)] as const)).then((l) => !off && setTel(Object.fromEntries(l.filter(([, p]) => typeof p === 'string')) as Record<string, string>));
     return () => { off = true; };
   }, [tags, mineKey, keys]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [q, setQ] = useState(''), [spin, setSpin] = useState<string | null>(null), [last, setLast] = useState<string | null>(null), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const [q, setQ] = useState(''), [stage, setStage] = useState(false);
   const bad = !d.title.trim() ? 'Yutuq nomini yozing.' : d.to <= d.from ? 'Tugash kuni boshlanishidan keyin bo‘lsin.' : d.trips < 1 ? 'Yo‘lovchi uchun kamida 1 ta safar yozing.' : null;
   const same = !!g && JSON.stringify([g.title, g.terms, g.from, g.to, g.trips, g.dtrips, g.price]) === JSON.stringify([d.title, d.terms, d.from, d.to, d.trips, d.dtrips, d.price]);
   const save = (x: Partial<Game>, t: string) => { live.patchConfig({ game: { ...d, title: d.title.trim(), pk: d.pk ?? keys?.pub, ...x } }); tell(t); };
-  function draw() {
-    if (!g || !left.length || spin) return;
-    // Natija avval yoziladi, keyin aylanadi: sahifani yangilab, qayta tanlab bo'lmaydi
-    const [tag, e] = left[pickIndex(left.length)], names = left.map(([t, x]) => `${x.n} № ${ticketNo(t)}`);
-    live.addWin(g.id, { tag, n: e.n, ts: Date.now(), of: left.length });
-    setLast(null);
-    const slow = !matchMedia('(prefers-reduced-motion: reduce)').matches; let i = 0;
-    const step = () => { if (!slow || i > 34) { setSpin(null); setLast(tag); return; } setSpin(names[Math.floor(Math.random() * names.length)]); i++; timer.current = setTimeout(step, 45 + i * i * 0.35); };
-    step();
-  }
   function excel() {
     const rows = list.map(([t, e], i) => [i + 1, ticketNo(t), e.n, tel[t] ? showPhone(tel[t]) : '', e.r === 'd' ? 'Haydovchi' : 'Yo‘lovchi', e.pl ?? '', e.t, e.h === 'cash' ? 'Cashbackdan' : 'Safarlar bilan', `${dmy(e.ts)} ${new Date(e.ts).toTimeString().slice(0, 5)}`, wins.some((w) => w.tag === t) ? 'G‘olib' : '']);
     download(`Yutuqli-oyin-${dayInput(now)}.xlsx`, makeXlsx('Qatnashchilar', ['№', 'Chipta', 'Ism', 'Telefon', 'Kim', 'Avto raqami', 'Safarlar', 'Qatnashgani', 'Sana', 'Natija'], rows, [6, 12, 22, 20, 12, 14, 10, 16, 18, 10]));
   }
   const shown = list.filter(([t, e]) => !q.trim() || `${e.n} ${ticketNo(t)} ${e.pl ?? ''} ${tel[t] ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()));
   const num = (label: string, hint: string, k: 'trips' | 'dtrips' | 'price', unit: string) => <label className="flex items-center gap-3 border-b border-hair py-2.5 last:border-0"><span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">{label}</b><span className="text-[13px] text-ink-2">{hint}</span></span><span className="relative w-[128px] flex-none"><input inputMode="numeric" aria-label={label} value={d[k] || ''} placeholder="0" onChange={(e) => setD({ ...d, [k]: Number(e.target.value.replace(/\D/g, '').slice(0, 7)) || 0 })} className={`${input} h-12 pr-12 text-right`} /><span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-3">{unit}</span></span></label>;
-  const winner = last ? all[last] : null;
   return (
     <>
+      {stage && g && <Stage g={g} onClose={() => setStage(false)} />}
       <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
         <button role="switch" aria-checked={!!g?.on} disabled={!ready || (!g?.on && !!bad)} onClick={() => (g?.on ? live.patchConfig({ game: { ...g, on: false } }) : save({ on: true }, 'O‘yin yoqildi. Xaritada sovg‘a chiqdi.'))} className={`flex items-center gap-4 rounded-2xl border-2 p-4 text-left disabled:opacity-60 ${g?.on ? 'border-brand bg-brand-soft' : 'border-line'}`}>
           <Gift size={44} /><span className="min-w-0 flex-1 leading-snug"><b className="block text-[17px]">Yutuqli o‘yin</b><span className="text-sm text-ink-2">{bad && !g?.on ? `Yoqish uchun: ${bad}` : 'Yoqilsa, xaritaning o‘ng tomonida sovg‘a qutisi chiqadi. O‘chirilsa yashirinadi, ro‘yxat saqlanib turadi.'}</span></span>
@@ -133,12 +126,10 @@ export function GameAdmin({ say: tell }: { say: (t: string) => void }) {
       </section>
       {g && <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
         <h2 className="text-lg font-extrabold">Lototron</h2>
-        <div aria-live="polite" className={`flex min-h-[132px] flex-col items-center justify-center gap-1 rounded-2xl p-4 text-center ${winner ? 'bg-brand-soft' : 'bg-navy text-white'}`}>
-          {spin ? <b className="break-words text-2xl">{spin}</b> : winner ? <><span className="text-sm font-bold text-ink-2">G‘olib</span><b className="break-words text-[28px] leading-tight text-brand-ink">{winner.n}</b><span className="text-[15px]">Chipta № {ticketNo(last!)}{winner.pl ? `, ${winner.pl}` : ''}{tel[last!] ? `, ${showPhone(tel[last!])}` : ''}</span></> : <><b className="text-xl">{left.length ? `${left.length} ta chipta tayyor` : 'Hali qatnashchi yo‘q'}</b><span className="text-sm opacity-80">Har kimda bittadan, imkoniyat hammada teng</span></>}
-        </div>
-        {left.length > 0 && !spin && ready && <ConfirmButton confirmText="Ha, tanlansin" onConfirm={draw} className="h-14 w-full rounded-xl bg-brand text-base font-extrabold text-ink">{wins.length ? 'Yana bitta g‘olib tanlash' : 'G‘olibni tanlash'}</ConfirmButton>}
-        {left.length > 0 && now < g.to && !wins.length && <p className="text-sm text-ink-2">O‘yin muddati {dmy(g.to)} da tugaydi. Hozir tanlasangiz, keyin yangi qatnashchi qo‘shilmaydi.</p>}
-        {wins.length > 0 && <div>{wins.map((w, i) => <div key={w.tag} className="flex items-baseline justify-between gap-3 border-b border-hair py-2 text-[15px] last:border-0"><span className="min-w-0"><b>{i + 1}. {w.n}</b>, № {ticketNo(w.tag)}{!spin && tel[w.tag] ? `, ${showPhone(tel[w.tag])}` : ''}</span><span className="flex-none text-[13px] text-ink-2">{dmy(w.ts)}, {w.of} kishidan</span></div>)}</div>}
+        <button onClick={() => setStage(true)} className="ug-stage relative flex min-h-[132px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl p-4 text-center text-[#fff]"><b className="relative text-xl">Lototron oynasini ochish</b><span className="relative text-sm text-[#BFEFE9]">{left.length ? `${left.length} ta chipta tayyor` : 'Hali qatnashchi yo‘q, lekin sinab ko‘rsa bo‘ladi'}</span></button>
+        <p className="text-sm text-ink-2">Alohida to‘liq oyna ochiladi: brend, aylanadigan sharlar, ovoz. Uni ekrandan videoga olib, guruhlarga tashlashingiz mumkin. Telefon raqamlari u yerda ko‘rinmaydi.</p>
+        {left.length > 0 && now < g.to && !wins.length && <p className="text-sm text-ink-2">O‘yin muddati {dmy(g.to)} da tugaydi. G‘olib undan oldin tanlansa, keyin yangi qatnashchi qo‘shilmaydi.</p>}
+        {wins.length > 0 && <div>{wins.map((w, i) => <div key={w.tag} className="flex items-baseline justify-between gap-3 border-b border-hair py-2 text-[15px] last:border-0"><span className="min-w-0"><b>{i + 1}. {w.n}</b>, № {ticketNo(w.tag)}{tel[w.tag] ? `, ${showPhone(tel[w.tag])}` : ''}</span><span className="flex-none text-[13px] text-ink-2">{dmy(w.ts)}, {w.of} kishidan</span></div>)}</div>}
         <p className="text-[13px] text-ink-2">Natija darhol yoziladi, uni o‘chirib yoki o‘zgartirib bo‘lmaydi. G‘olibning o‘ziga ham xabar chiqadi.</p>
       </section>}
       {g && <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
@@ -146,9 +137,9 @@ export function GameAdmin({ say: tell }: { say: (t: string) => void }) {
         {!mineKey && list.length > 0 && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Telefon raqamlari shifrlangan, ular faqat o‘yin yaratilgan qurilma va brauzerda ko‘rinadi.</p>}
         {list.length > 6 && <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Qatnashchini qidirish" placeholder="Ism, chipta yoki telefon" className={`${input} h-12`} />}
         {!list.length && <p className="text-[15px] text-ink-2">Shartni bajarganlar shu yerda o‘zi chiqadi.</p>}
-        <div>{shown.slice(0, 200).map(([t, e]) => <div key={t} className="flex items-center justify-between gap-3 border-b border-hair py-2.5 last:border-0"><span className="min-w-0 leading-tight"><b className="block truncate text-[15px]">{e.n}{!spin && wins.some((w) => w.tag === t) ? <span className="text-brand-ink"> (g‘olib)</span> : ''}</b><span className="block text-[13px] text-ink-2">{e.r === 'd' ? `Haydovchi${e.pl ? `, ${e.pl}` : ''}` : 'Yo‘lovchi'}{tel[t] ? `, ${showPhone(tel[t])}` : ''}</span></span><span className="flex-none text-right leading-tight"><b className="block text-sm tabular-nums">№ {ticketNo(t)}</b><span className="text-[13px] text-ink-2">{e.h === 'cash' ? 'cashbackdan' : `${e.t} ta safar`}</span></span></div>)}</div>
+        <div>{shown.slice(0, 200).map(([t, e]) => <div key={t} className="flex items-center justify-between gap-3 border-b border-hair py-2.5 last:border-0"><span className="min-w-0 leading-tight"><b className="block truncate text-[15px]">{e.n}{wins.some((w) => w.tag === t) ? <span className="text-brand-ink"> (g‘olib)</span> : ''}</b><span className="block text-[13px] text-ink-2">{e.r === 'd' ? `Haydovchi${e.pl ? `, ${e.pl}` : ''}` : 'Yo‘lovchi'}{tel[t] ? `, ${showPhone(tel[t])}` : ''}</span></span><span className="flex-none text-right leading-tight"><b className="block text-sm tabular-nums">№ {ticketNo(t)}</b><span className="text-[13px] text-ink-2">{e.h === 'cash' ? 'cashbackdan' : `${e.t} ta safar`}</span></span></div>)}</div>
         {shown.length > 200 && <p className="text-sm text-ink-2">Yana {shown.length - 200} kishi bor, hammasi Excel faylda.</p>}
-        <ConfirmButton confirmText="Ha, yangi o‘yin ochilsin" onConfirm={() => { const n = blank(); setD({ ...n, terms: g.terms, trips: g.trips, dtrips: g.dtrips }); setLast(null); live.patchConfig({ game: { ...n, title: g.title, terms: g.terms, trips: g.trips, dtrips: g.dtrips, pk: keys?.pub } }); tell('Yangi o‘yin ochildi, ro‘yxat bo‘sh. Yutuqni yozib, yoqing.'); }} className="h-12 w-full rounded-xl border-[1.5px] border-line text-sm font-extrabold">Yangi o‘yin boshlash</ConfirmButton>
+        <ConfirmButton confirmText="Ha, yangi o‘yin ochilsin" onConfirm={() => { const n = blank(); setD({ ...n, terms: g.terms, trips: g.trips, dtrips: g.dtrips }); live.patchConfig({ game: { ...n, title: g.title, terms: g.terms, trips: g.trips, dtrips: g.dtrips, pk: keys?.pub } }); tell('Yangi o‘yin ochildi, ro‘yxat bo‘sh. Yutuqni yozib, yoqing.'); }} className="h-12 w-full rounded-xl border-[1.5px] border-line text-sm font-extrabold">Yangi o‘yin boshlash</ConfirmButton>
         <p className="text-[13px] text-ink-2">Yangi o‘yinda ro‘yxat noldan boshlanadi. Oldin Excelni yuklab oling.</p>
       </section>}
     </>

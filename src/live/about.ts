@@ -3,6 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
+  { v: '0.28', d: '27.12.2026', all: ['Xarita surilganda tugmalar yashirinadi, joy tanlangach o‘zi chiqadi. Xaritaga bir marta bossangiz ham yashirinadi.'], p: ['Shaharda joy belgilash ancha tezlashdi.', '«Shu yerda minasiz» yozuvi odamcha yoniga ko‘chdi va xaritani to‘smaydi.'] },
   { v: '0.27', d: '27.12.2026', all: ['Yordam markazi: telefon, Telegram va pochta bir joyda.', 'Foydalanish qo‘llanmasi va maxfiylik siyosati qo‘shildi.'], p: ['Menyu tartibga keltirildi: safarlar, manzillar va yordam alohida.'] },
   { v: '0.26', d: '27.12.2026', all: ['Ilovani do‘stingizga bitta tugma bilan yuborasiz.'] },
   { v: '0.24', d: '27.12.2026', p: ['Oldindan band qilishda avval haydovchilar e’lon qilgan tayyor reyslar chiqadi.', 'O‘zingiz vaqt tanlasangiz, shu vaqtga yaqin reys bo‘sh joyi bilan taklif qilinadi.'] },

@@ -204,7 +204,23 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
   const lastTold = useRef<LatLng | null>(null);
   const user = useRef(false); // xaritani odam surdimi yoki o'zi siljidimi
   /** Barmoq ekranda. Shu payt panel balandligi o'zgarsa, xarita surilishi uzilmaydi: joylashtirish barmoq olingach bajariladi */
+  const wasQuiet = useRef(false);
   const finger = useRef(false), late = useRef(false);
+  // XARITA USTI TOZALANADI: surilayotganda yoki bir marta bosilganda tugmalar yo'qoladi, keyin asta chiqadi
+  const wake = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const quiet = (on: boolean, ms = 0) => {
+    const el = box.current?.closest<HTMLElement>('.stage');
+    clearTimeout(wake.current);
+    if (!el) return;
+    if (on) el.dataset.quiet = '1'; else delete el.dataset.quiet;
+    if (on && ms) wake.current = setTimeout(() => quiet(false), ms);
+  };
+  useEffect(() => {
+    // Bosib yashirilgan bo'lsa: ekranga oxirgi tegishdan 6 soniya o'tgach o'zi chiqadi
+    const f = () => { if (!finger.current && box.current?.closest<HTMLElement>('.stage')?.dataset.quiet) quiet(true, 6000); };
+    window.addEventListener('pointerdown', f, true);
+    return () => { window.removeEventListener('pointerdown', f, true); clearTimeout(wake.current); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [free, setFree] = useState(false);
   const hold = () => { aim.current = null; held.current = true; touched.current = Date.now(); setFree(true); };
   const release = () => { held.current = false; user.current = false; setFree(false); };
@@ -266,7 +282,12 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         m.on('remove', () => { for (const e of ['mouseup', 'touchend', 'touchcancel'] as const) window.removeEventListener(e, up); });
         const pause = () => { busy.current = Date.now() + 700; }; // barmoq qo'yildi: kamera kutadi, surish yoki kattalashtirish boshlansa to'xtaydi
         for (const e of ['mousedown', 'touchstart', 'touchmove', 'wheel'] as const) m.on(e, pause);
-        m.on('dragstart', () => { hold(); user.current = true; setLift(true); });
+        m.on('dragstart', () => { hold(); user.current = true; setLift(true); quiet(true); });
+        m.on('dragend', () => quiet(true, 700)); // inersiya tugab, joy qo'yilgach chiqadi
+        // Bo'sh joyga bir marta bosish: yashiradi yoki chiqaradi. Ikki marta bosish (yaqinlashtirish) hisobga olinmaydi
+        let tap: ReturnType<typeof setTimeout> | undefined;
+        m.on('click', (e) => { if (tap) { clearTimeout(tap); tap = undefined; return; } if (clickRef.current || e.originalEvent.target !== m.getCanvas() || (netRef.current && m.getLayer('net-case') && m.queryRenderedFeatures(e.point, { layers: ['net-case'] }).length)) return; const was = wasQuiet.current; tap = setTimeout(() => { tap = undefined; if (was) quiet(false); else quiet(true, 6000); }, 260); });
+        m.getCanvas().addEventListener('pointerdown', () => { wasQuiet.current = !!box.current?.closest<HTMLElement>('.stage')?.dataset.quiet; });
         m.on('zoomstart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) { hold(); user.current = true; } });
         m.setPadding(padRef.current);
         m.on('load', () => {
@@ -587,7 +608,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           <span className="stick"><span className="head">{pinText && !lift ? <><b>{num}</b><i>{unit?.replace('daqiqa', 'daq')}</i></> : <u />}</span></span>
         </div>
       )}
-      <div className="absolute right-3 z-[450] flex flex-col items-end gap-2" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>
+      <div className="hush absolute right-3 z-[450] flex flex-col items-end gap-2" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>
         {gift && <button aria-label="Yutuqli o‘yin" onClick={gift} className="mb-1 flex h-[52px] w-[52px] items-center justify-center self-end rounded-2xl bg-white shadow-md"><Gift size={36} /></button>}
         {panel && tall - pad.bottom - pad.top > (gift ? 190 : 130) && <button aria-pressed={tilt} aria-label="3D ko‘rinish" onClick={() => setLook({ tilt: !tilt })} className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-extrabold shadow-md ${tilt ? 'bg-brand text-ink' : 'bg-white'}`}>3D</button>}
         <div className={`flex-col overflow-hidden ${tall - pad.bottom - pad.top < (gift ? 295 : 235) ? 'hidden' : 'flex'} rounded-2xl shadow-md`}>

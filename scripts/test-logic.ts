@@ -24,7 +24,7 @@ import { autoStops, addWay, boardStops, dirAtEnd, dirFor, passedBy, nearestStop,
 import { planSeats } from '../src/live/plans';
 import { pickOption, turnTo, stepOf, learn, type Option, type Step } from '../src/live/ride';
 import { meters, pointAt, zoomForSpeed } from '../src/live/geo';
-import { onPath, pathLength, trimPath } from '../src/live/walk';
+import { onPath, pathLength, SegGrid, trimPath } from '../src/live/walk';
 import { seatList } from '../src/components/cars';
 import type { Config, Weather, LatLng, Assign, Booking, Plan, DriverPresence, Order, OrderView } from '../src/live/types';
 
@@ -374,6 +374,9 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Admin hisoboti haydovchi va yo‘lovchini ajratadi', st.drivers.called === 1 && !st.drivers.joined && st.drivers.ref === 5000 && st.drivers.got === 8000 && st.riders.joined === 1 && st.riders.bonus === 0 && st.riders.spend === 4000 && st.riders.have === 2000);
   check('Cashback o‘chiq paytda chaqirilganga keyin ham berilmaydi', !refRows({}, C, { ...inv, no: true }, 'a', 'x', t).length);
   check('Admin havolasi tekshiriladi, chaqirgan odam qo‘shiladi', cleanLink('shaharga.uz') === 'https://shaharga.uz/' && !cleanLink('salom dunyo') && !cleanLink('javascript:alert(1)') && !cleanLink('shaharga') && inviteUrl('https://a.uz/x?id=1', 'p1') === 'https://a.uz/x?id=1&do=p1');
+  const only = pulOf({ on: true, cbRef: true, ref: 5000, bonus: 1000 });
+  check('Faqat do‘st cashbacki yoqilsa, safar uchun berilmaydi va ayirilmaydi', only.cash && only.ref === 5000 && only.bonus === 0 && !bonusRow({}, only, 'o', t) && !fineRow(w, only, { id: 'q', state: 'taken' }, t) && !canPay(w, only, { id: 'q', price: 100 }));
+  check('Faqat safar cashbacki yoqilsa, do‘st uchun berilmaydi', !refRows({}, pulOf({ cbTrip: true, bonus: 1000 }), inv, 'a', 'x', t).length && !pulOf({ on: true }).cash);
   const nid = 'd' + (t + 60_000).toString(36) + 'abcde', G = pulOf({ on: true, gift: 50000, giftAt: t });
   check('Yangi haydovchiga boshlang‘ich summa: faqat yangi raqam, keyin kirgan, bir marta', bornAt(nid) === t + 60_000 && giftRow({}, G, nid, true, t)?.[1].n === 50000 && !giftRow({}, G, nid, false, t) && !giftRow({}, G, 'd' + (t - 3600_000).toString(36) + 'abcde', true, t) && !giftRow({ start: rw.rf }, G, nid, true, t) && !giftRow({}, { ...G, on: false }, nid, true, t));
   phoneTag('+998901234567').then((x) => { if (!/^[0-9a-f]{6}$/.test(x ?? '')) { console.error('XATO: telefon belgisi'); process.exit(1); } });
@@ -381,6 +384,17 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Yozilgan pul yozuvi o‘zgarmaydi va o‘chmaydi', raw.pul.u.x.n === 5 && applyMessage(raw, ['pul', 'u', 'x'], null, false) === raw);
 }
 
+{ // KO'CHA TOPISH: katakli tez qidiruv hammasini tekshirgandagi bilan bir xil natija beradi
+  let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const pts = Array.from({ length: 3000 }, () => ({ lat: 41.54 + rnd() * 0.03, lng: 60.61 + rnd() * 0.04 })), seg = pts.map((p, i): [number, number] => { let b = -1, m = 1e9; for (let k = 0; k < 40; k++) { const j = Math.floor(rnd() * pts.length), d = meters(p, pts[j]); if (j !== i && d < m) { m = d; b = j; } } return [i, b]; });
+  const gr = new SegGrid(pts, seg); let same = true;
+  for (let i = 0; i < 300; i++) {
+    const x = { lat: 41.535 + rnd() * 0.04, lng: 60.605 + rnd() * 0.05 }, l = 0.004, ok = (a: number) => a % 3 !== i % 3;
+    let m = Infinity; for (const [a, b] of seg) { const p = pts[a], q = pts[b]; if (!ok(a) || Math.min(p.lat, q.lat) - x.lat > l || x.lat - Math.max(p.lat, q.lat) > l || Math.min(p.lng, q.lng) - x.lng > l * 1.4 || x.lng - Math.max(p.lng, q.lng) > l * 1.4) continue; m = Math.min(m, onPath([p, q], x).m); }
+    if (Math.abs((gr.snap(x, ok)?.d ?? Infinity) - m) > 0.01 && m !== (gr.snap(x, ok)?.d ?? Infinity)) same = false;
+  }
+  check('Eng yaqin ko‘cha tez qidiruvda ham aynan o‘zi topiladi', same);
+}
 { // YUTUQLI O'YIN
   const g = { id: 'y1', on: true, title: 'TV', terms: '', from: fromInput('2026-12-01'), to: fromInput('2026-12-31', true), trips: 10, dtrips: 0, price: 0 };
   check('O‘yin kunlari boshidan oxirigacha hisoblanadi', dayInput(g.to) === '2026-12-31' && tripsIn(g, [g.from, g.to, g.from - 1, g.to + 1]) === 2);

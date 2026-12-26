@@ -11,14 +11,13 @@ import { VERSION } from '../live/version';
 import { AdvBar, LineEditor, SeatCost } from '../components/LineEditor';
 import { GameAdmin } from '../components/Game';
 import { HelpAdmin } from '../components/HelpAdmin';
-import { CashReport, DriverWallets, PulSettings } from '../components/Wallet';
-import { pulOf } from '../live/pul';
+import { CashReport, CashSettings, DriverWallets, FeeSettings, LinkSettings } from '../components/Wallet';
 import { SurTip, Surge } from '../components/Surge';
 import { MahallaList } from '../components/MahallaList';
 import { MAHALLAS, coordOf } from '../live/mahallas';
 import { lineColor } from '../live/lines';
 import { LineNo } from '../components/LinePicker';
-import { ConfirmButton, Icon, NightButton, Logo, Wordmark } from '../components/ui';
+import { ConfirmButton, Icon, NightButton, Logo, Overlay, Row, Wordmark } from '../components/ui';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../live/config';
 import { ADV0, carsOn, isLive, doorFee, tierCfg, wholePrice } from '../live/dispatch';
 import { som } from '../live/geo';
@@ -44,14 +43,15 @@ function shrink(file: File, maxW: number, q: number): Promise<string> {
   });
 }
 
-// To'rt bo'lim, kam ishlatiladiganlari ichida
+// BO'LIMLAR: har birida bitta ish. d — nima borligi (telefondagi ro'yxatda ko'rinadi)
 const GROUPS = [
-  { t: 'Xarita', ic: 'map', subs: [['map', 'Xarita']] },
-  { t: 'Yo‘nalishlar', ic: 'swap', subs: [['lines', 'Yo‘nalishlar'], ['road', 'Mashina yo‘li'], ['foot', 'Piyoda yo‘lak'], ['mfy', 'Mahallalar']] },
-  { t: 'Narxlar', ic: 'list', subs: [['price', 'Narxlar']] },
-  { t: 'Hisob', ic: 'user', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['pulC', 'Cashback'], ['pulS', 'Yoqish va summalar']] },
-  { t: 'O‘yin', ic: 'gift', subs: [['game', 'Yutuqli o‘yin']] },
-  { t: 'Sozlama', ic: 'wheel', subs: [['more', 'Umumiy'], ['help', 'Yordam va aloqa'], ['comfort', 'Komfort modellar']] },
+  { t: 'Xarita', ic: 'map', d: 'Mashinalar va buyurtmalar jonli', subs: [['map', 'Xarita']] },
+  { t: 'Haydovchilar', ic: 'wheel', d: 'Ro‘yxat, balans va kunlik to‘lov', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['fee', 'Kunlik to‘lov']] },
+  { t: 'Yo‘nalishlar', ic: 'swap', d: 'Yo‘nalish, mahalla va yo‘llar', subs: [['lines', 'Yo‘nalishlar'], ['mfy', 'Mahallalar'], ['road', 'Mashina yo‘li'], ['foot', 'Piyoda yo‘lak']] },
+  { t: 'Narxlar', ic: 'list', d: 'Tariflar, qor va yomg‘ir, Komfort', subs: [['price', 'Asosiy narxlar'], ['surge', 'Qo‘shimcha haq'], ['comfort', 'Komfort modellar']] },
+  { t: 'Cashback', ic: 'wallet', d: 'Safar va do‘st uchun, hisobot', subs: [['cash', 'Sozlash'], ['pulC', 'Hisobot'], ['link', 'Do‘st havolasi']] },
+  { t: 'Yutuqli o‘yin', ic: 'gift', d: 'Shartlar, chiptalar, lototron', subs: [['game', 'Yutuqli o‘yin']] },
+  { t: 'Sozlama', ic: 'info', d: 'Yordam raqamlari, rasm, xarita', subs: [['help', 'Yordam va aloqa'], ['more', 'Umumiy']] },
 ] as const;
 type Tab = (typeof GROUPS)[number]['subs'][number][0];
 
@@ -101,25 +101,38 @@ export default function Admin() {
     } catch (err) { say((err as Error).message); }
   }
 
-  const num = (k: 'damasSeat' | 'yengilSeat' | 'yengilPerKm' | 'yengilMin' | 'comePerKm' | 'comfortPerKm' | 'comfortMin' | 'homeStep' | 'homeFee' | 'commissionPct') => (e: ChangeEvent<HTMLInputElement>) => edit({ ...c, [k]: Math.max(0, Number(e.target.value) || 0) });
+  const num = (k: 'damasSeat' | 'yengilSeat' | 'yengilPerKm' | 'yengilMin' | 'comePerKm' | 'comfortPerKm' | 'comfortMin' | 'homeStep' | 'homeFee') => (e: ChangeEvent<HTMLInputElement>) => edit({ ...c, [k]: Math.max(0, Number(e.target.value) || 0) });
 
   const blank = (all: Line[]): Line => ({ id: newId('l'), no: Math.max(0, ...all.map((l) => l.no)) + 1, name: '', stops: [], city: { lat: 41.5506, lng: 60.6317, label: '' } });
+  const [drawer, setDrawer] = useState(false);
+  const group = GROUPS.find((g) => g.subs.some(([k]) => k === tab))!, net = live.ready ? 'Serverga ulangan' : status === 'ulandi' ? 'Ma’lumot yuklanmoqda…' : 'Server ulanmagan';
   const go = (k: Tab) => { setTab(k); setLine(null); setMfy(false); };
   const add = () => (live.ready ? setLine(blank(cfg.lines)) : say('Bir oz kuting: yo‘nalishlar serverdan yuklanmoqda.'));
   return (
     <div className="flex h-full flex-col bg-canvas lg:flex-row">
-      <header className="flex flex-none flex-col border-b border-line bg-white lg:w-[210px] lg:border-b-0 lg:border-r">
-        <div className="flex items-center justify-between px-4 py-3 lg:flex-col lg:items-start lg:gap-1 lg:py-5">
-          <span className="text-lg"><Logo size={26} className="mr-2 inline-block align-[-6px]" /><Wordmark /> <span className="text-[13px] text-ink-3">admin</span></span>
-          <span className="text-[13px] font-semibold text-ink-3" role="status">{live.ready ? 'Serverga ulangan' : status === 'ulandi' ? 'Ma’lumot yuklanmoqda…' : 'Server ulanmagan'}</span>
+      <header className="flex flex-none flex-col border-b border-line bg-white lg:w-[232px] lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <div className="hidden px-4 py-5 lg:block"><span className="text-lg"><Logo size={26} className="mr-2 inline-block align-[-6px]" /><Wordmark /> <span className="text-[13px] text-ink-3">admin</span></span><span className="mt-1 block text-[13px] font-semibold text-ink-3" role="status">{net}</span></div>
+        {/* Telefon: bitta tugma hamma bo'limni ochadi */}
+        <div className="flex items-center gap-3 px-3 py-2.5 lg:hidden">
+          <button aria-label="Bo‘limlar" aria-expanded={drawer} onClick={() => setDrawer(true)} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-soft"><Icon name="menu" /></button>
+          <button onClick={() => setDrawer(true)} className="min-w-0 flex-1 text-left leading-tight"><b className="block truncate text-lg">{group.t}</b><span className="block truncate text-[13px] text-ink-3" role="status">{net}</span></button>
+          <NightButton className="h-11 w-11 border border-line" />
         </div>
-        <nav aria-label="Admin bo‘limlari" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col">
-          {GROUPS.map((g) => { const on = g.subs.some(([k]) => k === tab); return <button key={g.t} aria-current={on ? 'page' : undefined} onClick={() => go(g.t === 'Hisob' && !pulOf(cfg.pul).on ? 'pulS' : g.subs[0][0])} className={`flex h-11 flex-1 items-center justify-center gap-2.5 rounded-xl px-3 text-[15px] font-bold lg:flex-none lg:justify-start ${on ? 'bg-brand-soft text-ink' : 'text-ink-2 hover:bg-gold-soft'}`}><Icon name={g.ic} size={19} className="hidden sm:block" />{g.t}</button>; })}
+        <nav aria-label="Admin bo‘limlari" className="hidden flex-col gap-0.5 px-2 pb-2 lg:flex">
+          {GROUPS.map((g) => { const on = g === group; return (
+            <div key={g.t}>
+              <button aria-current={on ? 'page' : undefined} onClick={() => go(g.subs[0][0])} className={`flex h-11 w-full items-center gap-2.5 rounded-xl px-3 text-[15px] font-bold ${on ? 'bg-brand-soft text-ink' : 'text-ink-2 hover:bg-gold-soft'}`}><Icon name={g.ic} size={19} className="flex-none" />{g.t}</button>
+              {on && g.subs.length > 1 && <div role="tablist" aria-label={g.t} className="my-1 ml-[21px] flex flex-col border-l-2 border-hair pl-2">{g.subs.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)} className={`h-9 rounded-lg px-3 text-left text-sm font-bold ${tab === k ? 'bg-navy text-white' : 'text-ink-2 hover:bg-gold-soft'}`}>{t}</button>)}</div>}
+            </div>); })}
         </nav>
-        {(() => { const g = GROUPS.find((x) => x.subs.some(([k]) => k === tab))!; return g.subs.length > 1 && <div role="tablist" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col lg:border-t lg:border-hair lg:pt-2">{g.subs.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)} className={`h-10 flex-none rounded-full px-3.5 text-left text-sm font-bold lg:rounded-xl ${tab === k ? 'bg-navy text-white' : 'text-ink-2'}`}>{t}</button>)}</div>; })()}
+        {group.subs.length > 1 && <div role="tablist" aria-label={group.t} className="flex gap-1 overflow-x-auto px-3 pb-2.5 lg:hidden">{group.subs.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)} className={`h-10 flex-none rounded-full px-3.5 text-sm font-bold ${tab === k ? 'bg-navy text-white' : 'bg-soft text-ink-2'}`}>{t}</button>)}</div>}
         <NightButton className="mx-3 mt-auto hidden h-11 w-11 border border-line lg:flex" />
         <Link to="/" className="hidden px-5 py-4 text-sm font-bold underline lg:block">Chiqish</Link>
       </header>
+      {drawer && <div className="fixed inset-0 z-[980] lg:hidden"><Overlay title="Admin bo‘limlari" onClose={() => setDrawer(false)}>
+        <div className="flex flex-col">{GROUPS.map((g) => <Row key={g.t} icon={g.ic} t={g.t} s={g.d} onClick={() => { go(g.subs[0][0]); setDrawer(false); }} />)}
+          <Link to="/" className="mt-4 flex h-12 items-center justify-center rounded-xl border-[1.5px] border-line text-sm font-extrabold">Admin panelidan chiqish</Link></div>
+      </Overlay></div>}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col"><SurTip say={say} />
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
       {tab === 'map' && <AdminMap onEdit={setLine} onAdd={add} />}
@@ -170,7 +183,6 @@ export default function Admin() {
         </>}
 
         {tab === 'price' && <>
-        <Surge say={say} />
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
           <h2 className="text-lg font-extrabold">Asosiy narxlar</h2>
           <p className="text-sm text-ink-2">Standart narx o‘z narxi yozilmagan yo‘nalishlarda ishlaydi. Har yo‘nalishniki «Yo‘nalishlar» ro‘yxatida yoziladi.</p>
@@ -178,7 +190,6 @@ export default function Admin() {
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Damas: 1 kishi (standart)</span><input type="number" step={500} value={c.damasSeat} onChange={num('damasSeat')} className={input} /></label>
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Yengil: 1 kishi (standart)</span><input type="number" step={500} value={c.yengilSeat} onChange={num('yengilSeat')} className={input} /></label>
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Butun yengil mashina: 1 km</span><input type="number" step={100} value={c.yengilPerKm} onChange={num('yengilPerKm')} className={input} /></label>
-            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Komissiya (%)</span><input type="number" min={0} max={100} value={c.commissionPct} onChange={num('commissionPct')} className={input} /></label>
           </div>
           <button aria-expanded={allP} onClick={() => setAllP(!allP)} className="flex h-12 items-center justify-between rounded-xl bg-soft px-4 text-[15px] font-extrabold">Qolgan narxlar<Icon name="next" size={18} className={allP ? '-rotate-90' : 'rotate-90'} /></button>
           {allP && <>
@@ -191,14 +202,11 @@ export default function Admin() {
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Uydan olib ketish: shu masofa uchun</span><input type="number" step={500} min={0} value={c.homeFee} onChange={num('homeFee')} className={input} /></label>
           </div>
           <p className="text-sm text-ink-2">1 kishi narxini har bir yo‘nalishning o‘zida alohida ham qo‘yish mumkin. Butun mashina: kelishi va yo‘li qo‘shib oldindan hisoblanadi. Masalan, 3 km dan kelib, 10 km yursa {som(wholePrice(10_000, 3000, c))}, komfortda {som(wholePrice(10_000, 3000, tierCfg(c, true)))}. «Birga»da uyi yo‘ldan 700 m ichkarida bo‘lgan odam uydan olib ketish uchun yana {som(doorFee(700, c))} to‘laydi. Yo‘lovchi chaqirishdan oldin, haydovchi qabul qilishdan oldin shu narxni ko‘radi.</p>
-          <label className="flex flex-col gap-1 text-sm"><span className="font-bold text-ink-2">Taksi parkining Telegrami (haydovchi shu yerga to‘laydi)</span>
-            <input value={c.tg ?? ''} onChange={(e) => edit({ ...c, tg: e.target.value })} placeholder="@taksipark" className={input} /></label>
-          <p className="text-sm text-ink-2">Namuna: 40 000 so‘mlik safar → platforma {som(40000 * c.commissionPct / 100)}.</p>
           </>}
         </section>
 
         <div className="flex flex-wrap gap-3">
-          <button onClick={() => { const tg = (c.tg ?? '').trim().replace(/^(https?:\/\/)?(t\.me\/|telegram\.me\/)?@?/i, ''); if (tg && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(tg)) return say('Telegram nomi noto‘g‘ri. Namuna: @taksipark'); const n = { ...c, tg: tg || undefined, commissionPct: Math.min(100, c.commissionPct), splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd }; live.patchConfig({ damasSeat: n.damasSeat, yengilSeat: n.yengilSeat, yengilPerKm: n.yengilPerKm, yengilMin: n.yengilMin, comfortPerKm: n.comfortPerKm, comfortMin: n.comfortMin, comePerKm: n.comePerKm, homeStep: n.homeStep, homeFee: n.homeFee, commissionPct: n.commissionPct, tg: n.tg }); setC(n); touched.current = false; say('Sozlamalar saqlandi va barcha telefonlarga yuborildi.'); }} className="h-12 rounded-xl bg-brand px-6 font-extrabold text-ink">Saqlash</button>
+          <button onClick={() => { const n = { ...c, splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd }; live.patchConfig({ damasSeat: n.damasSeat, yengilSeat: n.yengilSeat, yengilPerKm: n.yengilPerKm, yengilMin: n.yengilMin, comfortPerKm: n.comfortPerKm, comfortMin: n.comfortMin, comePerKm: n.comePerKm, homeStep: n.homeStep, homeFee: n.homeFee }); setC(n); touched.current = false; say('Sozlamalar saqlandi va barcha telefonlarga yuborildi.'); }} className="h-12 rounded-xl bg-brand px-6 font-extrabold text-ink">Saqlash</button>
           <button onClick={() => edit({ ...DEFAULT_CONFIG, comfort: cfg.comfort, models: cfg.models, roads: cfg.roads, splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd, foot: cfg.foot })} className="h-12 rounded-xl border-[1.5px] border-line px-4 font-extrabold">Standart qiymatlar</button>
         </div>
         </>}
@@ -206,7 +214,10 @@ export default function Admin() {
         {tab === 'game' && <GameAdmin say={say} />}
         {tab === 'help' && <HelpAdmin say={say} />}
         {tab === 'pulC' && <CashReport />}
-        {tab === 'pulS' && <PulSettings say={say} />}
+        {tab === 'fee' && <FeeSettings say={say} onHelp={() => go('help')} />}
+        {tab === 'cash' && <CashSettings say={say} />}
+        {tab === 'link' && <LinkSettings say={say} />}
+        {tab === 'surge' && <Surge say={say} />}
         {(tab === 'pulD' || tab === 'pulY') && <DriverWallets key={tab} v={tab === 'pulD' ? 'damas' : 'yengil'} q={find} setQ={setFind} onOther={() => go(tab === 'pulD' ? 'pulY' : 'pulD')} say={say} />}
 
         {tab === 'comfort' && (() => {
@@ -247,7 +258,6 @@ export default function Admin() {
         </section>
 
         <p className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">Sinov versiyasi: admin paneli parolsiz. Ishga tushirishdan oldin parol bilan himoyalanadi.</p>
-        <Link to="/" className="flex h-11 w-fit items-center rounded-xl border-[1.5px] border-line bg-white px-4 text-sm font-extrabold lg:hidden">Admin panelidan chiqish</Link>
         <section className="flex flex-col gap-2 rounded-2xl bg-white p-4">
           <h2 className="text-lg font-extrabold">Sinov ma’lumotlari</h2>
           <p className="text-sm text-ink-2">Barcha sinov buyurtmalari va haydovchi belgilarini serverdan o‘chiradi.</p>

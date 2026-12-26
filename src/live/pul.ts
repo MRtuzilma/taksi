@@ -4,10 +4,18 @@
 import type { Invite, Money, OrderView, Pul, Tier, VehicleType } from './types';
 
 export const PUL0: Pul = { on: false, cash: false, fee: { damas: 5000, birga: 3000, butun: 2000, komfort: 4000 }, bonus: 1000, ref: 5000, gift: 0 };
-/** Sozlama hali yozilmagan bo'lsa ham to'liq qiymatlar. Cashback haydovchi hisobisiz ham yig'iladi, faqat undan to'lash hisob yoqilganda ochiladi */
-export function pulOf(p?: Partial<Pul>): Pul {
-  return { ...PUL0, ...p, fee: { ...PUL0.fee, ...p?.fee } };
+/** Admin sozlamasi to'liq ko'rinishda. Oldingi bitta umumiy tugma (cash) uchala yangi tugmaga o'tadi */
+export function pulRaw(p?: Partial<Pul>): Pul & { cbTrip: boolean; cbRef: boolean; cbPay: boolean } {
+  const old = !!p?.cash;
+  return { ...PUL0, ...p, fee: { ...PUL0.fee, ...p?.fee }, cbTrip: p?.cbTrip ?? old, cbRef: p?.cbRef ?? old, cbPay: p?.cbPay ?? old };
 }
+/** Ilovada amal qiladigani: o'chirilgan turining summasi 0, shuning uchun hech qayerda ko'rinmaydi va berilmaydi */
+export function pulOf(p?: Partial<Pul>): Pul {
+  const r = pulRaw(p), bonus = r.cbTrip ? r.bonus : 0, ref = r.cbRef ? r.ref : 0;
+  return { ...r, bonus, ref, cash: bonus > 0 || ref > 0 };
+}
+/** Cashback bo'limi ko'rinadimi: yig'ilyapti yoki yig'ilganini ishlatsa bo'ladi */
+export const cashSeen = (p: Pul, have: number) => p.cash || (have > 0 && p.on && !!p.cbPay);
 // Hisob egasi yo haydovchi, yo yo'lovchi: do'st cashbacki (ref) qaysi birida bo'lsa, o'shaniki
 const NOT_DRIVER = ['bonus', 'spend', 'fine'], NOT_PASS = ['top', 'day', 'cash', 'gift'];
 type Row = [id: string, m: Money];
@@ -64,7 +72,7 @@ export function fineRow(w: Wallet, p: Pul, o: Pick<OrderView, 'id' | 'state'>, n
   return p.cash && n > 0 && (o.state === 'taken' || o.state === 'arrived') && !w?.[`f${o.id}`] ? [`f${o.id}`, { n: -n, k: 'fine', ts: now }] : null;
 }
 /** Yo'l haqi to'liq yetsagina cashbackdan to'lanadi */
-export const canPay = (w: Wallet, p: Pul, o: Pick<OrderView, 'id' | 'price'>) => p.on && p.cash && o.price > 0 && !w?.[`s${o.id}`] && cashback(w) >= o.price;
+export const canPay = (w: Wallet, p: Pul, o: Pick<OrderView, 'id' | 'price'>) => p.on && !!p.cbPay && o.price > 0 && !w?.[`s${o.id}`] && cashback(w) >= o.price;
 
 /** ADMIN HISOBOTI: haydovchilar va yo'lovchilar alohida. from — shu vaqtdan beri */
 export interface CashStat { joined: number; called: number; ref: number; bonus: number; fine: number; spend: number; game: number; got: number; have: number }
