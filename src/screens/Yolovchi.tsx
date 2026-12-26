@@ -59,7 +59,7 @@ export default function Yolovchi() {
   const [lineSheet, setLineSheet] = useState(false);
   const [lineSel, setLineSel] = useState<string | null>(null);
   const [path, setPath] = useState<{ id: string; pts: LatLng[] } | null>(null); // yo'nalishning to'liq chizig'i
-  const [ends, setEnds] = useState<Ends | null>(null);
+  const [endsRaw, setEnds] = useState<(Ends & { of: { at: LatLng; line: string; dir: Direction } }) | null>(null);
   const [hereLabel, setHereLabel] = useState<string | null>(null);
   const [jump, setJump] = useState(0);
   const jump0 = useRef(0); // buyurtmadan keyin «mening joyim» bosildimi
@@ -208,12 +208,14 @@ export default function Yolovchi() {
   // Mahallaga: o'z mahallasi yo'lning davomida bo'lsa — o'sha, bo'lmasa — yo'nalishning oxirgi bekati
   const back1 = (p?: LatLng | null) => !!p && !!pts && from1 != null && onPath(pts, p).m < 4000 && from1 - onPath(pts, p).done > 300;
   const dest: Place | null = drop ?? (wontOk ? wont : dir === 'toCity' ? line?.city : !pts || back1(village) || inCity ? village ?? line?.stops[0] : line?.stops[0]) ?? null;
+  // Boshqa joy tanlangan bo'lsa, eski joyning bekati bir lahza ham ko'rsatilmaydi va u bilan chaqirib bo'lmaydi
+  const ends: Ends | null = endsRaw && point && endsRaw.of.line === line?.id && endsRaw.of.dir === dir && meters(endsRaw.of.at, point) < 60 ? endsRaw : null;
   const [endsFor, setEndsFor] = useState<Direction | null>(null);
   const near4 = (p: LatLng | null) => (p ? `${p.lat.toFixed(4)},${p.lng.toFixed(4)}` : '');
   useEffect(() => {
     let off = false;
     if (whole || !line || !point || !dest) { setEnds(null); return; }
-    rideEnds(line, dir, vehicle, point, dest, habits, stopSel?.key, door).then((e) => { if (!off) { setEnds(e); setEndsFor(dir); } });
+    rideEnds(line, dir, vehicle, point, dest, habits, stopSel?.key, door).then((e) => { if (!off) { setEnds({ ...e, of: { at: point, line: line.id, dir } }); setEndsFor(dir); } });
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [line, dir, vehicle, whole, near4(point), near4(dest), point?.label, stopSel?.key, habits, door, cfg.foot]);

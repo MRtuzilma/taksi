@@ -42,20 +42,20 @@ export function trimPath(path: LatLng[], car: LatLng): LatLng[] {
 
 /** Nuqtaga eng yaqin kesma (a-b) va undagi joy */
 interface Snap { a: number; b: number; at: LatLng; d: number }
-interface Net { v: number; c: LatLng; r: number; pts: LatLng[]; seg: [number, number][]; adj: [number, number][][] }
-interface Area { from: LatLng; r: number; pts: LatLng[]; seg: [number, number][]; start: Snap | null; dist: Float64Array; prev: Int32Array }
+interface Net { big: Uint8Array; v: number; c: LatLng; r: number; pts: LatLng[]; seg: [number, number][]; adj: [number, number][][] }
+interface Area { big: Uint8Array; from: LatLng; r: number; pts: LatLng[]; seg: [number, number][]; start: Snap | null; dist: Float64Array; prev: Int32Array }
 const between = (p: LatLng, q: LatLng, x: LatLng) => {
   const k = Math.cos((x.lat * Math.PI) / 180), dx = (q.lng - p.lng) * k, dy = q.lat - p.lat;
   const t = Math.max(0, Math.min(1, ((x.lng - p.lng) * k * dx + (x.lat - p.lat) * dy) / (dx * dx + dy * dy || 1e-15)));
   return { lat: p.lat + (q.lat - p.lat) * t, lng: p.lng + (q.lng - p.lng) * t };
 };
-function snapTo(pts: LatLng[], seg: [number, number][], x: LatLng, ok?: (i: number) => boolean): Snap | null {
+function snapTo(pts: LatLng[], seg: [number, number][], x: LatLng, ok?: (i: number) => boolean, ok2?: (a: number, b: number) => boolean, lim = 0.004): Snap | null {
   let best: Snap | null = null;
-  const lim = 0.004, k = 1.4;
+  const k = 1.4;
   for (const [a, b] of seg) {
     const p = pts[a], q = pts[b];
     if (Math.min(p.lat, q.lat) - x.lat > lim || x.lat - Math.max(p.lat, q.lat) > lim || Math.min(p.lng, q.lng) - x.lng > lim * k || x.lng - Math.max(p.lng, q.lng) > lim * k) continue;
-    if (ok && !ok(a)) continue;
+    if ((ok && !ok(a)) || (ok2 && !ok2(a, b))) continue;
     const at = between(p, q, x), d = meters(at, x);
     if (!best || d < best.d) best = { a, b, at, d };
   }
@@ -81,8 +81,13 @@ async function streets(from: LatLng, r0: number): Promise<Net | null> {
   const adj: [number, number][][] = near.map(() => []);
   const seg: [number, number][] = [];
   const link = (i: number, j: number) => { const d = meters(pts[i], pts[j]); adj[i].push([j, d]); adj[j].push([i, d]); };
+  // Qatnov qismlari ajratilgan yo'l: narigi tomoniga ham piyoda o'tiladi
+  const twin = near.map((u) => { for (let e = g.off[u]; e < g.off[u + 1]; e++) if (g.flag[e] & 1) return true; return false; });
   const seen = new Set<number>();
   near.forEach((u, i) => { for (let e = g.off[u]; e < g.off[u + 1]; e++) { const j = id.get(g.tgt[e]); if (j == null || j === i) continue; const k = Math.min(i, j) * 1e6 + Math.max(i, j); if (seen.has(k)) continue; seen.add(k); link(i, j); seg.push([i, j]); } });
+  // Ko'chaning uchi katta yo'lga 15 m yetmay chizilgan bo'lsa, piyoda uchun ulanadi
+  const ends = near.map((_, i) => i).filter((i) => adj[i].length === 1);
+  for (const i of ends) { const s = snapTo(pts, seg, pts[i], undefined, (a, b) => a !== i && b !== i && adj[i][0][0] !== a && adj[i][0][0] !== b, 0.0002); if (s && s.d <= 15) { link(i, s.a); link(i, s.b); } }
   // Piyodalar uchun kichik yo'llar (APK yig'ilganda OpenStreetMap'dan qo'shiladi)
   let roads = [...seg];
   const foot = new Map<string, number>(), mine = ownFoot();
@@ -102,7 +107,8 @@ async function streets(from: LatLng, r0: number): Promise<Net | null> {
       was = i;
     }
   }
-  return (net = { v: ver(), c: from, r, pts, seg, adj });
+  const big = new Uint8Array(pts.length); twin.forEach((t, i) => { if (t) big[i] = 1; });
+  return (net = { big, v: ver(), c: from, r, pts, seg, adj });
 }
 
 /** Bosilgan joyga eng yaqin ko'cha yoki yo'lak ustidagi nuqta (`max` metrgacha) */
@@ -120,7 +126,7 @@ async function explore(from: LatLng, r: number): Promise<Area | null> {
   if (last && lastV === ver() && last.r >= r && meters(last.from, from) < 1) return last;
   const n0 = await streets(from, r);
   if (!n0) return null;
-  const { pts, seg, adj } = n0;
+  const { pts, seg, adj, big } = n0;
   let dist = new Float64Array(0), prev = new Int32Array(0), start: Snap | null = null;
   const tried = new Uint8Array(pts.length);
   // Eng yaqin ko'cha boshqa ko'chalarga ulanmagan bo'lak bo'lishi mumkin: unda keyingisi olinadi
@@ -134,7 +140,7 @@ async function explore(from: LatLng, r: number): Promise<Area | null> {
     if (n > 60) break;
   }
   lastV = ver();
-  return (last = { from, r, pts, seg, start, dist, prev });
+  return (last = { big, from, r, pts, seg, start, dist, prev });
 }
 /** Dijkstra; nechta nuqtaga yetib borilganini qaytaradi */
 function spread(adj: [number, number][][], dist: Float64Array, prev: Int32Array, from: [number, number][]): number {
@@ -163,6 +169,23 @@ function trace(a: Area, u: number, at?: LatLng): LatLng[] {
   return [a.start!.at, ...pts];
 }
 
+/** Ajratilgan yo'lning ikki tomoni orasi (metr) */
+const TWIN = 40;
+const cells = new WeakMap<LatLng[], Set<number>>();
+/** Nuqta yo'l chizig'i yonidagi kataklardami (tez, taxminiy tekshiruv) */
+function beside(path: LatLng[]): (p: LatLng) => boolean {
+  const C = 0.0006, key = (x: number, y: number) => x * 1e6 + y;
+  let set = cells.get(path);
+  if (!set) {
+    set = new Set();
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1], b = path[i], n = Math.max(1, Math.ceil(meters(a, b) / 25));
+      for (let j = 0; j <= n; j++) { const x = Math.floor((a.lat + ((b.lat - a.lat) * j) / n) / C), y = Math.floor((a.lng + ((b.lng - a.lng) * j) / n) / C); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) set.add(key(x + u, y + v)); }
+    }
+    cells.set(path, set);
+  }
+  return (p) => set!.has(key(Math.floor(p.lat / C), Math.floor(p.lng / C)));
+}
 /** Yo'nalish yo'ligacha piyoda eng qisqa yo'l. Juda uzoq bo'lsa yoki ko'cha topilmasa null. */
 export async function walkToPath(from: LatLng, path: LatLng[]): Promise<WalkResult | null> {
   if (path.length < 2) return null;
@@ -172,10 +195,17 @@ export async function walkToPath(from: LatLng, path: LatLng[]): Promise<WalkResu
   const a = await explore(from, direct.m + 900);
   if (!a?.start) return null;
   const s = onPath(path, a.start.at);
-  if (s.m <= ON) return result(a.start.at, a.start.d, []);
-  let m = Infinity, n = -1;
-  a.pts.forEach((p, u) => { if (a.dist[u] < m && onPath(path, p).m <= ON) { m = a.dist[u]; n = u; } });
-  return n < 0 || m > MAX * 1.6 ? null : result(a.pts[n], m, trace(a, n));
+  const twinAt = a.big[a.start.a] && a.big[a.start.b];
+  if (s.m <= (twinAt ? TWIN : ON)) return result(s.at, a.start.d + s.m, []);
+  // Yo'l yonidagi nuqtalargina o'lchanadi: hamma ko'chani tekshirish telefonni qotirardi
+  const near = beside(path);
+  let m = Infinity, n = -1, at: LatLng | null = null;
+  a.pts.forEach((p, u) => {
+    if (a.dist[u] >= m || !near(p)) return;
+    const o = onPath(path, p);
+    if (o.m <= (a.big[u] ? TWIN : ON) && a.dist[u] + o.m < m) { m = a.dist[u] + o.m; n = u; at = o.at; }
+  });
+  return n < 0 || m > MAX * 1.6 ? null : result(at!, m, [...trace(a, n), at!]);
 }
 
 /** Har bir bekatgacha piyoda yo'l. Uzoq yoki ko'cha bilan bog'lanmagan bekatga taxminiy masofa, chiziqsiz. */

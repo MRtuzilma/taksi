@@ -199,9 +199,13 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
   const touched = useRef(0);
   // Odam xaritani o'zi surdi yoki kattalashtirdi: endi xarita o'zicha qimirlamaydi
   const held = useRef(false);
+  const lastTold = useRef<LatLng | null>(null);
+  const user = useRef(false); // xaritani odam surdimi yoki o'zi siljidimi
+  /** Barmoq ekranda. Shu payt panel balandligi o'zgarsa, xarita surilishi uzilmaydi: joylashtirish barmoq olingach bajariladi */
+  const finger = useRef(false), late = useRef(false);
   const [free, setFree] = useState(false);
   const hold = () => { aim.current = null; held.current = true; touched.current = Date.now(); setFree(true); };
-  const release = () => { held.current = false; setFree(false); };
+  const release = () => { held.current = false; user.current = false; setFree(false); };
   const lastFit = useRef(0);
   // Xarita hozir qayerga ketyapti: panel balandligi shu payt o'zgarsa, harakat yarim yo'lda uzilib qolmasin
   const aim = useRef<{ center: [number, number]; zoom: number; offset?: [number, number]; until: number } | null>(null);
@@ -209,12 +213,10 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     aim.current = { center, zoom, offset, until: Date.now() + ms };
     map.current?.easeTo({ center, zoom, padding: padRef.current, duration: ms, ...(offset ? { offset } : {}) });
   };
-  const lastTold = useRef<LatLng | null>(null);
-  const user = useRef(false); // xaritani odam surdimi yoki o'zi siljidimi
   const [lift, setLift] = useState(false);
   const tell = () => {
     const m = map.current;
-    if (!m || !centerRef.current) return;
+    if (!m || !centerRef.current || finger.current) return; // hali surilyapti: yarim yo'ldagi nuqta tanlangan joy emas
     const p = m.getCenter(), { x, y } = m.project(p); // panel to'smagan ochiq qismning o'rtasi
     // Yaqin ko'cha nomi: haydovchiga aniqroq bo'ladi
     let street: string | null = null;
@@ -224,7 +226,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     }
     const at = { lat: p.lat, lng: p.lng };
     // Faqat kattalashtirilgan bo'lsa, joy o'zgargan hisoblanmaydi
-    const moved = user.current && (!lastTold.current || meters(lastTold.current, at) > 4);
+    const moved = (user.current || held.current) && (!lastTold.current || meters(lastTold.current, at) > 4);
     lastTold.current = at;
     centerRef.current(at, street, moved);
     user.current = false;
@@ -254,7 +256,12 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         const far = () => { const z = m.getZoom(), k = carScale(z); box.current?.classList.toggle('ug-far', z < 11.5); box.current?.classList.toggle('ug-small', k < 0.54); box.current?.classList.toggle('ug-tiny', k < 0.4); box.current?.style.setProperty('--veh', String(k)); };
         m.on('zoom', far); far();
         m.on('rotate', () => box.current?.style.setProperty('--bear', `${m.getBearing()}deg`));
-        m.on('moveend', () => { setLift(false); tell(); });
+        const settle = () => { if (finger.current || !late.current || m.isMoving()) return; late.current = false; m.easeTo({ padding: padRef.current, duration: 250 }); };
+        m.on('moveend', () => { if (finger.current) return; setLift(false); tell(); setTimeout(settle); });
+        for (const e of ['mousedown', 'touchstart'] as const) m.on(e, () => { finger.current = true; });
+        const up = () => { if (!finger.current) return; finger.current = false; setTimeout(() => { if (dead || finger.current || m.isMoving()) return; setLift(false); tell(); settle(); }, 60); };
+        for (const e of ['mouseup', 'touchend', 'touchcancel'] as const) window.addEventListener(e, up);
+        m.on('remove', () => { for (const e of ['mouseup', 'touchend', 'touchcancel'] as const) window.removeEventListener(e, up); });
         const pause = () => { busy.current = Date.now() + 700; }; // barmoq qo'yildi: kamera kutadi, surish yoki kattalashtirish boshlansa to'xtaydi
         for (const e of ['mousedown', 'touchstart', 'touchmove', 'wheel'] as const) m.on(e, pause);
         m.on('dragstart', () => { hold(); user.current = true; setLift(true); });
@@ -462,6 +469,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
   // Panel balandligi o'zgarsa: belgi turgan joy o'zgarmaydi, faqat ko'rinish suriladi
   useEffect(() => {
     if (!loaded) return;
+    if (finger.current || (held.current && map.current?.isMoving())) { late.current = true; return; }
     const a = aim.current, left = a ? a.until - Date.now() : 0;
     if (a && left > 0) map.current?.easeTo({ center: a.center, zoom: a.zoom, padding: padRef.current, duration: Math.max(250, left), ...(a.offset ? { offset: a.offset } : {}) });
     else map.current?.easeTo({ padding: padRef.current, duration: 250 });

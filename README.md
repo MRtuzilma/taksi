@@ -3,6 +3,7 @@
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
 
 ## v0.23 da nima yangi
+- **Joy tanlash (v0.23.4):** barmoq xaritada turganda panel o'zgarsa ham surish uzilmaydi (`LiveMap.tsx`, `finger`, `late`); boshqa joy tanlansa, eski bekat ko'rsatilmaydi (`endsRaw.of`).
 - **Tomon (v0.23.2):** yo'lovchi «Shaharga ketaman / Mahallaga ketaman»ni o'zi tanlaydi, yo'lning yarmiga qarab taxmin qilinmaydi (`dirFor`). Haydovchi tomoni faqat yo'l oxirida almashadi (`dirAtEnd`). O'tib ketgan mashinaga taklif bormaydi (`passedBy`).
 - **Yo'l harakati qoidasi:** `scripts/roads.mjs` yo'l tarmog'ini to'g'ridan-to'g'ri OpenStreetMap'dan yasaydi (`UGR2`): bir tomonlama yo'llar, ajratilgan qatnov qismlari, aylanma harakat, burilish taqiqlari. `offlineRouter.ts` qarama-qarshi tomondan yurmaydi, yo'l o'rtasida orqaga qaytmaydi, mashina yurayotgan tomonini hisobga oladi. Damas qaytishda o'z qatnov qismidan yuradi (`lines.ts`, `wayBack`).
 - **Qayrilish (v0.23.1):** tez yo'l ustidan o'tgan ko'cha endi chorraha emas; ajratgich uchida keskin qayrilmaydi, hovli orqali kesib o'tmaydi; admin «Bu yerda qayrilmasin» deb belgilaydi (`RoadFix.kind = 'noback'`).
