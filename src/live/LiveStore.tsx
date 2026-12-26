@@ -26,6 +26,8 @@
 //   ROOT/lst/<haydovchiId>/<buyurtmaId>  mashinada qolib ketgan buyum: yo'lovchi yozadi, haydovchi «Xo'p» bosadi
 //   ROOT/wx/urganch                hozirgi ob-havo (birinchi bo'lib so'ragan qurilma hammaga tarqatadi)
 //   ROOT/act/<haydovchiId>          intizomi: voz kechgan va ketma-ket bajargan safarlari
+//   ROOT/pul/<kimniki>/<yozuvId>   hisob yozuvi (pul.ts): o'chirilmaydi, balans ularning yig'indisi
+//   ROOT/reg/<haydovchiId>          haydovchilar ro'yxati (telefonning faqat oxirgi 4 raqami bilan)
 //   ROOT/cfg                        admin sozlamalari
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_CONFIG, TOPIC_ROOT } from './config';
@@ -38,7 +40,7 @@ import { autoSur, readWeather } from './market';
 import { lineDistance } from './lines';
 import { planAlive } from './plans';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
-import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, LatLng, Act, Line, Lost, Msg, Offer, Order, OrderView, Place, Plan, Profile, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
+import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, LatLng, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
@@ -64,10 +66,12 @@ interface Raw {
   acts: Record<string, Act>;
   losts: Record<string, Record<string, Lost>>;
   wx: Record<string, Weather>;
+  pul: Record<string, Record<string, Money>>;
+  reg: Record<string, Reg>;
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -178,8 +182,25 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
 
   // Yo'nalish, yo'lak va narxlar nusxasi shu qurilmada saqlanadi
   useEffect(() => { const t = setTimeout(() => kv.set(NET_KEY, JSON.stringify({ lin: raw.lin, fot: raw.fot, rod: raw.rod, mfy: raw.mfy, cfg: { ...raw.cfg, splash: undefined } })), 500); return () => clearTimeout(t); }, [raw.lin, raw.fot, raw.rod, raw.mfy, raw.cfg]); // eslint-disable-line react-hooks/exhaustive-deps
+  // HISOB NUSXASI: server yozuvni yo'qotsa ham pul yo'qolmaydi. Har kim o'zinikini, admin hammanikini saqlaydi va yo'qolganini tiklaydi
+  const [boss, setBoss] = useState(false);
+  const pulKey = boss ? 'ug-pul-all' : profile ? 'ug-pul-' + profile.id : null;
+  const pulMine = boss ? raw.pul : profile ? raw.pul[profile.id] : undefined;
+  useEffect(() => {
+    if (!ready || !pulKey) return;
+    const old = boss ? readJson<Raw['pul']>(kv, pulKey, {}) : { [profile!.id]: readJson<Record<string, Money>>(kv, pulKey, {}) };
+    for (const [u, w] of Object.entries(old)) for (const [id, m] of Object.entries(w)) if (!rawRef.current.pul[u]?.[id]) publish(`pul/${u}/${id}`, m);
+  }, [ready, pulKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!ready || !pulKey || !pulMine) return; const t = setTimeout(() => kv.set(pulKey, JSON.stringify(pulMine)), 400); return () => clearTimeout(t); }, [ready, pulKey, pulMine]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Haydovchi ro'yxatda turadi: ishda bo'lmasa ham admin topib, hisobini to'ldiradi
+  useEffect(() => {
+    if (!ready || profile?.role !== 'driver') return;
+    const r: Reg = { id: profile.id, name: profile.name, plate: profile.plate ?? '', vehicle: profile.vehicle!, model: profile.model, color: profile.color, p4: profile.phone?.slice(-4), ts: Date.now() }, was = rawRef.current.reg[profile.id];
+    if (!was || r.ts - was.ts > 12 * 3600_000 || JSON.stringify({ ...was, ts: 0 }) !== JSON.stringify({ ...r, ts: 0 })) publish(`reg/${r.id}`, r);
+  }, [ready, profile]); // eslint-disable-line react-hooks/exhaustive-deps
   /** ADMIN ochilganda: serverda yo'qolgan yoki eskirgan yo'nalishlar shu nusxadan tiklanadi, eski ko'rinishdagilari yangisiga o'tkaziladi */
   function heal() {
+    setBoss(true);
     const r = rawRef.current;
     for (const l of r.cfg.lines) if (!r.lin[l.id]) publish(`lin/${l.id}`, { ...l, v: 1 });
     for (const f of r.cfg.foot ?? []) if (!r.fot[f.id]) publish(`fot/${f.id}`, { ...f, v: 1 });
@@ -330,6 +351,12 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     },
     lostsOf: (driverId: string) => Object.values(raw.losts[driverId] ?? {}).sort((a, b) => b.ts - a.ts),
     publishLost: (l: Lost) => publish(`lst/${l.driverId}/${l.id}`, l),
+    /** Hisob yozuvlari (balance va cashback bilan yig'iladi) */
+    walletOf: (id?: string): Record<string, Money> | undefined => raw.pul[id ?? ''],
+    wallets: raw.pul,
+    pay: (who: string, row: [id: string, m: Money] | null) => { if (row) publish(`pul/${who}/${row[0]}`, row[1]); },
+    regs: raw.reg,
+    dropReg: (id: string) => publish(`reg/${id}`, null),
     clearDriver: (id: string) => publish(`drv/${id}`, null),
   };
 }
@@ -379,6 +406,9 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     case 'act': return { ...r, acts: put(r.acts) };
     case 'rat': return { ...r, rats: put2(r.rats) };
     case 'wx': return !val || ((val as Weather).ts ?? 0) <= (r.wx[id]?.ts ?? 0) ? r : { ...r, wx: put(r.wx) };
+    // Hisob yozuvi o'chirilmaydi va o'zgarmaydi: birinchi kelgani qoladi
+    case 'pul': return !val || !Number.isFinite((val as Money).n) || r.pul[id]?.[sub] ? r : { ...r, pul: put2(r.pul) };
+    case 'reg': return { ...r, reg: put(r.reg) };
     case 'lst': return { ...r, losts: put2(r.losts) };
     case 'wnt': return { ...r, wants: put(r.wants) };
     case 'use': return { ...r, uses: put(r.uses) };

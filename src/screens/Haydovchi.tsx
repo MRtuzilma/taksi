@@ -17,6 +17,8 @@ import { fmtKm, fmtMin, meters, pointAt, route, som, type RouteResult } from '..
 import { alertBeep, ticker, useAwake, useGps } from '../live/location';
 import { newId, readJson, useLive } from '../live/LiveStore';
 import { DriverPlans } from '../components/Plans';
+import { DriverWallet } from '../components/Wallet';
+import { balance, bonusRow, dayFees, pulOf, tierOf } from '../live/pul';
 import { Trips } from '../components/Trips';
 import { VERSION } from '../live/version';
 import { DriverStops } from '../components/Stops';
@@ -61,6 +63,8 @@ export default function Haydovchi() {
   const [centerKey, setCenterKey] = useState(0);
   const [menu, setMenu] = useState(false);
   const [trips, setTrips] = useState(false);
+  const [wallet, setWallet] = useState(false);
+  const pul = pulOf(cfg.pul);
   const [waitOpen, setWaitOpen] = useState(false); // kutayotganlar ro'yxati
   const [chat, setChat] = useState<string | null>(null);
   const [log, setLog] = useState<Trip[]>(() => readJson<Trip[]>(kv, LOG_KEY, []));
@@ -80,7 +84,7 @@ export default function Haydovchi() {
   // YO'NALISHDAN CHIQISH (yengil avto): o'zi chiqqan (manual) yoki butun mashina buyurtmasini olgani uchun (auto)
   const [off, setOffState] = useState<'' | 'manual' | 'auto'>((kv.get(OFF_KEY) as 'manual' | 'auto' | null) ?? '');
   const setOff = (v: '' | 'manual' | 'auto') => { setOffState(v); kv.set(OFF_KEY, v || null); };
-  const [pay, setPay] = useState<{ sum: number; names: string; who: { pid: string; id: string }[] } | null>(null); // safar tugadi: olinadigan pul katta ko'rinadi
+  const [pay, setPay] = useState<{ who: { pid: string; id: string; price: number; name: string }[] } | null>(null); // safar tugadi: olinadigan pul katta ko'rinadi
   // Admin yengil avtolarni qo'shmagan yo'nalishda yengil avto faqat butun mashina bo'lib ishlaydi
   const myLines = isDamas ? cfg.lines : cfg.lines.filter(carsOn);
   const home = myLines.find((l) => l.id === me?.lineId && l.stops.length) ?? null;
@@ -298,7 +302,7 @@ export default function Haydovchi() {
   const contacts = useContacts(peers, () => me?.phone);
   const callPeer = peers.find((p) => p.orderId === callFor);
 
-  useBack(!!(menu || waitOpen || trips || chat || placing || seatSheet || lineSheet || plansOpen || stopsOpen || callPeer), () => { setWaitOpen(false); setTrips(false); setStopsOpen(false); setCallFor(null); setPlansOpen(false); setMenu(false); setSeatSheet(false); setLineSheet(false); setChat(null); setPlacing(null); }, live.demo);
+  useBack(!!(menu || wallet || waitOpen || trips || chat || placing || seatSheet || lineSheet || plansOpen || stopsOpen || callPeer), () => { setWaitOpen(false); setWallet(false); setTrips(false); setStopsOpen(false); setCallFor(null); setPlansOpen(false); setMenu(false); setSeatSheet(false); setLineSheet(false); setChat(null); setPlacing(null); }, live.demo);
   // Yo'lovchi qo'ygan baho
   useEffect(() => {
     let ch = false;
@@ -377,9 +381,31 @@ export default function Haydovchi() {
       const up = a!.adj - (was?.adj ?? 0); if (up > 0.001) flash(`Ketma-ket ${a!.run} ta safar: yulduzingiz ${up.toFixed(1).replace('.', ',')} ga oshdi`, 6000);
     }
     save([...l.map((o) => ({ id: o.id, name: o.pname, seats: o.seats, price: o.price, ts: t, from: o.pickup.label, to: o.drop.label })), ...log.filter((x) => !l.some((o) => o.id === x.id))]);
-    setPay({ sum: l.reduce((a, o) => a + o.price, 0), names: l.map((o) => o.forName ?? o.pname).join(', '), who: l.map((o) => ({ pid: o.pid, id: o.id })) });
+    setPay({ who: l.map((o) => ({ pid: o.pid, id: o.id, price: o.price, name: o.forName ?? o.pname })) });
+    // Kunlik to'lov va yo'lovchi cashbacki (yo'lovchi telefoni ham yozadi, raqami bir xil bo'lgani uchun ikki marta qo'shilmaydi)
+    dayFees(live.walletOf(me.id), pul, l.map((o) => tierOf(me.vehicle, o)), t).forEach((r) => live.pay(me.id, r));
+    l.forEach((o) => live.pay(o.pid, bonusRow(live.walletOf(o.pid), pul, o.id, t)));
     if (off === 'auto') setOff('');
   }
+  // CASHBACKDAN TO'LANDI: ovoz bilan aytiladi, olinadigan naqd puldan ayiriladi
+  const [cashed, setCashed] = useState<string[]>([]);
+  const cashNow = orders.filter((o) => o.cash && o.assign?.driverId === me?.id && !cashed.includes(o.id));
+  useEffect(() => {
+    if (!cashNow.length) return;
+    setCashed((l) => [...l, ...cashNow.map((o) => o.id)]);
+    const l = cashNow.filter((o) => now - o.cash! < 120_000);
+    if (l.length) { say('cashpaid'); flash(`${l.map((o) => o.forName ?? o.pname).join(', ')}: yo‘l haqi cashbackdan to‘landi, hisobingizga ${som(l.reduce((a, o) => a + o.price, 0))} tushdi`, 8000); }
+  }, [cashNow.map((o) => o.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Admin hisobni to'ldirdi
+  const tops = Object.entries(live.walletOf(me?.id) ?? {}).filter(([, m]) => m.k === 'top'), topSeen = useRef<number | null>(null);
+  useEffect(() => {
+    if (!live.ready) return;
+    const was = topSeen.current; topSeen.current = tops.length;
+    const last = tops.map(([, m]) => m).sort((a, b) => b.ts - a.ts)[0];
+    if (pul.on && was != null && tops.length > was && last.n > 0) { say('topup'); flash(`Hisobingizga ${som(last.n)} tushdi`, 7000); }
+  }, [live.ready, tops.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Naqd pul olindi: yo'lovchidan endi cashback so'ralmaydi */
+  function gotCash() { pay?.who.forEach((w) => { const o = orders.find((x) => x.id === w.id); if (o?.assign && !o.cash) live.publishAssign({ ...o.assign, got: Date.now() }); }); setPay(null); }
   /** Voz kechsa yulduzi kamayadimi: yo'nalishsiz buyurtmada ha. Kelib 5 daqiqa kutgan bo'lsa (yo'lovchi chiqmadi), yo'q */
   const fine = (o: OrderView) => (o.lineId || (o.state === 'arrived' && o.assign?.here && now - o.assign.here > 5 * 60_000) ? 0 : ((live.actOf(me.id)?.miss ?? 0) + 1) % 5 ? 0.2 : 0.3);
   function release(o: OrderView) {
@@ -461,7 +487,7 @@ export default function Haydovchi() {
 
   return (
     <div className="stage relative h-full w-full overflow-hidden bg-canvas">
-      <LiveMap panel marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={line ? 175 : 125} bottomPad={sheetH}
+      <LiveMap panel marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
         fitKey={placing ? null : target ? `${target.order.id}:${target.kind}${target.kind === 'pickup' && people[target.order.id] ? '|p' : ''}` : seeNew ? `of${offered!.id}|${seeNew.length}` : walks.some((w) => w.length > 1) ? 'w' + waitFor.map((j) => j.id).join() : line ? `line:${line.id}` : null} follow={!placing && !offered && pos ? pos : null} onLocate={!placing && pos ? () => setCenterKey(Date.now()) : undefined}
         onCenter={placing ? setCenter : undefined}
         centerOn={placing ? { ...(pos ?? cfg.lines[0]?.city ?? { lat: 41.55, lng: 60.63 }), key: 'pl' + placing, zoom: 15 } : pos && (centerKey || !line) ? { ...pos, key: centerKey || 'first', zoom: centerKey ? 16 : 13 } : null} />
@@ -493,6 +519,7 @@ export default function Haydovchi() {
               ))}
             </div>
           )}
+          {pul.on && !jobs.length && <button onClick={() => setWallet(true)} className={`flex h-11 items-center gap-2 self-start rounded-full bg-white px-4 text-[15px] font-extrabold shadow-md ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}><span className="font-semibold text-ink-2">Hisob</span>{som(balance(live.walletOf(me.id))).replace('-', '−')}</button>}
           {lead != null && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yetib boryapsiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti, {free} joy.</div>}
           {!only && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">Siz boshqa oynada ham ishdasiz. Yo‘lovchilar o‘sha oynadagi joyingizni ko‘radi.<button onClick={() => { setSimPos(null); setBoot(Math.max(Date.now(), live.bootOf(me.id) + 1)); }} className="ml-2 h-9 rounded-lg bg-brand px-3 font-extrabold text-ink">Shu yerda ishlash</button></div>}
           {status !== 'ulandi' && <div className="rounded-xl bg-red-700 px-3 py-2 text-center text-sm font-bold text-white" role="status">{status === 'ulanmoqda' ? 'Serverga ulanmoqda…' : 'Internet yo‘q. Buyurtmalar kelmaydi.'}</div>}
@@ -583,7 +610,7 @@ export default function Haydovchi() {
               return (
                 <div key={j.id} className="flex flex-none flex-col gap-2.5 rounded-2xl border-[1.5px] border-line p-3">
                   <div className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1"><span className="block truncate text-base font-extrabold">{j.forName ?? j.pname}, {j.seats} kishi</span><span className="block truncate text-sm text-ink-2">{j.assign?.seatIds?.length ? `${j.assign.seatIds.join(', ')}-joy, ` : ''}{som(j.price)}</span>{j.door && <span className="block truncate text-[13px] font-bold">{j.dir === 'toMahalla' ? 'Uyigacha olib boring' : 'Uyidan olib keting'}: {fmtKm(j.door.m)} ichkarida</span>}{!j.lineId && <span className="block truncate text-[13px] font-bold">Butun mashina, {fmtKm(j.km * 1000)}: {j.drop.label}</span>}{(j.state === 'taken' || (j.state === 'arrived' && (people[j.id] || j.assign?.park))) && <span className="block text-[13px] font-bold text-brand-ink">{!phase.includes(j) ? 'Qaytishda olasiz' : people[j.id] ? (people[j.id].m <= 30 ? (j.lineId && !j.door ? 'Bekatda kutyapti' : 'Shu yerda kutyapti') : j.assign?.park ? `${Math.max(1, Math.ceil(people[j.id].sec / 60))} daqiqada yetib keladi, ${fmtKm(people[j.id].m)} qoldi` : `Bekatgacha ${fmtKm(people[j.id].m)}, ${Math.max(1, Math.ceil(people[j.id].sec / 60))} daqiqa piyoda`) : onRoadText(j, now)}</span>}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-base font-extrabold">{j.forName ?? j.pname}, {j.seats} kishi</span><span className="block truncate text-sm text-ink-2">{j.assign?.seatIds?.length ? `${j.assign.seatIds.join(', ')}-joy, ` : ''}{som(j.price)}{j.cash ? <b className="text-brand-ink">, cashbackdan to‘landi</b> : ''}</span>{j.door && <span className="block truncate text-[13px] font-bold">{j.dir === 'toMahalla' ? 'Uyigacha olib boring' : 'Uyidan olib keting'}: {fmtKm(j.door.m)} ichkarida</span>}{!j.lineId && <span className="block truncate text-[13px] font-bold">Butun mashina, {fmtKm(j.km * 1000)}: {j.drop.label}</span>}{(j.state === 'taken' || (j.state === 'arrived' && (people[j.id] || j.assign?.park))) && <span className="block text-[13px] font-bold text-brand-ink">{!phase.includes(j) ? 'Qaytishda olasiz' : people[j.id] ? (people[j.id].m <= 30 ? (j.lineId && !j.door ? 'Bekatda kutyapti' : 'Shu yerda kutyapti') : j.assign?.park ? `${Math.max(1, Math.ceil(people[j.id].sec / 60))} daqiqada yetib keladi, ${fmtKm(people[j.id].m)} qoldi` : `Bekatgacha ${fmtKm(people[j.id].m)}, ${Math.max(1, Math.ceil(people[j.id].sec / 60))} daqiqa piyoda`) : onRoadText(j, now)}</span>}</span>
                     {j.state !== 'riding' && <><CallButton onClick={() => setCallFor(j.id)} />
                     <ChatButton n={unread(j.id)} onClick={() => setChat(j.id)} /></>}
                   </div>
@@ -628,16 +655,17 @@ export default function Haydovchi() {
 
       <LostAlert me={me.id} />
       {waitOpen && <WaitList list={list} pos={pos} free={free} busy={status !== 'ulandi'} see={see} rating={(id) => (live.ratingOf(id) ? ` ${stars(live.ratingOf(id))}` : '')} onAccept={accept} onClose={() => setWaitOpen(false)} />}
-      {pay && (
+      {pay && (() => { const naqd = pay.who.filter((w) => !cashed.includes(w.id)), cb = pay.who.filter((w) => cashed.includes(w.id)), sum1 = (l: typeof naqd) => l.reduce((a, w) => a + w.price, 0); return (
         <div className="absolute inset-0 z-[940] flex items-end justify-center bg-navy/50 sm:items-center">
           <div role="alertdialog" aria-label="Safar tugadi" className="flex w-full max-w-[460px] flex-col gap-4 rounded-t-[26px] bg-white p-5 text-center sm:rounded-[26px]">
             <span className="text-lg font-extrabold">Manzilga yetib keldingiz</span>
-            <div className="rounded-2xl bg-brand-soft py-5 text-brand-ink"><span className="block text-[15px] font-bold">Olasiz</span><b className="block text-[46px] leading-tight">{som(pay.sum)}</b><span className="block truncate px-3 text-[15px]">{pay.names}, naqd</span></div>
-            <div className="flex flex-col items-center"><span className="text-[15px] font-bold">Yo‘lovchini baholang</span><Stars size={38} onPick={(x) => { pay.who.forEach((w) => live.rate(w.pid, w.id, x)); setPay(null); flash('Pul olindi, baho qo‘yildi'); }} /><span className="text-[13px] text-ink-2">Yulduzni bossangiz, pul olingan hisoblanadi.</span></div>
-            <button onClick={() => setPay(null)} className="h-[58px] rounded-xl2 bg-brand text-lg font-extrabold text-ink">Pulni oldim</button>
+            <div className="rounded-2xl bg-brand-soft py-5 text-brand-ink">{naqd.length > 0 && <><span className="block text-[15px] font-bold">Olasiz</span><b className="block text-[46px] leading-tight">{som(sum1(naqd))}</b><span className="block truncate px-3 text-[15px]">{naqd.map((w) => w.name).join(', ')}, naqd</span></>}{cb.length > 0 && <div className={naqd.length ? 'mt-3 border-t border-line px-3 pt-3' : 'px-3'}><b className="block text-lg">Cashbackdan to‘landi: {som(sum1(cb))}</b><span className="block truncate text-[15px]">{cb.map((w) => w.name).join(', ')}. Pul hisobingizga tushdi</span></div>}</div>
+            <div className="flex flex-col items-center"><span className="text-[15px] font-bold">Yo‘lovchini baholang</span><Stars size={38} onPick={(x) => { pay.who.forEach((w) => live.rate(w.pid, w.id, x)); gotCash(); flash(naqd.length ? 'Pul olindi, baho qo‘yildi' : 'Baho qo‘yildi'); }} />{naqd.length > 0 && <span className="text-[13px] text-ink-2">Yulduzni bossangiz, pul olingan hisoblanadi.</span>}</div>
+            <button onClick={gotCash} className="h-[58px] rounded-xl2 bg-brand text-lg font-extrabold text-ink">{naqd.length ? 'Pulni oldim' : 'Tayyor'}</button>
           </div>
         </div>
-      )}
+      ); })()}
+      {wallet && <DriverWallet me={me.id} vehicle={me.vehicle!} comfort={comfort} onClose={() => setWallet(false)} />}
       {chat && jobs.some((j) => j.id === chat) && <Chat orderId={chat} me={me.id} role="driver" title={jobs.find((j) => j.id === chat)!.pname} onClose={() => setChat(null)} />}
       {seatSheet && (
         <Overlay title="Mashinadagi joylar" onClose={() => setSeatSheet(false)} footer={<button onClick={() => setSeatSheet(false)} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink">Tayyor, {freeNow} joy bo‘sh</button>}>
@@ -664,11 +692,12 @@ export default function Haydovchi() {
               <div className="text-[30px] font-extrabold leading-tight">{som(sum(today))}</div>
               <div className="mt-1 text-sm text-[#AEBBB8]">{today.length} ta safar. Jami: {log.length} ta, {som(sum(log))}</div>
             </div>
-            <div className="rounded-2xl bg-bg p-4">
+            {pul.on ? <button onClick={() => { setMenu(false); setWallet(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-sm font-bold text-ink-2">Hisobim</span><b className={`text-2xl ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}>{som(balance(live.walletOf(me.id))).replace('-', '−')}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button>
+            : <div className="rounded-2xl bg-bg p-4">
               <div className="flex items-baseline justify-between gap-3"><span className="text-[15px] font-bold">Taksi parkiga ({cfg.commissionPct}%)</span><b className="text-lg">{som(commission(sum(log), cfg.commissionPct))}</b></div>
               <p className="mt-1 text-[13px] text-ink-2">Shu telefondagi safarlar bo‘yicha hisob.</p>
               {cfg.tg && <a href={`https://t.me/${cfg.tg}`} target="_blank" rel="noopener noreferrer" className="mt-3 flex h-12 items-center justify-center gap-2 rounded-xl bg-[#101817] text-[15px] font-extrabold text-white"><Icon name="send" size={18} />Telegram orqali to‘lash</a>}
-            </div>
+            </div>}
             <div className="flex flex-col">
               <MenuRow icon="list" t="Safarlar" s={`Bugun ${today.length} ta. Haftalik, oylik, yillik hisob`} onClick={() => { setMenu(false); setTrips(true); }} />
               <MenuRow icon="clock" t="Rejali reyslarim" s={myPlans.length ? `${myPlans.length} ta reja` : 'Ketish vaqtini oldindan e’lon qilish'} onClick={() => { setMenu(false); setPlansOpen(true); }} />

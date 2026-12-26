@@ -57,8 +57,7 @@ function render(el: HTMLElement, kind: MarkKind, label: string, color?: string) 
   }
 }
 /** Mashina to'xtatayotgan yo'lovchi: bosh, gavda va ko'tarilgan o'ng qo'l, yuzsiz. Logotip rangidan sal to'qroq */
-const HAIL_BODY = 'M13 40v-4.500a8.500 8.500 0 0 1 8.500-8.500h3a8.500 8.500 0 0 1 8.500 8.500V40z', HAIL_ARM = 'M15.800 33 9 25.500V11.500';
-const HAIL = `<svg width="36" height="40" viewBox="5 2 36 40" style="overflow:visible" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#fff" fill="#fff"><path d="${HAIL_BODY}" stroke-width="4"/><path d="${HAIL_ARM}" stroke-width="9" fill="none"/><circle cx="23" cy="17" r="6.500" stroke-width="4"/></g><g fill="#0EA99B"><path d="${HAIL_BODY}"/><path d="${HAIL_ARM}" stroke="#0EA99B" stroke-width="5" fill="none"/><circle cx="23" cy="17" r="6.500"/></g></svg>`;
+const HAIL = `<svg width="38" height="42" viewBox="4 3 36 40" style="overflow:visible" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="ug-hail" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="42"><stop offset="0" stop-color="#16BDAE"/><stop offset="1" stop-color="#0A8A80"/></linearGradient></defs><path d="M17 31.500C11.500 28.500 9.500 22 11 11.500" stroke="url(#ug-hail) #0EA99B" stroke-width="5.600"/><path d="M13 34.500C13 29 17.500 25.500 23.500 25.500S34 29 34 34.500C34 39.500 29.500 42 23.500 42S13 39.500 13 34.500z" fill="url(#ug-hail) #0EA99B"/><circle cx="23.500" cy="16.500" r="6.600" fill="url(#ug-hail) #0EA99B"/></svg>`;
 /** Admin: bu joyda qayrilib bo'lmaydi */
 const NOBACK = '<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="17" r="14.500" fill="#fff" stroke="#D4574E" stroke-width="4"/><path d="M12.500 24v-9a4.500 4.500 0 0 1 9 0v5M18.500 18l3 3.200 3-3.200" stroke="#101817" stroke-width="2.600"/><path d="M7.500 7.500l19 19" stroke="#D4574E" stroke-width="3"/></svg>';
 const NEXT = '#6FD9CE';
@@ -66,7 +65,7 @@ const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#101817"><pa
 /** Nomi bosilganda chiqadigan belgilar */
 const NAMED = (k: MarkKind) => k === 'stop' || k === 'main' || k === 'walker' || k === 'road' || k === 'city';
 const SIZE: Record<MarkKind, [number, number]> = {
-  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [34, 44], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [36, 40], noback: [34, 34],
+  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [34, 44], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [38, 42], noback: [34, 34],
 };
 
 interface Props {

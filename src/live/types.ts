@@ -131,6 +131,8 @@ export interface Order {
   want?: string;
   /** Yo'lovchi «Hozir chiqaman»ni bosgan vaqti */
   coming?: number;
+  /** Yo'l haqi cashbackdan to'langan vaqti */
+  cash?: number;
   /** Boshqa odam uchun chaqirilgan bo'lsa — uning ismi */
   forName?: string;
   /** Yo'lovchi telefonining ochiq kaliti (raqam va qo'ng'iroqni shifrlash uchun) */
@@ -247,6 +249,8 @@ export interface Assign {
   off?: number;
   /** Haydovchi yetib kelgan vaqti */
   here?: number;
+  /** Haydovchi naqd pulni olgan vaqti */
+  got?: number;
   /** Haydovchi mashinasida haqiqatda berilgan o'rindiqlar */
   seatIds?: number[];
   /** Haydovchi telefonining ochiq kaliti */
@@ -275,7 +279,15 @@ export interface Sur { k: SurKind; kind: 'som' | 'pct'; n: number; /** ob-havoga
 export interface Rule { on: boolean; kind: Sur['kind']; n: number; since: number; /** qor ta'siri necha kun turadi */ days?: number }
 /** Urganchdagi ob-havo: bitta qurilma so'raydi, hammaga tarqaladi */
 export interface Weather { ts: number; temp: number; code: number; mm: number; /** oxirgi qor yoqqan vaqt (3 kun ichida) */ snow?: number }
+/** HISOB YOZUVI. Haydovchiniki: top — admin to'ldirgan (yoki ayirgan), day — kunlik to'lov, cash — yo'lovchi cashbackdan to'lagan.
+ *  Yo'lovchiniki: bonus — safar uchun, spend — yo'l haqiga, fine — bekor qilgani uchun qaytarilgan */
+export interface Money { n: number; k: 'top' | 'day' | 'cash' | 'bonus' | 'spend' | 'fine'; ts: number; t?: Tier }
+/** Admin sozlamasi: on — haydovchilar hisobi, cash — yo'lovchilar cashbacki, fee — kunlik to'lovlar, tel — haydovchi qo'ng'iroq qiladigan raqam */
+export interface Pul { on: boolean; cash: boolean; fee: Record<Tier, number>; bonus: number; tel?: string }
+/** RO'YXATDAGI HAYDOVCHI: ishda bo'lmasa ham admin topadi. p4 — telefonning faqat oxirgi 4 raqami */
+export interface Reg { id: string; name: string; plate: string; vehicle: VehicleType; model?: string; color?: string; p4?: string; ts: number }
 export interface Config {
+  pul?: Pul;
   sur?: Sur[];
   auto?: Partial<Record<'snow' | 'rain' | 'cold', Rule>>;
   /** Benzin litri: odatdagi va hozirgi narxi */

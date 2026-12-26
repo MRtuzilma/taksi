@@ -1,4 +1,6 @@
 import { driverStars, missed, seeOf, served } from '../src/live/dispatch';
+import { balance, bonusRow, canPay, cashback, dayFees, findDriver, fineRow, pulOf, tierOf } from '../src/live/pul';
+import type { Money } from '../src/live/types';
 import { usual } from '../src/live/plans';
 import { autoPick, stopKey } from '../src/live/ride';
 import type { Act, Line } from '../src/live/types';
@@ -340,6 +342,27 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Shaharda bekatdan 1 km gacha bo‘lsa, bekatda minadi', autoPick(L, 'toMahalla', [r, c], none)?.o.key === c.key && autoPick(L, 'toMahalla', [r, { ...c, w: { ...c.w, m: 1200 } }], none)?.o.key === 'road' && autoPick(L, 'toCity', [r, c], none)?.o.key === 'road');
   const D = (d: number, h: number, m = 0) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(h, m, 0, 0); return x.getTime(); }, ride = (d: number, h: number, m = 0) => ({ lineId: 'a', dir: 'toCity', ts: 0, on: D(d, h, m) }), p = { lineId: 'a', dir: 'toCity' as const, at: D(-1, 6) };
   check('6 da ikki marta ketganga eslatma boradi', usual([ride(2, 6, 10), ride(3, 5, 50)], p) && !usual([ride(2, 6)], p) && !usual([ride(2, 9), ride(3, 9)], p) && !usual([ride(2, 6), ride(3, 6)], { ...p, dir: 'toMahalla' }));
+}
+
+{ // HISOB va cashback
+  const t = new Date(2026, 11, 27, 9).getTime(), P = pulOf({ on: true, cash: true, bonus: 1000 }), add = (w: Record<string, Money>, l: ([string, Money] | null)[]) => ({ ...w, ...Object.fromEntries(l.filter((x) => !!x)) });
+  check('Hisob o‘chiq bo‘lsa hech narsa yechilmaydi, cashback ham yonmaydi', !dayFees({}, pulOf(), ['damas'], t).length && !pulOf({ cash: true }).cash && !bonusRow({}, pulOf({ on: true }), 'o1', t));
+  let d = add({ a: { n: 20000, k: 'top', ts: t } }, dayFees({}, P, ['damas', 'damas'], t));
+  check('Damas kuniga bir marta 5 000', balance(d) === 15000 && !dayFees(d, P, ['damas'], t + 3600_000).length && dayFees(d, P, ['damas'], t + 86400_000).length === 1);
+  d = add({}, dayFees({}, P, ['birga', 'butun', 'komfort'], t));
+  check('Yengil avto: har tarif alohida, qarz manfiy chiqadi', balance(d) === -9000);
+  check('Tarif safarga qarab topiladi', tierOf('damas', { lineId: 'l' }) === 'damas' && tierOf('yengil', { lineId: 'l' }) === 'birga' && tierOf('yengil', {}) === 'butun' && tierOf('yengil', { comfort: true }) === 'komfort');
+  let w: Record<string, Money> = {};
+  for (let i = 0; i < 8; i++) { w = add(w, [bonusRow(w, P, 'o' + i, t)]); w = add(w, [bonusRow(w, P, 'o' + i, t)]); }
+  check('Har safar uchun bir marta cashback', cashback(w) === 8000);
+  check('Yo‘l haqiga yetsagina to‘lanadi', canPay(w, P, { id: 'z', price: 8000 }) && !canPay(w, P, { id: 'z', price: 8500 }) && !canPay(w, pulOf({ on: true }), { id: 'z', price: 8000 }));
+  check('Haydovchi olgandan keyin bekor qilsa qaytadi, mashina topilmasidan oldin yo‘q', fineRow(w, P, { id: 'z', state: 'taken' }, t)?.[1].n === -1000 && !fineRow(w, P, { id: 'z', state: 'waiting' }, t));
+  w = add(w, [['sz', { n: -7600, k: 'spend', ts: t }]]);
+  check('Qaytarish bor cashbackdan oshmaydi', fineRow(w, P, { id: 'y', state: 'arrived' }, t)?.[1].n === -400 && !fineRow({}, P, { id: 'y', state: 'taken' }, t));
+  const l = [{ name: 'Sardor', plate: '90 A 111 BC', p4: '4567' }, { name: 'Aziz', plate: '90 Y 456 AA', p4: '1111' }];
+  check('Admin telefon oxiri yoki avto raqami bilan topadi', findDriver(l, '4567')[0].name === 'Sardor' && findDriver(l, '90y456').length === 1 && findDriver(l, '90 a 111 bc')[0].name === 'Sardor' && findDriver(l, '456').length === 1 && !findDriver(l, '9999').length);
+  const raw = applyMessage(applyMessage({ pul: {} } as never, ['pul', 'u', 'x'], { n: 5, k: 'top', ts: 1 }, false), ['pul', 'u', 'x'], { n: 500, k: 'top', ts: 2 }, false);
+  check('Yozilgan pul yozuvi o‘zgarmaydi va o‘chmaydi', raw.pul.u.x.n === 5 && applyMessage(raw, ['pul', 'u', 'x'], null, false) === raw);
 }
 
 console.log(`\nHammasi to‘g‘ri: ${ok} ta tekshiruv.`);

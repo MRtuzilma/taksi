@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.24)
+# SHAHARGA — sinov versiyasi (v0.25)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.25 da nima yangi
+- **Hisob** (`src/live/pul.ts`, `src/components/Wallet.tsx`): admin yoqadi (standart o'chiq). Haydovchi balansi, har tarif uchun kunlik to'lov, admin telefon oxirgi 4 raqami yoki avto raqami bilan topib to'ldiradi yoki hammasiga bir xil summa yuboradi.
+- **Cashback**: alohida yoqiladi. Har safar uchun qo'shiladi, yo'l haqiga yetganda undan to'lanadi va haydovchi balansiga tushadi, haydovchi olgandan keyin bekor qilinsa qaytariladi.
+- Har bir harakat alohida yozuv: `pul/<kimniki>/<yozuvId>`. Yozuv raqami safar yoki kundan yasaladi, ikki marta qo'shilmaydi.
+- **DIQQAT:** hozirgi ochiq sinov serverida istagan odam yozuv qo'sha oladi. Haqiqiy pul bilan ishlatishdan oldin himoyalangan server va admin paroli kerak.
 
 ## v0.24 da nima yangi
 - **Band qilish:** avval haydovchilar tuzgan tayyor reyslar, keyin «O'zingiz belgilang». Tanlangan vaqtda (20 daqiqa farq bilan) reys bo'lsa, bo'sh joyi bilan taklif qilinadi; yozilib qo'ygan yo'lovchiga ham chiqadi (`Plans.tsx`, `closeTo`, `offer`).

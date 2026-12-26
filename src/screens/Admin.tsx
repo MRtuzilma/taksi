@@ -9,6 +9,8 @@ import { brands } from '../live/models';
 import info from '../assets/map/info.json';
 import { VERSION } from '../live/version';
 import { AdvBar, LineEditor, SeatCost } from '../components/LineEditor';
+import { DriverWallets, PulSettings } from '../components/Wallet';
+import { pulOf } from '../live/pul';
 import { SurTip, Surge } from '../components/Surge';
 import { MahallaList } from '../components/MahallaList';
 import { MAHALLAS, coordOf } from '../live/mahallas';
@@ -45,6 +47,7 @@ const GROUPS = [
   { t: 'Xarita', ic: 'map', subs: [['map', 'Xarita']] },
   { t: 'Yo‘nalishlar', ic: 'swap', subs: [['lines', 'Yo‘nalishlar'], ['road', 'Mashina yo‘li'], ['foot', 'Piyoda yo‘lak'], ['mfy', 'Mahallalar']] },
   { t: 'Narxlar', ic: 'list', subs: [['price', 'Narxlar']] },
+  { t: 'Hisob', ic: 'user', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['pulS', 'Yoqish va summalar']] },
   { t: 'Sozlama', ic: 'wheel', subs: [['more', 'Umumiy'], ['comfort', 'Komfort modellar']] },
 ] as const;
 type Tab = (typeof GROUPS)[number]['subs'][number][0];
@@ -56,6 +59,7 @@ export default function Admin() {
   const [c, setC] = useState<Config>(cfg);
   const edit = (n: Config) => { touched.current = true; setC(n); };
   const [msg, setMsg] = useState<string | null>(null);
+  const [find, setFind] = useState(''); // haydovchi qidiruvi
   const [mfy, setMfy] = useState(false);
   const [openAdv, setOpenAdv] = useState<string | null>(null);
   const [allP, setAllP] = useState(false);
@@ -107,7 +111,7 @@ export default function Admin() {
           <span className="text-[13px] font-semibold text-ink-3" role="status">{live.ready ? 'Serverga ulangan' : status === 'ulandi' ? 'Ma’lumot yuklanmoqda…' : 'Server ulanmagan'}</span>
         </div>
         <nav aria-label="Admin bo‘limlari" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col">
-          {GROUPS.map((g) => { const on = g.subs.some(([k]) => k === tab); return <button key={g.t} aria-current={on ? 'page' : undefined} onClick={() => go(g.subs[0][0])} className={`flex h-11 flex-1 items-center justify-center gap-2.5 rounded-xl px-3 text-[15px] font-bold lg:flex-none lg:justify-start ${on ? 'bg-brand-soft text-ink' : 'text-ink-2 hover:bg-gold-soft'}`}><Icon name={g.ic} size={19} className="hidden sm:block" />{g.t}</button>; })}
+          {GROUPS.map((g) => { const on = g.subs.some(([k]) => k === tab); return <button key={g.t} aria-current={on ? 'page' : undefined} onClick={() => go(g.t === 'Hisob' && !pulOf(cfg.pul).on ? 'pulS' : g.subs[0][0])} className={`flex h-11 flex-1 items-center justify-center gap-2.5 rounded-xl px-3 text-[15px] font-bold lg:flex-none lg:justify-start ${on ? 'bg-brand-soft text-ink' : 'text-ink-2 hover:bg-gold-soft'}`}><Icon name={g.ic} size={19} className="hidden sm:block" />{g.t}</button>; })}
         </nav>
         {(() => { const g = GROUPS.find((x) => x.subs.some(([k]) => k === tab))!; return g.subs.length > 1 && <div role="tablist" className="flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col lg:border-t lg:border-hair lg:pt-2">{g.subs.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)} className={`h-10 flex-none rounded-full px-3.5 text-left text-sm font-bold lg:rounded-xl ${tab === k ? 'bg-navy text-white' : 'text-ink-2'}`}>{t}</button>)}</div>; })()}
         <NightButton className="mx-3 mt-auto hidden h-11 w-11 border border-line lg:flex" />
@@ -195,6 +199,9 @@ export default function Admin() {
           <button onClick={() => edit({ ...DEFAULT_CONFIG, comfort: cfg.comfort, models: cfg.models, roads: cfg.roads, splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd, foot: cfg.foot })} className="h-12 rounded-xl border-[1.5px] border-line px-4 font-extrabold">Standart qiymatlar</button>
         </div>
         </>}
+
+        {tab === 'pulS' && <PulSettings say={say} />}
+        {(tab === 'pulD' || tab === 'pulY') && <DriverWallets key={tab} v={tab === 'pulD' ? 'damas' : 'yengil'} q={find} setQ={setFind} onOther={() => go(tab === 'pulD' ? 'pulY' : 'pulD')} say={say} />}
 
         {tab === 'comfort' && (() => {
           const all = brands(cfg.models), list = all.find(([b]) => b === brand)?.[1] ?? [];
