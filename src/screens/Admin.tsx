@@ -9,7 +9,7 @@ import { brands } from '../live/models';
 import info from '../assets/map/info.json';
 import { VERSION } from '../live/version';
 import { AdvBar, LineEditor, SeatCost } from '../components/LineEditor';
-import { DriverWallets, PulSettings } from '../components/Wallet';
+import { CashReport, DriverWallets, PulSettings } from '../components/Wallet';
 import { pulOf } from '../live/pul';
 import { SurTip, Surge } from '../components/Surge';
 import { MahallaList } from '../components/MahallaList';
@@ -47,7 +47,7 @@ const GROUPS = [
   { t: 'Xarita', ic: 'map', subs: [['map', 'Xarita']] },
   { t: 'Yo‘nalishlar', ic: 'swap', subs: [['lines', 'Yo‘nalishlar'], ['road', 'Mashina yo‘li'], ['foot', 'Piyoda yo‘lak'], ['mfy', 'Mahallalar']] },
   { t: 'Narxlar', ic: 'list', subs: [['price', 'Narxlar']] },
-  { t: 'Hisob', ic: 'user', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['pulS', 'Yoqish va summalar']] },
+  { t: 'Hisob', ic: 'user', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['pulC', 'Cashback'], ['pulS', 'Yoqish va summalar']] },
   { t: 'Sozlama', ic: 'wheel', subs: [['more', 'Umumiy'], ['comfort', 'Komfort modellar']] },
 ] as const;
 type Tab = (typeof GROUPS)[number]['subs'][number][0];
@@ -200,6 +200,7 @@ export default function Admin() {
         </div>
         </>}
 
+        {tab === 'pulC' && <CashReport />}
         {tab === 'pulS' && <PulSettings say={say} />}
         {(tab === 'pulD' || tab === 'pulY') && <DriverWallets key={tab} v={tab === 'pulD' ? 'damas' : 'yengil'} q={find} setQ={setFind} onOther={() => go(tab === 'pulD' ? 'pulY' : 'pulD')} say={say} />}
 

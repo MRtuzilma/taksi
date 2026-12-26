@@ -6,7 +6,7 @@ import { cleanPhone, showPhone } from '../live/contact';
 import { isLive } from '../live/dispatch';
 import { som } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
-import { MONEY_NAME, TIER_NAME, balance, cashback, dayKey, findDriver, pulOf, refSum, signed } from '../live/pul';
+import { MONEY_NAME, TIER_NAME, balance, cashStats, cashback, dayKey, findDriver, pulOf, refSum, signed } from '../live/pul';
 import type { Money, OrderView, Pul, Reg, Tier, VehicleType } from '../live/types';
 import { ConfirmButton, Icon, Overlay } from './ui';
 
@@ -48,7 +48,6 @@ export function PulSettings({ say }: { say: (t: string) => void }) {
   const telOk = !tel.trim() || cleanPhone(tel);
   const same = JSON.stringify([p.fee, p.bonus, p.ref, p.gift, tel.trim() ? cleanPhone(tel) : undefined]) === JSON.stringify([saved.fee, saved.bonus, saved.ref, saved.gift, saved.tel]);
   const put = (x: Partial<Pul>, t: string) => { const n = { ...saved, ...x }, was = saved.on && saved.gift > 0; live.patchConfig({ pul: { ...n, giftAt: n.on && n.gift > 0 ? (was ? saved.giftAt : Date.now()) : undefined } }); say(t); };
-  const debt = Object.entries(live.wallets).reduce((a, [id, w]) => (live.regs[id] ? a : a + cashback(w)), 0);
   return (
     <>
       <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
@@ -75,7 +74,6 @@ export function PulSettings({ say }: { say: (t: string) => void }) {
         <h2 className="text-lg font-extrabold">Cashback</h2>
         <Sum label="Do‘st chaqirgani uchun" hint="Chaqirgan ham, do‘sti ham shuncha oladi. 0 bo‘lsa, menyuda ko‘rinmaydi" value={p.ref} onChange={(n) => setP({ ...p, ref: n })} />
         <Sum label="Har safar uchun" hint="Haydovchi olgandan keyin bekor qilsa, shuncha ayiriladi" value={p.bonus} onChange={(n) => setP({ ...p, bonus: n })} />
-        <p className="pt-2 text-sm text-ink-2">Yo‘lovchilarda jami {som(debt)} cashback yig‘ilgan.</p>
       </section>
       <section className="flex flex-col gap-2 rounded-2xl bg-white p-4">
         <h2 className="text-lg font-extrabold">Admin telefoni</h2>
@@ -83,6 +81,41 @@ export function PulSettings({ say }: { say: (t: string) => void }) {
         {!telOk && <p className="text-sm font-bold text-red-700">Raqam to‘liq emas.</p>}
       </section>
       <button disabled={same || !telOk || !live.ready} onClick={() => put({ fee: p.fee, bonus: p.bonus, ref: p.ref, gift: p.gift, tel: tel.trim() ? cleanPhone(tel)! : undefined }, 'Saqlandi.')} className="h-14 rounded-xl bg-brand text-base font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{same ? 'Saqlangan' : 'Saqlash'}</button>
+    </>
+  );
+}
+
+/** ADMIN: qancha odam do'st orqali keldi va cashback qancha berildi */
+export function CashReport() {
+  const live = useLive(), p = pulOf(live.cfg.pul), [span, setSpan] = useState(0);
+  const day = new Date(live.now).setHours(0, 0, 0, 0), from = [day, day - 6 * 86400_000, day - 29 * 86400_000, 0][span];
+  const { drivers: d, riders: r } = cashStats(live.wallets, (id) => !!live.regs[id] || id.startsWith('d'), from);
+  const top = Object.values(live.regs).map((x) => ({ x, n: Object.entries(live.walletOf(x.id) ?? {}).filter(([k, m]) => m.k === 'ref' && k !== 'rf' && m.ts >= from).length })).filter((y) => y.n).sort((a, b) => b.n - a.n).slice(0, 10);
+  const row = (t: string, v: string, strong = false) => <div className={`flex items-baseline justify-between gap-3 border-b border-hair py-2.5 last:border-0 ${strong ? 'text-base' : 'text-[15px]'}`}><span className={strong ? 'font-bold' : 'text-ink-2'}>{t}</span><b className="flex-none text-right">{v}</b></div>;
+  const big = (n: number, t: string, s: string) => <div className="mb-1 flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4"><span className="leading-tight"><b className="block text-[32px] leading-none text-brand-ink">{n}</b><span className="text-[13px] text-ink-2">{t}</span></span><span className="text-right leading-tight"><b className="block whitespace-nowrap text-xl">{s}</b><span className="text-[13px] text-ink-2">jami berilgan</span></span></div>;
+  return (
+    <>
+      {!p.cash && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Cashback hozir o‘chiq. «Yoqish va summalar» bo‘limida yoqasiz.</p>}
+      <div role="tablist" aria-label="Davr" className="grid grid-cols-4 gap-1 rounded-[14px] bg-white p-1">{['Bugun', '7 kun', '30 kun', 'Hammasi'].map((t, i) => <button key={t} role="tab" aria-selected={span === i} onClick={() => setSpan(i)} className={`h-11 rounded-[11px] text-sm font-extrabold ${span === i ? 'bg-navy text-white' : 'text-ink-2'}`}>{t}</button>)}</div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-2xl bg-white p-4"><h2 className="mb-2 text-lg font-extrabold">Haydovchilar</h2>
+          {big(d.joined, 'do‘st orqali kelgan haydovchi', som(d.ref))}
+          {row('Haydovchilar chaqirgan do‘stlar', `${d.called} ta`)}
+          {row('Yo‘lovchilar cashbackdan to‘lagani', som(d.got))}
+          {row('Do‘st cashbacki, boshidan beri', som(d.have), true)}
+        </section>
+        <section className="rounded-2xl bg-white p-4"><h2 className="mb-2 text-lg font-extrabold">Yo‘lovchilar</h2>
+          {big(r.joined, 'do‘st orqali kelgan yo‘lovchi', som(r.ref + r.bonus))}
+          {row('Yo‘lovchilar chaqirgan do‘stlar', `${r.called} ta`)}
+          {row('Do‘st chaqirgani uchun berilgan', som(r.ref))}
+          {row('Safarlar uchun berilgan', som(r.bonus))}
+          {r.fine > 0 && row('Bekor qilgani uchun ayirilgan', som(r.fine))}
+          {row('Yo‘l haqiga ishlatilgan', som(r.spend))}
+          {row('Hozir qo‘lida turgani', som(r.have), true)}
+        </section>
+      </div>
+      <p className="rounded-2xl bg-white p-4 text-[15px]"><b>{live.invitesWait} kishi</b> havoladan ro‘yxatdan o‘tgan, lekin hali birinchi safarini qilmagan. Ularning cashbacki safardan keyin beriladi.</p>
+      {top.length > 0 && <section className="rounded-2xl bg-white p-4"><h2 className="mb-1 text-lg font-extrabold">Ko‘p do‘st chaqirgan haydovchilar</h2>{top.map(({ x, n }) => <div key={x.id} className="flex items-center justify-between gap-3 border-b border-hair py-2.5 last:border-0"><span className="min-w-0 leading-tight"><b className="block truncate text-[15px]">{x.plate}</b><span className="text-[13px] text-ink-2">{x.name}, {x.vehicle === 'damas' ? 'Damas' : 'yengil avto'}</span></span><b className="flex-none">{n} ta do‘st</b></div>)}</section>}
     </>
   );
 }

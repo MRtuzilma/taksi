@@ -1,5 +1,5 @@
 import { driverStars, missed, seeOf, served } from '../src/live/dispatch';
-import { balance, bonusRow, canPay, cashback, bornAt, dayFees, findDriver, fineRow, giftRow, phoneTag, pulOf, refRows, refSum, tierOf } from '../src/live/pul';
+import { balance, bonusRow, canPay, cashback, bornAt, cashStats, dayFees, findDriver, fineRow, giftRow, phoneTag, pulOf, refRows, refSum, tierOf } from '../src/live/pul';
 import type { Money } from '../src/live/types';
 import { usual } from '../src/live/plans';
 import { autoPick, stopKey } from '../src/live/ride';
@@ -367,6 +367,8 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('O‘zini chaqirsa, taklifsiz bo‘lsa yoki o‘chiq bo‘lsa berilmaydi', !refRows({}, C, inv, 'a', 'pinviter', t).length && !refRows({}, C, undefined, 'a', 'x', t).length && !refRows({}, pulOf(), inv, 'a', 'x', t).length && !refRows({}, { ...C, ref: 0 }, inv, 'a', 'x', t).length);
   const rw: Record<string, Money> = { rf: two[1][1][1] };
   check('Do‘st cashbacki haydovchida balansga, yo‘lovchida cashbackka qo‘shiladi', balance({ ...rw, a: { n: 1000, k: 'top', ts: t } }) === 6000 && cashback({ ...rw, b: { n: 1000, k: 'bonus', ts: t } }) === 6000 && refSum(rw) === 5000);
+  const st = cashStats({ d1: { raa: { n: 5000, k: 'ref', ts: t }, c1: { n: 8000, k: 'cash', ts: t }, top: { n: 9, k: 'top', ts: t } }, p1: { rf: { n: 5000, k: 'ref', ts: t }, b1: { n: 1000, k: 'bonus', ts: t - 9e8 }, s1: { n: -4000, k: 'spend', ts: t } } }, (id) => id[0] === 'd', t - 1000);
+  check('Admin hisoboti haydovchi va yo‘lovchini ajratadi', st.drivers.called === 1 && !st.drivers.joined && st.drivers.ref === 5000 && st.drivers.got === 8000 && st.riders.joined === 1 && st.riders.bonus === 0 && st.riders.spend === 4000 && st.riders.have === 2000);
   const nid = 'd' + (t + 60_000).toString(36) + 'abcde', G = pulOf({ on: true, gift: 50000, giftAt: t });
   check('Yangi haydovchiga boshlang‘ich summa: faqat yangi raqam, keyin kirgan, bir marta', bornAt(nid) === t + 60_000 && giftRow({}, G, nid, true, t)?.[1].n === 50000 && !giftRow({}, G, nid, false, t) && !giftRow({}, G, 'd' + (t - 3600_000).toString(36) + 'abcde', true, t) && !giftRow({ start: rw.rf }, G, nid, true, t) && !giftRow({}, { ...G, on: false }, nid, true, t));
   phoneTag('+998901234567').then((x) => { if (!/^[0-9a-f]{6}$/.test(x ?? '')) { console.error('XATO: telefon belgisi'); process.exit(1); } });

@@ -57,6 +57,25 @@ export function fineRow(w: Wallet, p: Pul, o: Pick<OrderView, 'id' | 'state'>, n
 /** Yo'l haqi to'liq yetsagina cashbackdan to'lanadi */
 export const canPay = (w: Wallet, p: Pul, o: Pick<OrderView, 'id' | 'price'>) => p.on && p.cash && o.price > 0 && !w?.[`s${o.id}`] && cashback(w) >= o.price;
 
+/** ADMIN HISOBOTI: haydovchilar va yo'lovchilar alohida. from — shu vaqtdan beri */
+export interface CashStat { joined: number; called: number; ref: number; bonus: number; fine: number; spend: number; got: number; have: number }
+export function cashStats(all: Record<string, Record<string, Money>>, isDriver: (id: string) => boolean, from: number): { drivers: CashStat; riders: CashStat } {
+  const z = (): CashStat => ({ joined: 0, called: 0, ref: 0, bonus: 0, fine: 0, spend: 0, got: 0, have: 0 }), out = { drivers: z(), riders: z() };
+  for (const [id, w] of Object.entries(all)) {
+    const drv = isDriver(id), s = drv ? out.drivers : out.riders;
+    s.have += drv ? refSum(w) : cashback(w);
+    for (const [k, m] of Object.entries(w)) {
+      if (m.ts < from) continue;
+      if (m.k === 'ref') { s.ref += m.n; if (k === 'rf') s.joined++; else s.called++; }
+      else if (m.k === 'bonus') s.bonus += m.n;
+      else if (m.k === 'fine') s.fine -= m.n;
+      else if (m.k === 'spend') s.spend -= m.n;
+      else if (m.k === 'cash') s.got += m.n;
+    }
+  }
+  return out;
+}
+
 /** Admin qidiruvi: telefonning oxirgi 4 raqami, avtomobil raqami yoki ism */
 export function findDriver<T extends { name: string; plate: string; p4?: string }>(l: T[], q: string): T[] {
   const s = q.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');

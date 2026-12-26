@@ -5,6 +5,7 @@
 ## v0.26 da nima yangi
 - **Do'st chaqirish** (menyuda): shaxsiy havola `?do=<raqam>`. Do'st telefon raqami bilan ro'yxatdan o'tib, birinchi safarini (haydovchi birinchi buyurtmasini) tugatsa, ikkalasiga ham cashback. Raqam oldin ro'yxatdan o'tgan bo'lsa, berilmaydi (`phn/<belgi>`, `ref/<belgi>`; raqamning o'zi serverga yozilmaydi).
 - **Cashback haydovchilar hisobidan mustaqil:** hisob yoqilmasa ham yig'iladi. Hisob yoqilganda haydovchiniki balansiga qo'shiladi, yo'lovchi esa undan to'lay oladi.
+- **Admin, «Cashback» hisoboti:** nechta odam do'st orqali keldi, qancha berildi va ishlatildi; haydovchi va yo'lovchi alohida, davr bo'yicha.
 - **Boshlang'ich summa:** qoida yoqilgandan keyin ro'yxatdan o'tgan yangi haydovchiga bir marta o'zi tushadi.
 - Raqam SMS bilan tasdiqlanmaydi: haqiqiy puldan oldin SMS kerak.
 

@@ -402,6 +402,8 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     awardRef: (t: string | undefined, friend: string) => { if (!t) return; const inv = rawRef.current.ref[t]; for (const [who, r] of refRows(rawRef.current.pul[inv?.by ?? ''], pulOf(rawRef.current.cfg.pul), inv, t, friend, Date.now())) publish(`pul/${who}/${r[0]}`, r[1]); },
     /** Men chaqirgan, lekin hali birinchi safarini qilmagan do'stlar */
     friendsWait: (me: string) => Object.entries(raw.ref).filter(([t, x]) => x.by === me && !raw.pul[me]?.[`r${t}`]).length,
+    /** Havoladan ro'yxatdan o'tgan, birinchi safarini hali qilmaganlar (hammasi) */
+    invitesWait: Object.entries(raw.ref).filter(([t, x]) => !raw.pul[x.by]?.[`r${t}`]).length,
     regs: raw.reg,
     dropReg: (id: string) => publish(`reg/${id}`, null),
     clearDriver: (id: string) => publish(`drv/${id}`, null),
