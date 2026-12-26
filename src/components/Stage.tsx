@@ -41,12 +41,15 @@ export function Stage({ g, onClose }: { g: Game; onClose: () => void }) {
   useEffect(() => { const f = () => setFull(!!document.fullscreenElement), k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.fullscreenElement && ['idle', 'win'].includes(ph.current)) onClose(); }; document.addEventListener('fullscreenchange', f); window.addEventListener('keydown', k); return () => { document.removeEventListener('fullscreenchange', f); window.removeEventListener('keydown', k); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Barabandagi sharlar: har bir sharda chiptaning oxirgi ikki raqami. Juda ko'p bo'lsa 64 tasi ko'rinadi, tanlash esa hamma chiptadan bo'ladi
+  const fill = (from: [string, GameEntry][]) => {
+    // Chipta kam bo'lsa, har biridan bir xil sonda shar solinadi: baraban to'la ko'rinadi, hech kimga ustunlik yo'q
+    const some = from.slice(0, 64), k = Math.max(1, Math.round(30 / some.length));
+    balls.current = Array.from({ length: k }, () => some).flat().map(([t], i) => ({ x: Math.random() * 1.1 - 0.55, y: Math.random() * 0.8 - 0.2, vx: 0, vy: 0, c: COLORS[(i + Math.floor(i / some.length)) % COLORS.length], t: ticketNo(t).slice(-2), a: Math.random() * 6 }));
+  };
   const src = left.length ? left : samples(), sig = src.map(([t]) => t).join();
   useEffect(() => {
     if (ph.current !== 'idle' && ph.current !== 'win') return;
-    // Chipta kam bo'lsa, har biridan bir xil sonda shar solinadi: baraban to'la ko'rinadi, hech kimga ustunlik yo'q
-    const some = src.slice(0, 64), k = Math.max(1, Math.round(30 / some.length));
-    balls.current = Array.from({ length: k }, () => some).flat().map(([t], i) => ({ x: Math.random() * 1.1 - 0.55, y: Math.random() * 0.8 - 0.2, vx: 0, vy: 0, c: COLORS[(i + Math.floor(i / some.length)) % COLORS.length], t: ticketNo(t).slice(-2), a: Math.random() * 6 }));
+    fill(src);
   }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -103,7 +106,7 @@ export function Stage({ g, onClose }: { g: Game; onClose: () => void }) {
     const [tag, e] = p[pickIndex(p.length)];
     // Haqiqiy tanlovda natija avval yoziladi: sahifani yangilab, boshqasini tanlab bo'lmaydi
     if (real) live.addWin(g.id, { tag, n: e.n, ts: Date.now(), of: p.length });
-    setSure(false); setTickets(false); setBar(false); setTest(!real); setWin({ tag, e }); setShown(0); picked.current = ticketNo(tag); party.current = 0;
+    setSure(false); setTickets(false); setBar(false); setTest(!real); setWin({ tag, e }); setShown(0); picked.current = ticketNo(tag); party.current = 0; fill(p);
     const mix = matchMedia('(prefers-reduced-motion: reduce)').matches ? 800 : 6000;
     audio(); move('mix');
     later(() => { const i = balls.current.findIndex((b) => b.t === picked.current.slice(-2)); if (i >= 0) balls.current.splice(i, 1); move('out'); tick(true); }, mix);
