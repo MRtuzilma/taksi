@@ -57,7 +57,7 @@ function render(el: HTMLElement, kind: MarkKind, label: string, color?: string) 
   }
 }
 /** Mashina to'xtatayotgan yo'lovchi: bosh, gavda va ko'tarilgan o'ng qo'l, yuzsiz. Logotip rangidan sal to'qroq */
-const HAIL = `<svg width="40" height="44" viewBox="0 0 40 44" style="overflow:visible" fill="#0B9A8E" stroke="#0B9A8E" stroke-width="1.400" stroke-linejoin="round" aria-hidden="true"><path d="M7 5.500 11.500 4l5 15 4 2.500h10l5.500 4-2 16Q26 43.800 17 41.500l-.7-12L11 22z"/><circle cx="24" cy="13" r="6" stroke="none"/></svg>`;
+const HAIL = `<svg width="40" height="44" viewBox="0 0 40 44" style="overflow:visible" fill="#0B9A8E" aria-hidden="true"><circle cx="24" cy="7.700" r="6.300"/><path d="M3.700 9.300A3.200 3.200 0 0 1 8.300 4.900L18.700 15.400Q20 16.600 21.800 16.500L28.500 16.200C32.800 16.200 35 19 35.200 23L35.700 36a2.300 2.300 0 0 1-4.600.2L30.600 25.200a.55.55 0 0 0-1.100 0L29.300 40Q23 42.300 16.700 40V24.500Q16.700 23.200 15.800 22.200z"/></svg>`;
 /** Admin: bu joyda qayrilib bo'lmaydi */
 const NOBACK = '<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="17" r="14.500" fill="#fff" stroke="#D4574E" stroke-width="4"/><path d="M12.500 24v-9a4.500 4.500 0 0 1 9 0v5M18.500 18l3 3.200 3-3.200" stroke="#101817" stroke-width="2.600"/><path d="M7.500 7.500l19 19" stroke="#D4574E" stroke-width="3"/></svg>';
 const NEXT = '#6FD9CE';
