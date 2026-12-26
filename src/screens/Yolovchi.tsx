@@ -731,6 +731,9 @@ export default function Yolovchi() {
     { k: 'komfort', v: 'yengil', w: true, f: true, t: 'Komfort', cost: tier === 'komfort' && price != null ? som(price) : `${som(withSur(cfg.comfortMin, cfg)).replace(' so‘m', '')} dan` },
   ] as { k: Tier; v: VehicleType; w: boolean; f: boolean; t: string; cost: string }[]).filter((x) => x.k !== 'birga' || birga).sort((a, b) => live.tierUse[b.k] - live.tierUse[a.k]);
   /** O'zim belgilagan eng yaqin ketish vaqti */
+  /** «Band qilish» yonidagi son: faqat shu yo'nalish va shu tomonga, hali ketmagan, joyi bor reyslar. Oyna ochilganda aynan shular ko'rinadi */
+  const ridesNow = whole || !line ? [] : live.plans.filter((p) => p.at > now && p.lineId === line.id && p.dir === dir && !booked.includes(p) && planSeats(p, live.bookings(p.id)).free > 0);
+  const ridesOn = ridesNow.length;
   const mineAt = [...live.wants.filter((w) => w.pid === profile.id), ...booked].map((x) => x.at).filter((t) => t > now).sort((a, b) => a - b)[0];
   const callBar = (
     <div className="flex items-center gap-2.5">
@@ -777,7 +780,7 @@ export default function Yolovchi() {
         {gps.error && !pickup && !active && !mapPick && !needMahalla && <div className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">{gps.error}</div>}
         {homeMap && (
           <div className="flex gap-2">
-            <button onClick={() => setPlansOpen(true)} className="pointer-events-auto flex h-11 flex-none items-center gap-2 rounded-full bg-white px-4 text-sm font-extrabold shadow-md"><Icon name="clock" size={18} />{mineAt ? <span className="rounded-full bg-brand px-2.5 py-0.5 tabular-nums text-ink">{whenText(mineAt, now).replace('Bugun, ', '')}</span> : 'Band qilish'}{mineAt ? null : live.plans.length ? <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-gold px-1.5 text-[13px] text-navy">{live.plans.filter((p) => planSeats(p, live.bookings(p.id)).free > 0 || booked.includes(p)).length}</span> : null}</button>
+            <button onClick={() => setPlansOpen(true)} className="pointer-events-auto flex h-11 flex-none items-center gap-2 rounded-full bg-white px-4 text-sm font-extrabold shadow-md"><Icon name="clock" size={18} />{mineAt ? <span className="rounded-full bg-brand px-2.5 py-0.5 tabular-nums text-ink">{whenText(mineAt, now).replace('Bugun, ', '')}</span> : 'Band qilish'}{!mineAt && ridesOn > 0 && <span className="flex h-6 items-center justify-center rounded-full bg-gold px-2 text-[13px] text-navy">{ridesOn} reys</span>}</button>
             <button onClick={() => setWhoSheet(true)} className={`pointer-events-auto flex h-11 min-w-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold shadow-md ${who.trim() ? 'bg-gold text-navy' : 'bg-white'}`}><Icon name="user" size={18} className="flex-none" /><span className="truncate">{who.trim() ? `${who.trim()} uchun` : 'O‘zim uchun'}</span></button>
           </div>
         )}
@@ -918,7 +921,7 @@ export default function Yolovchi() {
       {stopSheet && showLine && (point || active) && <StopSheet line={showLine} dir={active?.dir ?? dir} from={active ? (active.forName ? info?.from : gps.pos ?? info?.from) ?? active.pickup : point!} pickup={active?.pickup ?? ends?.pickup} habits={habits} onPick={chooseStop} onClose={() => setStopSheet(false)} />}
       {callPeer && <CallSheet peer={callPeer} c={contacts} onClose={() => setCallFor(null)} />}
       <CallScreen c={contacts} />
-      {plansOpen && <PassengerPlans onCall={(p) => { setPlansOpen(false); setCallFor(`p${p.id}${profile.id}`); }} habits={habits} onLearn={learnStop} me={profile} point={point} gps={gps.pos} inCity={inCity} village={village} line={line} vehicle={vehicle} start={startPlan} onClose={() => { setPlansOpen(false); setStartPlan(null); }} />}
+      {plansOpen && <PassengerPlans dir0={dir} rides={mineAt || !ridesOn ? null : ridesNow.some((p) => p.vehicle === vehicle) ? vehicle : ridesNow[0].vehicle} onCall={(p) => { setPlansOpen(false); setCallFor(`p${p.id}${profile.id}`); }} habits={habits} onLearn={learnStop} me={profile} point={point} gps={gps.pos} inCity={inCity} village={village} line={line} vehicle={vehicle} start={startPlan} onClose={() => { setPlansOpen(false); setStartPlan(null); }} />}
       {rateOpen && active?.assign && <RateSheet parts={partsOf(active.assign.vehicle, active.comfort)} value={parts} onClose={() => setRateOpen(false)} onSave={(p) => { const a = active.assign!, r = average(p); live.publishAssign({ ...a, rating: r }); live.rate(a.driverId, active.id, r, p); flash('Rahmat! Bahoyingiz haydovchiga qo‘shildi.'); }} />}
       {dropAsk && active && !rateOpen && <DropAsk line={dropAsk} car={driver ?? null} near={village ?? active.drop} onSkip={() => setAskDrop('?' + active.id)} onPick={(p) => { live.publishOrder({ ...strip(active), drop: p }); setDrops((x) => { const n = { ...x, [`${dropAsk.id}|toMahalla`]: p }; kv.set(DROPS, JSON.stringify(n)); return n; }); setAskDrop(null); flash(`Tushadigan bekatingiz: ${p.label}`); }} />}
       {whoSheet && (

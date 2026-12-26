@@ -65,11 +65,11 @@ function PointPick({ title, at, gps, line, onPick, onClose }: { title: string; a
 }
 
 /** OLDINDAN BAND QILISH: qayerdan chiqib, qayerda tushishini belgilaydi, keyin reys yoki shu yo'nalishdagi mashinani tanlaydi. */
-export function PassengerPlans({ me, point, gps, inCity, village, line: line0, vehicle: v0, habits, onLearn, onCall, start, onClose }: { onCall: (p: Plan) => void; habits: Habits; onLearn: (lineId: string, dir: Direction, key: string) => void; me: Profile; point: Place | null; gps: LatLng | null; inCity: boolean; village: Place | null; line: Line | null; vehicle: VehicleType; /** darhol ochiladigan reys */ start?: string | null; onClose: () => void }) {
+export function PassengerPlans({ dir0, rides: hasRides, me, point, gps, inCity, village, line: line0, vehicle: v0, habits, onLearn, onCall, start, onClose }: { dir0: Direction; rides: VehicleType | null; onCall: (p: Plan) => void; habits: Habits; onLearn: (lineId: string, dir: Direction, key: string) => void; me: Profile; point: Place | null; gps: LatLng | null; inCity: boolean; village: Place | null; line: Line | null; vehicle: VehicleType; /** darhol ochiladigan reys */ start?: string | null; onClose: () => void }) {
   const live = useLive();
   const { cfg, now, plans, drivers } = live;
-  const [dir, setDir] = useState<Direction>(inCity ? 'toMahalla' : 'toCity');
-  const [vehicle, setVehicle] = useState(v0);
+  const [dir, setDir] = useState<Direction>(dir0);
+  const [vehicle, setVehicle] = useState(hasRides ?? v0);
   const [home, setHome] = useState<Place | null>(inCity ? village : point ?? village); // mahalla tomondagi joy
   const [town, setTown] = useState<Place | null>(inCity ? point : null); // shahar tomondagi joy (tanlanmasa, shahar bekati)
   const [lineId, setLineId] = useState(line0?.id);
@@ -89,7 +89,7 @@ export function PassengerPlans({ me, point, gps, inCity, village, line: line0, v
   const [slot, setSlot] = useState<number | null>(null);
   const [part, setPart] = useState(0); // ertalab, kunduzi, kechqurun
   const [kindW, setKindW] = useState<VehicleType | null>(null); // farqi yo'q, Damas yoki yengil
-  const [tab, setTab] = useState<'vaqt' | 'reys'>('vaqt');
+  const [tab, setTab] = useState<'vaqt' | 'reys'>(hasRides ? 'reys' : 'vaqt'); // e'lon qilingan reys bo'lsa, darhol o'sha ko'rinadi
   const near = linesHere(linesNear(cfg.lines, home, me.mahallaId)).map((x) => x.line).slice(0, LINES_MAX);
   const line = cfg.lines.find((l) => l.id === lineId) ?? near[0] ?? null;
   useEffect(() => { if (line && !carsOn(line)) { setVehicle('damas'); setKindW('damas'); } else setKindW(null); }, [line?.id, line?.car]); // admin yengil avtolarni bu yo'nalishga qo'shmagan
