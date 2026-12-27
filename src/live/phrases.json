@@ -65,5 +65,7 @@
   "cashask": "Yo‘l haqini keshbekdan to‘laysizmi?",
   "cbadd": "Sizga keshbek qo‘shildi.",
   "won": "Tabriklaymiz! Siz yutuqli o‘yinda g‘olib bo‘ldingiz.",
-  "drawn": "Yutuq chiqdi! G‘olibni tabriklaymiz!"
+  "drawn": "Yutuq chiqdi! G‘olibni tabriklaymiz!",
+  "gamesoon": "Diqqat! Yutuqli o‘yin boshlanishiga o‘n daqiqa qoldi.",
+  "gametime": "O‘yin vaqti bo‘ldi! O‘yinni o‘tkazish kerak."
 }

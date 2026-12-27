@@ -1,6 +1,7 @@
 import { driverStars, missed, seeOf, served } from '../src/live/dispatch';
 import { balance, bonusRow, canPay, cashback, bornAt, cashStats, cleanLink, inviteUrl, dayFees, findDriver, fineRow, giftRow, phoneTag, pulOf, refRows, refSum, tierOf } from '../src/live/pul';
-import { fromInput, dayInput, gameFor, leftText, newTicket, pickIndex, pool, ticketNo, tripsIn } from '../src/live/game';
+import { fromInput, dayInput, alarmStage, gameFor, gameIcs, leftText, maskPhone, titleOf, units, winPhone, newTicket, pickIndex, pool, ticketNo, tripsIn } from '../src/live/game';
+import { pack, toRate, unpack } from '../src/live/cast';
 import { makeXlsx } from '../src/live/xlsx';
 import { writeFileSync } from 'node:fs';
 import type { Money } from '../src/live/types';
@@ -403,6 +404,15 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Lototron: imkoniyat hammada teng', cnt.every((x) => Math.abs(x - 10_000) < 500));
   let k = 0; check('Lototron: qoldiq birinchilarga ustunlik bermaydi', pickIndex(3, () => [4294967295, 5][k++]) === 2 && k === 2 && pickIndex(0) === -1);
   check('Qolgan vaqt yozuvi', leftText((5 * 24 + 10) * 3600_000) === '5 kun 10 soat' && leftText((10 * 60 + 50) * 60_000) === '10 soat 50 daq' && leftText(140_000) === '2 daq 20 s' && leftText(20_000) === '20 soniya');
+  check('G‘olib telefoni rasmiy ko‘rinishda, o‘rtasi yashirin', maskPhone('+998901234321') === '+998 90 XXX-43-21' && winPhone({ p4: '4321' }) === '+998 XX XXX-43-21' && !maskPhone(undefined));
+  const ga = { ...g, at: 1e12 };
+  check('Admin ogohlantirishi: bir kun, 10 daqiqa va vaqti bo‘lganda', alarmStage(ga, 0, 1e12 - 9e7) === 0 && alarmStage(ga, 0, 1e12 - 8e7) === 1 && alarmStage(ga, 0, 1e12 - 5e5) === 2 && alarmStage(ga, 0, 1e12) === 3 && alarmStage(ga, 1, 1e12) === 0 && alarmStage({ ...ga, on: false }, 0, 1e12) === 0);
+  check('Kalendar eslatmasi', /DTSTART:20010909T014640Z\r\n/.test(gameIcs(ga, 'x')) && gameIcs(ga, 'x').split('BEGIN:VALARM').length === 4);
+  const wave = Float32Array.from({ length: 3200 }, (_, i) => Math.sin(i / 9) * 0.5), back = unpack(pack(wave, { p: 0, i: 0 }));
+  let er = 0; for (let i = 200; i < 3200; i++) er += (back[i] - wave[i]) ** 2;
+  check('Jonli ovoz siqilib, qayta ochilganda buzilmaydi', back.length === 3200 && Math.sqrt(er / 3000) < 0.03 && pack(wave, { p: 0, i: 0 }).length === 1603 && toRate(new Float32Array(9600), 48000).length === 3200);
+  const gp = { ...g, title: '', prizes: [{ k: 'tv', n: 'Televizor', q: 2 }, { k: 'iron', n: 'Dazmol', q: 1 }, { k: 'x', n: 'Kitob', q: 1 }] };
+  check('Yutuqlar: soni yoyiladi, o‘ynalgani belgilanadi', units(gp, [{ tag: 'a', n: 'A', ts: 1, of: 1, pz: { k: 'tv', n: 'Televizor' } }]).map((u) => +u.won).join('') === '1000' && titleOf(gp) === 'Televizor, Dazmol va yana 1 xil yutuq' && titleOf(g) === 'TV');
   let c = 0; check('Band chipta raqami qayta berilmaydi', /^[0-9a-f]{6}$/.test(newTicket(() => c++ < 3)) && c === 4);
   const e = (n: string) => ({ n, r: 'p' as const, h: 'trip' as const, t: 10, ts: 1 });
   check('Yutgan odam qayta tanlanmaydi', pool({ b: e('B'), a: e('A') }, [{ tag: 'a', n: 'A', ts: 1, of: 2 }]).map(([t]) => t).join() === 'b' && ticketNo('0000ff') === '00000255');

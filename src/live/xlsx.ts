@@ -33,7 +33,7 @@ export function makeXlsx(sheet: string, head: string[], rows: Cell[][], w: numbe
   for (const b of all) { out.set(b, o); o += b.length; }
   return out;
 }
-export function download(name: string, data: Uint8Array) {
-  const url = URL.createObjectURL(new Blob([data as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), a = document.createElement('a');
+export function download(name: string, data: Uint8Array | string, type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+  const url = URL.createObjectURL(new Blob([data as BlobPart], { type })), a = document.createElement('a');
   a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

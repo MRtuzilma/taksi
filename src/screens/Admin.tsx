@@ -9,7 +9,7 @@ import { brands } from '../live/models';
 import info from '../assets/map/info.json';
 import { VERSION } from '../live/version';
 import { AdvBar, LineEditor, SeatCost } from '../components/LineEditor';
-import { GameAdmin } from '../components/Game';
+import { GameAdmin, GameAlarm } from '../components/Game';
 import { HelpAdmin } from '../components/HelpAdmin';
 import { CashReport, CashSettings, DriverWallets, FeeSettings, LinkSettings } from '../components/Wallet';
 import { SurTip, Surge } from '../components/Surge';
@@ -104,6 +104,7 @@ export default function Admin() {
   const num = (k: 'damasSeat' | 'yengilSeat' | 'yengilPerKm' | 'yengilMin' | 'comePerKm' | 'comfortPerKm' | 'comfortMin' | 'homeStep' | 'homeFee') => (e: ChangeEvent<HTMLInputElement>) => edit({ ...c, [k]: Math.max(0, Number(e.target.value) || 0) });
 
   const blank = (all: Line[]): Line => ({ id: newId('l'), no: Math.max(0, ...all.map((l) => l.no)) + 1, name: '', stops: [], city: { lat: 41.5506, lng: 60.6317, label: '' } });
+  const [auto, setAuto] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const group = GROUPS.find((g) => g.subs.some(([k]) => k === tab))!, net = live.ready ? 'Serverga ulangan' : status === 'ulandi' ? 'Ma’lumot yuklanmoqda…' : 'Server ulanmagan';
   const go = (k: Tab) => { setTab(k); setLine(null); setMfy(false); };
@@ -133,7 +134,7 @@ export default function Admin() {
         <div className="flex flex-col">{GROUPS.map((g) => <Row key={g.t} icon={g.ic} t={g.t} s={g.d} onClick={() => { go(g.subs[0][0]); setDrawer(false); }} />)}
           <Link to="/" className="mt-4 flex h-12 items-center justify-center rounded-xl border-[1.5px] border-line text-sm font-extrabold">Admin panelidan chiqish</Link></div>
       </Overlay></div>}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col"><SurTip say={say} />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col"><GameAlarm onOpen={() => { go('game'); setAuto(true); }} /><SurTip say={say} />
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
       {tab === 'map' && <AdminMap onEdit={setLine} onAdd={add} />}
       {tab === 'road' && <RoadEditor say={say} />}
@@ -211,7 +212,7 @@ export default function Admin() {
         </div>
         </>}
 
-        {tab === 'game' && <GameAdmin say={say} />}
+        {tab === 'game' && <GameAdmin say={say} auto={auto} onAuto={() => setAuto(false)} />}
         {tab === 'help' && <HelpAdmin say={say} />}
         {tab === 'pulC' && <CashReport />}
         {tab === 'fee' && <FeeSettings say={say} onHelp={() => go('help')} />}

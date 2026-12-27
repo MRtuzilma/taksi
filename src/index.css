@@ -146,3 +146,12 @@ button.bg-brand:not(:disabled):hover { background-color: #0fc0af; }
 @keyframes ug-play { 50% { transform: scale(1.09); } }
 .ug-play { animation: ug-play 1.1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ug-play { animation: none; } }
+/* Katta «Aylantirish» tugmasi */
+@keyframes ug-go { 0%, 100% { box-shadow: 0 7px 0 #B98500, 0 0 0 0 rgba(255, 198, 26, .55); } 50% { box-shadow: 0 7px 0 #B98500, 0 0 0 16px rgba(255, 198, 26, 0); } }
+.ug-go { background: linear-gradient(#FFE07A, #FFC61A 45%, #FFB300); margin-bottom: 7px; animation: ug-go 1.5s ease-out infinite; transition: translate .1s; }
+.ug-go:active { translate: 0 6px; }
+@media (prefers-reduced-motion: reduce) { .ug-go { animation: none; box-shadow: 0 7px 0 #B98500; } }
+/* Yutuqlar har 10 soniyada tebranadi */
+@keyframes ug-shake { 0%, 9%, 100% { transform: none; } 1.5% { transform: rotate(-13deg) scale(1.12); } 3% { transform: rotate(12deg) scale(1.14); } 4.5% { transform: rotate(-9deg) scale(1.1); } 6% { transform: rotate(7deg) scale(1.06); } 7.5% { transform: rotate(-3deg); } }
+.ug-shake { animation: ug-shake 10s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ug-shake { animation: none; } }

@@ -301,11 +301,14 @@ export interface Reg { id: string; name: string; plate: string; vehicle: Vehicle
 /** YUTUQLI O'YIN. trips/dtrips — chipta uchun yo'lovchi safari va haydovchi buyurtmasi, price — cashbackdan chipta narxi, pk — telefonlarni ocha oladigan admin kaliti */
 export interface Game { id: string; on: boolean; title: string; terms: string; from: number; to: number; trips: number; dtrips: number; price: number; pk?: string;
   /** Lototron aylanadigan vaqt: hamma jonli ko'radi */
-  at?: number }
+  at?: number;
+  /** Yutuqlar: k — rasm kaliti (prizes.ts), n — nomi, q — nechta */
+  prizes?: Prize[] }
+export interface Prize { k: string; n: string; q: number }
 /** Qatnashchi. Kaliti — tasodifiy chipta raqami (telefon belgisi bilan bog'lanmaydi). s — shifrlangan telefon */
 export interface GameEntry { n: string; r: 'p' | 'd'; h: 'trip' | 'cash'; t: number; ts: number; pl?: string; v?: VehicleType; pk?: string; s?: string }
 /** G'olib: of — nechta chiptadan tanlangani */
-export interface GameWin { tag: string; n: string; ts: number; of: number; /** telefonining oxirgi 4 raqami: hammaga e'lon qilinadi */ p4?: string }
+export interface GameWin { tag: string; n: string; ts: number; of: number; /** nima yutdi */ pz?: { k: string; n: string }; /** hammaga e'lon qilinadigan ko'rinishi: +998 90 XXX-43-21 */ ph?: string; /** oldingi yozuvlarda faqat oxirgi 4 raqam */ p4?: string }
 export interface Config {
   pul?: Pul;
   /** Yordam markazi: admin kiritadi */

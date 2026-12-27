@@ -1,6 +1,13 @@
-# SHAHARGA — sinov versiyasi (v0.29)
+# SHAHARGA — sinov versiyasi (v0.30)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.30 da nima yangi
+
+- Lototron yangi ko‘rinishda: ismlar aylanadigan baraban, qatnashchi juda ko‘p bo‘lsa ham ishlaydi. Katta «AYLANTIRISH» tugmasi.
+- Admin mikrofon va kamerani yoqib, lototronni ochib turganlarga jonli gapiradi, videosi o‘ng yuqorida dumaloq ko‘rinadi.
+- 50 ta tayyor yutuq rasmi bilan: belgilab chiqiladi. Tanlanganlari lototron yonida turadi va har 10 soniyada tebranadi.
+- O‘yin vaqti yaqinlashsa adminga eslatma chiqadi. G‘olib telefoni «+998 90 XXX-12-34» ko‘rinishida.
 
 ## v0.29 da nima yangi
 - **Jonli lototron:** admin aylanish vaqtini belgilaydi (`game.at`). Sovg'a tagida orqaga sanaladi, vaqti kelganda ▶ chiqadi. Admin bosganda g'olib yozuvi (`gwn`) keladi va `Stage` oynasi ochiq hammada birga aylanadi. G'olibning ismi va telefonining oxirgi 4 raqami e'lon qilinadi.

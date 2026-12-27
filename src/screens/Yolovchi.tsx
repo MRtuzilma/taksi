@@ -25,7 +25,7 @@ import { shortModel } from '../live/models';
 import { AT_ROAD, onPath, pathLength, walkToPath, walkToStops, type WalkResult } from '../live/walk';
 import { AboutSheet, aboutBack, type AboutPage } from '../components/About';
 import { GameLayer, giftOf } from '../components/Game';
-import { gameFor } from '../live/game';
+import { gameFor, titleOf } from '../live/game';
 import { DropAsk } from '../components/DropAsk';
 import { RateSheet, average, partsOf } from '../components/Rate';
 import { RideDetail, type Past } from '../components/Lost';
@@ -1031,7 +1031,7 @@ export default function Yolovchi() {
             <div className="flex flex-col">
               <Row icon="list" t="Safarlarim" s="Bugungi, haftalik, oylik, yillik" onClick={() => { setMenu(false); setTrips(true); }} />
               {cashSeen(pul, cashback(wallet)) && <Row icon="wallet" t="Cashback" s="Yig‘ilgani va tarixi" v={som(cashback(wallet))} onClick={() => { setMenu(false); setCashOpen(true); }} />}
-              {gameOn && <Row icon="gift" t="Yutuqli o‘yin" s={cfg.game!.title} onClick={() => { setMenu(false); setGameOpen(true); }} />}
+              {gameOn && <Row icon="gift" t="Yutuqli o‘yin" s={titleOf(cfg.game!)} onClick={() => { setMenu(false); setGameOpen(true); }} />}
             </div>
             <div><SectionLabel>MANZILLARIM</SectionLabel><div className="flex flex-col">
               <Row icon="pin" t="Mahallam" s={[profile.mahalla ?? 'Tanlanmagan', districtName(profile.districtId)].filter(Boolean).join(', ')} off={!!active} onClick={() => { setMenu(false); setEditMfy(true); }} />

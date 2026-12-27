@@ -19,7 +19,7 @@ import { newId, readJson, useLive } from '../live/LiveStore';
 import { DriverPlans } from '../components/Plans';
 import { AboutSheet, aboutBack, type AboutPage } from '../components/About';
 import { GameLayer, giftOf } from '../components/Game';
-import { gameFor } from '../live/game';
+import { gameFor, titleOf } from '../live/game';
 import { CashbackSheet, DriverWallet, InviteRow, InviteSheet, useCashNews } from '../components/Wallet';
 import { balance, bonusRow, dayFees, pulOf, driverCash, tierOf } from '../live/pul';
 import { Trips } from '../components/Trips';
@@ -718,7 +718,7 @@ export default function Haydovchi() {
               <MenuRow icon="locate" t="Joyimni qo‘lda ko‘rsatish" s="GPS ishlamasa yoki uydan sinash uchun" onClick={() => { setMenu(false); setPlacing('car'); }} />
               <MenuRow icon="wheel" t="Sinov harakati" s={sim ? 'Yoqilgan: mashina marshrut bo‘ylab o‘zi yuradi' : 'O‘chirilgan: haqiqiy GPS ishlaydi'} onClick={() => { setSim(!sim); if (sim) setSimPos(null); }} />
             </div>
-            {gameOn && <MenuRow icon="gift" t="Yutuqli o‘yin" s={cfg.game!.title} onClick={() => { setMenu(false); setGameOpen(true); }} />}
+            {gameOn && <MenuRow icon="gift" t="Yutuqli o‘yin" s={titleOf(cfg.game!)} onClick={() => { setMenu(false); setGameOpen(true); }} />}
             <InviteRow onClick={() => { setMenu(false); setInviteOpen(true); }} />
             <div className="flex flex-col">
               <MenuRow icon="phone" t="Yordam markazi" s="Savol yoki muammo bo‘lsa" onClick={() => { setMenu(false); setAbout('help'); }} />

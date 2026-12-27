@@ -405,6 +405,8 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     refWaits: () => !!kv.get(REF_KEY),
     /** Mening taklifim hali hisoblanmagan bo'lsa, buyurtmaga qo'shiladi */
     refTag: tag && raw.ref[tag] && !raw.ref[tag].no && !raw.pul[raw.ref[tag].by]?.[`r${tag}`] ? tag : undefined,
+    /** Jonli efir yo'li (sinov sahifasida yo'q) */
+    air: () => tr.current?.cast,
     myTag: tag,
     entriesOf: (g?: string): Record<string, GameEntry> => raw.gam[g ?? ''] ?? NONE,
     winsOf: (g?: string) => Object.values(raw.gwn[g ?? ''] ?? {}).sort((a, b) => a.ts - b.ts),
