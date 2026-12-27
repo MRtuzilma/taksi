@@ -22,14 +22,30 @@ export function Gift({ size = 34 }: { size?: number }) {
 
 /** Yo'lovchi yoki haydovchi: shart bajarilsa o'zi qatnashchi bo'ladi, yutsa xabar chiqadi */
 /** Xaritadagi sovg'a: bosilganda nima ochiladi va tagidagi yozuv */
-export function giftOf(g: Game | undefined, now: number, wins: number, open: () => void) {
+/** Admin lototronni ochib turibdimi (on) va haqiqiy aylantirish nechanchi marta boshlandi (spin). Yengil belgi: 2 soniyada 1 bayt */
+export function useOnAir(g: Game | undefined) {
+  const wire = useLive().air(), id = g?.on ? g.id : '', [st, setSt] = useState({ on: false, spin: 0 }), last = useRef(0), hit = useRef(0);
+  useEffect(() => {
+    if (!wire || !id) return;
+    const set = (on: boolean) => setSt((s) => (s.on === on ? s : { ...s, on }));
+    const off = wire.listen('l' + id, (_, d) => { if (!d[0]) { last.current = 0; set(false); return; } last.current = Date.now(); set(true); if (d[0] === 2) { if (Date.now() - hit.current > 6000) setSt((s) => ({ on: true, spin: s.spin + 1 })); hit.current = Date.now(); } });
+    const t = setInterval(() => { if (last.current && Date.now() - last.current > 7000) { last.current = 0; set(false); } }, 2000);
+    return () => { off(); clearInterval(t); set(false); };
+  }, [wire, id]);
+  return st;
+}
+export function giftOf(g: Game | undefined, now: number, wins: number, open: () => void, onAir = false) {
+  if (g && onAir) return { open, play: true, note: 'Jonli' };
   return g ? { open, play: !!g.at && now >= g.at && !wins, note: wins ? 'G‘olib' : !g.at ? undefined : now < g.at ? leftText(g.at - now) : 'Jonli' } : undefined;
 }
-export function GameLayer({ role, trips, opened, onClose, onPhone, flash }: { flash: (t: string) => void; role: GameRole; trips: number[]; opened: boolean; onClose: () => void; onPhone: () => void }) {
+export function GameLayer({ role, trips, opened, onClose, onPhone, flash, onAir, free, onOpen }: { onAir: { on: boolean; spin: number }; free: boolean; onOpen: () => void; flash: (t: string) => void; role: GameRole; trips: number[]; opened: boolean; onClose: () => void; onPhone: () => void }) {
   const live = useLive(), { cfg, profile, ready, now, keys, kv } = live, g = cfg.game, on = gameFor(g, role), tag = live.myTag;
   const all = live.entriesOf(g?.id), wins = live.winsOf(g?.id).filter((w) => now - w.ts > 12_000), myId = g ? kv.get('ug-tkt-' + g.id) ?? undefined : undefined, mine = myId ? all[myId] : undefined, got = !!mine || live.gotTicket(g?.id), won = myId ? wins.find((w) => w.tag === myId) : undefined;
   // Vaqti belgilangan bo'lsa, sovg'a bosilganda lototron oynasi ochiladi, shartlari uning ichida
-  const [info, setInfo] = useState(false), show = opened && !!g?.at && !info, shut0 = () => { setInfo(false); onClose(); };
+  const [info, setInfo] = useState(false), stay = useRef(false); if (!opened) stay.current = false; else if (g?.at || onAir.on) stay.current = true;
+  const show = opened && stay.current && !info, shut0 = () => { setInfo(false); onClose(); };
+  // Admin haqiqiy o'yinni boshladi: bo'sh turganlarda lototron o'zi ochiladi, band bo'lganlarga faqat xabar
+  useEffect(() => { if (!onAir.spin || !on || opened) return; if (free) onOpen(); else flash('Yutuqli o‘yin boshlandi. Sovg‘ani bosib, jonli ko‘ring.'); }, [onAir.spin]); // eslint-disable-line react-hooks/exhaustive-deps
   const have = g ? tripsIn(g, trips) : 0, need = g ? needOf(g, role) : 0, pul = pulOf(cfg.pul), w = live.walletOf(profile?.id);
   const money = role === 'p' ? cashback(w) : Math.max(0, Math.min(driverCash(w), pul.on ? balance(w) : Infinity));
   const [seen, setSeen] = useState(() => kv.get('ug-won') ?? ''), busy = useRef('');
@@ -65,7 +81,7 @@ export function GameLayer({ role, trips, opened, onClose, onPhone, flash }: { fl
   if (!opened) return null;
   const sell = g.price > 0 && (pul.cash || money > 0);
   return (
-    <Overlay title="Yutuqli o‘yin" onClose={() => (g.at ? setInfo(false) : shut0())}>
+    <Overlay title="Yutuqli o‘yin" onClose={() => (stay.current ? setInfo(false) : shut0())}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col items-center gap-2 rounded-2xl bg-brand-soft p-5 text-center"><Gift size={92} /><b className="text-2xl leading-tight">{titleOf(g)}</b><span className="text-[15px] text-ink-2">{dmy(g.from)} dan {dmy(g.to)} gacha</span>{g.at && !wins.length && <b className="text-[15px]">{now < g.at ? `Lototron: ${dmy(g.at)}, ${new Date(g.at).toTimeString().slice(0, 5)}` : 'Lototron boshlandi'}</b>}</div>
         {wins.length > 0 && <div className="rounded-2xl bg-gold-soft p-4 text-center"><b className="block text-base">{wins.length > 1 ? 'G‘oliblar' : 'G‘olib aniqlandi'}</b>{wins.map((x) => <span key={x.tag} className="mt-1.5 block text-[15px] leading-relaxed"><b className="block text-lg">{x.n}{x.tag === myId ? ' (siz)' : ''}</b>{x.pz && <>Yutug‘i: <b>{x.pz.n}</b><br /></>}Chipta raqami: № {ticketNo(x.tag)}{winPhone(x) && <><br />Telefon raqami: {winPhone(x)}</>}</span>)}</div>}
@@ -164,7 +180,7 @@ export function GameAdmin({ say: tell, auto, onAuto }: { say: (t: string) => voi
       {g && <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
         <h2 className="text-lg font-extrabold">Lototron</h2>
         <button onClick={() => setStage(true)} className="ug-stage relative flex min-h-[132px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl p-4 text-center text-[#fff]"><b className="relative text-xl">Lototron oynasini ochish</b><span className="relative text-sm text-[#BFEFE9]">{waiting(g, now) ? `Boshlanishiga ${leftText(g.at! - now)} qoldi` : left.length ? `${left.length} ta chipta tayyor` : 'Hali qatnashchi yo‘q, lekin sinab ko‘rsa bo‘ladi'}</span></button>
-        <p className="text-sm text-ink-2">Alohida to‘liq oyna ochiladi: mikrofon va kamerani yoqib, hammaga jonli gapirasiz, keyin «Aylantirish»ni bosasiz. Uni ekrandan videoga olib, guruhlarga tashlashingiz mumkin. Telefon raqamlari u yerda ko‘rinmaydi.</p>
+        <p className="text-sm text-ink-2">Alohida to‘liq oyna ochiladi, foydalanuvchilar aynan shu ekranni ko‘radi: mikrofon va kamerani yoqib, hammaga jonli gapirasiz, keyin «Aylantirish»ni bosasiz. Uni ekrandan videoga olib, guruhlarga tashlashingiz mumkin. Telefon raqamlari u yerda ko‘rinmaydi.</p>
         {left.length > 0 && now < g.to && !wins.length && <p className="text-sm text-ink-2">O‘yin muddati {dmy(g.to)} da tugaydi. G‘olib undan oldin tanlansa, keyin yangi qatnashchi qo‘shilmaydi.</p>}
         {wins.length > 0 && <div>{wins.map((w, i) => <div key={w.tag} className="flex items-baseline justify-between gap-3 border-b border-hair py-2 text-[15px] last:border-0"><span className="min-w-0"><b>{i + 1}. {w.n}</b>{w.pz ? `, ${w.pz.n}` : ''}, № {ticketNo(w.tag)}{tel[w.tag] ? `, ${showPhone(tel[w.tag])}` : ''}</span><span className="flex-none text-[13px] text-ink-2">{dmy(w.ts)}, {w.of} kishidan</span></div>)}</div>}
         <p className="text-[13px] text-ink-2">Natija darhol yoziladi, uni o‘chirib yoki o‘zgartirib bo‘lmaydi. G‘olibning o‘ziga ham xabar chiqadi.</p>

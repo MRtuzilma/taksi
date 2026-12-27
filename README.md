@@ -1,6 +1,13 @@
-# SHAHARGA — sinov versiyasi (v0.30)
+# SHAHARGA — sinov versiyasi (v0.31)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.31 da nima yangi
+
+- Tomoshabindagi baraban alohida hisoblamaydi: admin ekranini ko‘rsatadi, sinov aylanishi ham ko‘rinadi.
+- Bir bosishda 3, 2, 1 sanaladi va o‘zi aylanadi (sanash paytida to‘xtatsa bo‘ladi).
+- Vaqt belgilanmagan o‘yinda ham lototron ochiladi. Haqiqiy o‘yin boshlansa, bo‘sh yo‘lovchida o‘zi ochiladi.
+- Ramkasiz yangi dizayn, orqa fonda faqat logo, video chetlari fonga erib ketadi.
 
 ## v0.30 da nima yangi
 

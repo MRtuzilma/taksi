@@ -18,7 +18,7 @@ import { alertBeep, ticker, useAwake, useGps } from '../live/location';
 import { newId, readJson, useLive } from '../live/LiveStore';
 import { DriverPlans } from '../components/Plans';
 import { AboutSheet, aboutBack, type AboutPage } from '../components/About';
-import { GameLayer, giftOf } from '../components/Game';
+import { GameLayer, giftOf, useOnAir } from '../components/Game';
 import { gameFor, titleOf } from '../live/game';
 import { CashbackSheet, DriverWallet, InviteRow, InviteSheet, useCashNews } from '../components/Wallet';
 import { balance, bonusRow, dayFees, pulOf, driverCash, tierOf } from '../live/pul';
@@ -70,7 +70,7 @@ export default function Haydovchi() {
   const [cashOpen, setCashOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [about, setAbout] = useState<AboutPage | null>(null);
-  const [gameOpen, setGameOpen] = useState(false);
+  const [gameOpen, setGameOpen] = useState(false), onAir = useOnAir(cfg.game);
   const gameOn = gameFor(cfg.game, 'd');
   const pul = pulOf(cfg.pul);
   const [waitOpen, setWaitOpen] = useState(false); // kutayotganlar ro'yxati
@@ -497,7 +497,7 @@ export default function Haydovchi() {
 
   return (
     <div className="stage relative h-full w-full overflow-hidden bg-canvas">
-      <LiveMap panel gift={gameOn && !placing && !jobs.length ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true)) : undefined} marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
+      <LiveMap panel gift={gameOn && !placing && !jobs.length ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true), onAir.on) : undefined} marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
         fitKey={placing ? null : target ? `${target.order.id}:${target.kind}${target.kind === 'pickup' && people[target.order.id] ? '|p' : ''}` : seeNew ? `of${offered!.id}|${seeNew.length}` : walks.some((w) => w.length > 1) ? 'w' + waitFor.map((j) => j.id).join() : line ? `line:${line.id}` : null} follow={!placing && !offered && pos ? pos : null} onLocate={!placing && pos ? () => setCenterKey(Date.now()) : undefined}
         onCenter={placing ? setCenter : undefined}
         centerOn={placing ? { ...(pos ?? cfg.lines[0]?.city ?? { lat: 41.55, lng: 60.63 }), key: 'pl' + placing, zoom: 15 } : pos && (centerKey || !line) ? { ...pos, key: centerKey || 'first', zoom: centerKey ? 16 : 13 } : null} />
@@ -676,7 +676,7 @@ export default function Haydovchi() {
         </div>
       ); })()}
       {about && <AboutSheet page={about} setPage={setAbout} driver />}
-      <GameLayer role="d" trips={log.map((t) => t.ts)} flash={flash} opened={gameOpen} onClose={() => setGameOpen(false)} onPhone={() => nav('/kirish/driver')} />
+      <GameLayer role="d" trips={log.map((t) => t.ts)} flash={flash} opened={gameOpen} onAir={onAir} free={!online && !jobs.length} onOpen={() => setGameOpen(true)} onClose={() => setGameOpen(false)} onPhone={() => nav('/kirish/driver')} />
       {inviteOpen && <InviteSheet me={me.id} onClose={() => setInviteOpen(false)} />}
       {cashOpen && !inviteOpen && <CashbackSheet driver me={me.id} onInvite={() => setInviteOpen(true)} onClose={() => setCashOpen(false)} />}
       {wallet && <DriverWallet me={me.id} vehicle={me.vehicle!} comfort={comfort} onClose={() => setWallet(false)} />}

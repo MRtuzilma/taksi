@@ -24,7 +24,7 @@ import { surNow, surText, withSur } from '../live/market';
 import { shortModel } from '../live/models';
 import { AT_ROAD, onPath, pathLength, walkToPath, walkToStops, type WalkResult } from '../live/walk';
 import { AboutSheet, aboutBack, type AboutPage } from '../components/About';
-import { GameLayer, giftOf } from '../components/Game';
+import { GameLayer, giftOf, useOnAir } from '../components/Game';
 import { gameFor, titleOf } from '../live/game';
 import { DropAsk } from '../components/DropAsk';
 import { RateSheet, average, partsOf } from '../components/Rate';
@@ -93,7 +93,7 @@ export default function Yolovchi() {
   const [cashOpen, setCashOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [about, setAbout] = useState<AboutPage | null>(null);
-  const [gameOpen, setGameOpen] = useState(false);
+  const [gameOpen, setGameOpen] = useState(false), onAir = useOnAir(cfg.game);
   const [homeEdit, setHomeEdit] = useState(false);
   const gameOn = gameFor(cfg.game, 'p');
   const pul = pulOf(cfg.pul), wallet = live.walletOf(profile?.id);
@@ -778,7 +778,7 @@ export default function Yolovchi() {
 
   return (
     <div className="stage relative h-full w-full overflow-hidden bg-canvas">
-      <LiveMap panel marks={marks} net={needMahalla || editMfy || driverRoute ? undefined : net} onNet={homeMap ? (id) => setLineSel(id) : undefined} gift={gameOn && homeMap ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true)) : undefined}
+      <LiveMap panel marks={marks} net={needMahalla || editMfy || driverRoute ? undefined : net} onNet={homeMap ? (id) => setLineSel(id) : undefined} gift={gameOn && homeMap ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true), onAir.on) : undefined}
         walk={homeMap && walk && walk.m > 60 ? [walk.points] : walkNow && walkNow.id === walking?.id ? [walkNow.w.points] : null} car={active ? driver : null} route={active || whole ? shown?.points ?? null : null} next={ahead} rough={!!shown && !shown.byRoad} fitKey={fitKey} fitPts={seek} topPad={mapPick ? 0 : homeMap ? (120) : 60} bottomPad={sheetH}
         centerOn={centerOn} follow={active?.state === 'riding' && driver ? driver : null}
         onLocate={gps.pos || active ? () => { if (!active) setPickup(null); setJump(jump + 1); } : undefined}
@@ -949,7 +949,7 @@ export default function Yolovchi() {
       {rateOpen && active?.assign && <RateSheet parts={partsOf(active.assign.vehicle, active.comfort)} value={parts} onClose={() => setRateOpen(false)} onSave={(p) => { const a = active.assign!, r = average(p); live.publishAssign({ ...a, rating: r }); live.rate(a.driverId, active.id, r, p); flash('Rahmat! Bahoyingiz haydovchiga qo‘shildi.'); }} />}
       {dropAsk && active && !rateOpen && <DropAsk line={dropAsk} car={driver ?? null} near={village ?? active.drop} onSkip={() => setAskDrop('?' + active.id)} onPick={(p) => { live.publishOrder({ ...strip(active), drop: p }); setDrops((x) => { const n = { ...x, [`${dropAsk.id}|toMahalla`]: p }; kv.set(DROPS, JSON.stringify(n)); return n; }); setAskDrop(null); flash(`Tushadigan bekatingiz: ${p.label}`); }} />}
       {about && <AboutSheet page={about} setPage={setAbout} driver={false} />}
-      <GameLayer role="p" trips={history.map((h) => h.ts)} flash={flash} opened={gameOpen} onClose={() => setGameOpen(false)} onPhone={() => nav('/kirish/passenger')} />
+      <GameLayer role="p" trips={history.map((h) => h.ts)} flash={flash} opened={gameOpen} onAir={onAir} free={homeMap && !anyOverlay} onOpen={() => setGameOpen(true)} onClose={() => setGameOpen(false)} onPhone={() => nav('/kirish/passenger')} />
       {inviteOpen && <InviteSheet me={profile.id} onClose={() => setInviteOpen(false)} />}
       {cashOpen && !inviteOpen && <CashbackSheet me={profile.id} onInvite={() => setInviteOpen(true)} onClose={() => setCashOpen(false)} />}
       {cashAsk && <CashAsk o={cashAsk} have={cashback(wallet)} onNo={() => { setCashNo(cashAsk.id); kv.set('ug-cash-no', cashAsk.id); }} onYes={() => {
