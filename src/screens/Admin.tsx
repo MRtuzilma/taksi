@@ -11,6 +11,7 @@ import { VERSION } from '../live/version';
 import { AdvBar, LineEditor, SeatCost } from '../components/LineEditor';
 import { GameAdmin, GameAlarm } from '../components/Game';
 import { HelpAdmin } from '../components/HelpAdmin';
+import { BlackAdmin } from '../components/Black';
 import { CashReport, CashSettings, DriverWallets, FeeSettings, LinkSettings } from '../components/Wallet';
 import { SurTip, Surge } from '../components/Surge';
 import { MahallaList } from '../components/MahallaList';
@@ -47,6 +48,7 @@ function shrink(file: File, maxW: number, q: number): Promise<string> {
 const GROUPS = [
   { t: 'Xarita', ic: 'map', d: 'Mashinalar va buyurtmalar jonli', subs: [['map', 'Xarita']] },
   { t: 'Haydovchilar', ic: 'wheel', d: 'Ro‘yxat, balans va tariflar', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['fee', 'Tariflar']] },
+  { t: 'Chorniy', ic: 'car', d: 'Begona mashinalar va odam olish foizi', subs: [['blk', 'Chorniy']] },
   { t: 'Yo‘nalishlar', ic: 'swap', d: 'Yo‘nalish, mahalla va yo‘llar', subs: [['lines', 'Yo‘nalishlar'], ['mfy', 'Mahallalar'], ['road', 'Mashina yo‘li'], ['foot', 'Piyoda yo‘lak']] },
   { t: 'Narxlar', ic: 'list', d: 'Tariflar, qor va yomg‘ir, Komfort', subs: [['price', 'Asosiy narxlar'], ['surge', 'Qo‘shimcha haq'], ['comfort', 'Komfort modellar']] },
   { t: 'Cashback', ic: 'wallet', d: 'Safar va do‘st uchun, hisobot', subs: [['cash', 'Sozlash'], ['pulC', 'Hisobot'], ['link', 'Do‘st havolasi']] },
@@ -213,6 +215,7 @@ export default function Admin() {
         </>}
 
         {tab === 'game' && <GameAdmin say={say} auto={auto} onAuto={() => setAuto(false)} />}
+        {tab === 'blk' && <BlackAdmin say={say} />}
         {tab === 'help' && <HelpAdmin say={say} />}
         {tab === 'pulC' && <CashReport />}
         {tab === 'fee' && <FeeSettings say={say} onHelp={() => go('help')} />}

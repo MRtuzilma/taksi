@@ -44,7 +44,11 @@ export interface Line {
   adv?: number;
   damas?: number; // 1 kishi narxi (bo'lmasa umumiy narx)
   yengil?: number;
+  /** Aylanma yo'llar: bir tomon asosiy yo'ldan, ikkinchi tomon shu yo'ldan yuradigan joylar */
+  loops?: Loop[];
 }
+/** pts — shaharga qarab chizilgan ikkinchi yo'l (ikki uchi asosiy yo'lda), via — admin bosgan joylar, dir — qaysi tomon shu yo'ldan yuradi */
+export interface Loop { id: string; via: LatLng[]; pts: LatLng[]; dir: Direction }
 
 /** Telefonda saqlanadigan shaxsiy profil. */
 export interface Profile {
@@ -83,6 +87,8 @@ export interface DriverPresence extends LatLng {
   free: number;
   /** Bekatda turibdi: shu bekat nomi. Yo'lovchi bekatga borib o'tiradi */
   park?: string;
+  /** Bekat navbati: qaysi bekatda (a — mahalla, c — shahar) va qachon kelgan */
+  q?: { e: 'a' | 'c'; t: number };
   /** Mashinada hozir haqiqatda bo'sh joy va o'tirgan odamlar (admin shuni ko'radi) */
   freeNow?: number;
   inside?: number;
@@ -299,7 +305,18 @@ export interface Pul { on: boolean; cash: boolean; cbTrip?: boolean; cbRef?: boo
 /** TAKLIF: kim chaqirgani. Kaliti — do'stning telefon belgisi (raqamning o'zi emas) */
 export interface Invite { by: string; ts: number; /** cashback o'chiq paytda kirgan: keyin yoqilsa ham berilmaydi */ no?: boolean }
 /** RO'YXATDAGI HAYDOVCHI: ishda bo'lmasa ham admin topadi. p4 — telefonning faqat oxirgi 4 raqami */
-export interface Reg { id: string; name: string; plate: string; vehicle: VehicleType; model?: string; color?: string; p4?: string; ts: number }
+export interface Reg { id: string; name: string; plate: string; vehicle: VehicleType; model?: string; color?: string; p4?: string; lineId?: string; /** shu yo'nalishda qachondan beri */ since?: number; ts: number }
+/** CHORNIY: kim bosdi (by, n — avto raqami), qaysi yo'nalishda. off — admin bekor qilgan */
+export interface Black { by: string; n: string; l?: string; ts: number; off?: boolean }
+/** Haftada from tadan ko'p chorniyda har biri uchun odam olish foizi step ga kamayadi */
+export interface BlackCfg { on: boolean; from: number; step: number;
+  /** Chorniy bosish uchun bitta yo'nalishda kamida necha kun ishlagan bo'lishi kerak */ days: number;
+  /** Chiqarish uchun nechta haydovchi so'rashi kerak; auto — yetsa o'zi chiqadi, bo'lmasa admin tasdiqlaydi */ votes: number; auto: boolean;
+  /** Admin ishonchli deb belgilagan haydovchilar: muhlatni kutmaydi */ trust: string[] }
+/** Chorniydan chiqarishni so'ragan haydovchi */
+export interface BlackVote { by: string; n: string; ts: number }
+/** Haydovchi kuniga nechta odam tashigani: 20261227 → [safar, odam] */
+export type Carried = Record<string, [number, number]>
 /** YUTUQLI O'YIN. trips/dtrips — chipta uchun yo'lovchi safari va haydovchi buyurtmasi, price — cashbackdan chipta narxi, pk — telefonlarni ocha oladigan admin kaliti */
 export interface Game { id: string; on: boolean; title: string; terms: string; from: number; to: number; trips: number; dtrips: number; price: number; pk?: string;
   /** Lototron aylanadigan vaqt: hamma jonli ko'radi */
@@ -313,6 +330,7 @@ export interface GameEntry { n: string; r: 'p' | 'd'; h: 'trip' | 'cash'; t: num
 export interface GameWin { tag: string; n: string; ts: number; of: number; /** nima yutdi */ pz?: { k: string; n: string }; /** hammaga e'lon qilinadigan ko'rinishi: +998 90 XXX-43-21 */ ph?: string; /** oldingi yozuvlarda faqat oxirgi 4 raqam */ p4?: string }
 export interface Config {
   pul?: Pul;
+  blk?: BlackCfg;
   /** Yordam markazi: admin kiritadi */
   help?: { tels: string[]; mail?: string; tg?: string };
   game?: Game;

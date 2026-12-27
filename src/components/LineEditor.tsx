@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import { MAHALLAS, coordOf, describe, districtAt } from '../live/mahallas';
 import { roadAt } from '../live/offlineRouter';
 import { onPath } from '../live/walk';
+import { newId } from '../live/LiveStore';
 import { fmtKm, meters } from '../live/geo';
 import { ADV0 } from '../live/dispatch';
 import { PLACES, inUrganch } from '../live/places';
-import { LINE_COLORS, REACH, STOP_MAX, addWay, autoStops, lineColor, linePath, snapStop, wayOf } from '../live/lines';
-import type { LatLng, Line, Place } from '../live/types';
+import { LINE_COLORS, REACH, STOP_MAX, addWay, autoStops, lineColor, linePath, makeLoop, snapStop, wayOf } from '../live/lines';
+import type { LatLng, Line, Loop, Place } from '../live/types';
 import { sideView } from './cars';
 import { LineNo } from './LinePicker';
 import { LiveMap, type Mark } from './LiveMap';
@@ -59,7 +60,7 @@ export const stopName = (p: LatLng) => `${describe(p).split(',')[0].replace(/ ya
 const area = (p: LatLng) => (inUrganch(p) ? 'Urganch' : (districtAt(p)?.n ?? 'Xorazm').replace(/ (tumani|shahri|shahar)$/, ''));
 const cityName = (p: LatLng) => (inUrganch(p) ? 'Urganch bekati' : stopName(p));
 
-type Mode = 'start' | 'bend' | 'stop' | { move: number | 'a' | 'c' };
+type Mode = 'start' | 'bend' | 'stop' | 'loop' | { move: number | 'a' | 'c' };
 const REACHES = [500, 1000, 2000, 3000, 5000];
 
 export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, names, onRemoveStop, onSave, onDelete, onClose }: {
@@ -106,7 +107,16 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
-  const offRoad = (p: LatLng) => (rt ? onPath(rt.points, p).m : 0);
+  // Asosiy yo'l o'zgarsa, aylanmaning ikki uchi yangi yo'lga qayta ulanadi; ulanmasa, olib tashlanadi
+  useEffect(() => {
+    const loops = l.loops ?? [];
+    if (!rt || !loops.length || loops.every((x) => [x.pts[0], x.pts[x.pts.length - 1]].every((p) => onPath(rt.points, p).m < 15))) return;
+    let off = false;
+    Promise.all(loops.map(async (x) => { const n = await makeLoop(rt.points, x.via, x.dir); return n && { ...x, pts: n.pts }; })).then((r) => { if (off) return; const ok = r.filter((x): x is Loop => !!x); setLine((x) => ({ ...x, loops: ok })); if (ok.length < loops.length) setErr('Yo‘l o‘zgargani uchun aylanma yo‘l olib tashlandi. Qayta belgilang.'); });
+    return () => { off = true; };
+  }, [rt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ways = rt ? [rt.points, ...(l.loops ?? []).map((x) => x.pts)] : [];
+  const offRoad = (p: LatLng) => (rt ? Math.min(...ways.map((w) => onPath(w, p).m)) : 0);
   /** Bekatlar yo'l bo'yicha tartibda turadi */
   const sorted = (list: Place[]) => (rt ? list.map((s, i) => ({ s, d: onPath(rt.points, s).done + i * 1e-6 })).sort((a, b) => a.d - b.d).map((x) => x.s) : list);
 
@@ -115,12 +125,23 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
     setErr(null);
     if (mode === 'stop' || (typeof mode === 'object' && typeof mode.move === 'number')) {
       if (!rt) return setErr('Avval yo‘lni chizing.');
-      const p = snapStop(rt.points, raw, wide);
+      const p = snapStop([...ways].sort((a, b) => onPath(a, raw).m - onPath(b, raw).m)[0], raw, wide);
       if (!p) return setErr(`Bosgan joyingiz yo‘ldan ${fmtKm(offRoad(raw))} uzoqda. Bekat yo‘l yonida bo‘ladi.`);
       setAuto(false);
       if (typeof mode === 'object') { const i = mode.move; setL({ ...l, stops: sorted(l.stops.map((s, k) => (k === i ? { ...s, ...p } : s))) }); setMode('stop'); return; }
       if (l.stops.some((s) => meters(s, p) < 40)) return setErr('Bu yerda bekat bor.');
       return setL({ ...l, stops: sorted([...l.stops, { ...p, label: stopName(p) }]) });
+    }
+    if (mode === 'loop') {
+      if (!rt) return setErr('Avval yo‘lni chizing.');
+      const v = await roadAt(raw, max) ?? await roadAt(raw, wide);
+      if (!v) return setErr('Bu yerda ko‘cha yo‘q. Ko‘chaning ustini bosing.');
+      if (onPath(rt.points, v).m < 12) return setErr('Bu asosiy yo‘lning o‘zi. Qaytishda yuriladigan ikkinchi ko‘chani bosing.');
+      const loops = l.loops ?? [], d = onPath(rt.points, v).done, near = loops.find((x) => { const a = onPath(rt.points, x.pts[0]).done, b = onPath(rt.points, x.pts[x.pts.length - 1]).done; return d > a - 100 && d < b + 100; });
+      const n = near ? await makeLoop(rt.points, [...near.via, v], near.dir) ?? await makeLoop(rt.points, [v], near.dir) : await makeLoop(rt.points, [v], 'toMahalla');
+      if (!n) return setErr('Bu ko‘cha orqali aylanib o‘tadigan yo‘l topilmadi. Asosiy yo‘lga yaqinroq ko‘chani bosing.');
+      const x: Loop = { id: near?.id ?? newId('y'), via: near && onPath(n.pts, near.via[0]).m < 35 ? [...near.via, v] : [v], ...n };
+      return setL({ ...l, loops: near ? loops.map((y) => (y.id === x.id ? x : y)) : [...loops, x] });
     }
     // Boshi va oxiri uchun aniq bosish shart emas: eng yaqin ko'cha olinadi
     const p = (await roadAt(raw, max)) ?? (await roadAt(raw, wide)) ?? (mode === 'bend' ? null : await roadAt(raw, 1300));
@@ -155,8 +176,9 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
   const moving = typeof mode === 'object' ? mode.move : null;
   const hint = mode === 'start' ? 'Yo‘nalish boshlanadigan joyni xaritada bosing. Shahargacha yo‘li, bekatlari va mahallalari o‘zi chiqadi.'
     : moving === 'a' ? 'Yangi boshlanish joyini bosing.' : moving === 'c' ? 'Shahardagi yangi oxirgi bekatni bosing.' : typeof moving === 'number' ? `«${l.stops[moving]?.label}» uchun yangi joyni bosing.`
+    : mode === 'loop' ? (l.loops?.length ? 'Sariq chiziq: aylanma yo‘l. Qaysi tomonga yurishini pastdan tanlang. Yana bo‘lsa, o‘sha ko‘chani bosing.' : 'Borish va qaytish ikki xil ko‘chadan bo‘lsa, ikkinchi ko‘chani bosing. Ajralib, qo‘shiladigan joyi o‘zi topiladi.')
     : mode === 'stop' ? 'Bekat bo‘ladigan joyni chiziq ustida bosing.' : 'Tayyor bo‘lsa, saqlang. Mashina boshqa ko‘chadan yursa, o‘sha ko‘chani bosing: yo‘l burilib o‘tadi.';
-  const TOOLS: { k: string; m: Mode; t: string }[] = [{ k: 'bend', m: 'bend', t: 'Yo‘lni burish' }, { k: 'stop', m: 'stop', t: 'Bekat qo‘yish' }, { k: 'a', m: { move: 'a' }, t: 'Boshi' }, { k: 'c', m: { move: 'c' }, t: 'Oxiri' }];
+  const TOOLS: { k: string; m: Mode; t: string }[] = [{ k: 'bend', m: 'bend', t: 'Yo‘lni burish' }, { k: 'loop', m: 'loop', t: 'Aylanma yo‘l' }, { k: 'stop', m: 'stop', t: 'Bekat qo‘yish' }, { k: 'a', m: { move: 'a' }, t: 'Boshi' }, { k: 'c', m: { move: 'c' }, t: 'Oxiri' }];
   const tool = typeof mode === 'object' ? (typeof mode.move === 'number' ? 'stop' : mode.move) : mode;
   const small = 'flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-soft font-extrabold disabled:opacity-30';
   const row = (s: Place, i: number | 'c') => (
@@ -190,13 +212,17 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
           </div>}
           <p className={`flex min-h-[56px] items-center rounded-xl px-3 py-2 text-sm font-semibold ${err ? 'bg-red-50 text-red-700' : 'bg-gold-soft text-gold-ink'}`} role="status">{err ?? hint}</p>
           <div className={`map-tap relative h-[48vh] min-h-[280px] overflow-hidden rounded-2xl ${road.length > 1 ? 'lg:h-[calc(100vh-505px)]' : 'lg:h-[calc(100vh-290px)]'} lg:min-h-[320px]`}>
-            <LiveMap marks={marks} route={rt?.points ?? null} routeColor={lineColor(l)} fitKey={!fresh ? line.id : rt && road.length ? `n${road[0].lat},${road[0].lng}` : null} onMapClick={tap} centerOn={go ? { ...go, zoom: 16 } : null} />
+            <LiveMap marks={marks} net={(l.loops ?? []).map((x) => ({ id: x.id, pts: x.pts, color: '#E59A00' }))} route={rt?.points ?? null} routeColor={lineColor(l)} fitKey={!fresh ? line.id : rt && road.length ? `n${road[0].lat},${road[0].lng}` : null} onMapClick={tap} centerOn={go ? { ...go, zoom: 16 } : null} />
             <div className="absolute left-3 top-3 z-[500] flex gap-2">
               <button disabled={!past.length} onClick={undo} className="h-11 rounded-xl bg-white px-4 text-sm font-extrabold shadow-md disabled:text-ink-3">Orqaga</button>
-              {road.length > 0 && <button onClick={() => { setBoth({ ...l, stops: [], mfy: [] }, []); setAuto(true); setMode('start'); setErr(null); }} className="h-11 rounded-xl bg-white px-4 text-sm font-extrabold text-red-700 shadow-md">Tozalash</button>}
+              {road.length > 0 && <button onClick={() => { setBoth({ ...l, stops: [], mfy: [], loops: undefined }, []); setAuto(true); setMode('start'); setErr(null); }} className="h-11 rounded-xl bg-white px-4 text-sm font-extrabold text-red-700 shadow-md">Tozalash</button>}
             </div>
             {rt && <span className="absolute bottom-3 left-3 z-[500] rounded-lg bg-navy px-3 py-1.5 text-sm font-extrabold text-white">{fmtKm(rt.meters)}</span>}
           </div>
+          {!!l.loops?.length && <div className="flex flex-col gap-2">{l.loops.map((x, i) => (
+            <div key={x.id} className="flex items-center gap-2 rounded-2xl border-[1.5px] border-line p-1.5 pl-3"><span className="h-2 w-5 flex-none rounded-full bg-[#E59A00]" /><b className="min-w-0 flex-1 truncate text-sm">{i + 1}-aylanma</b>
+              <div role="radiogroup" aria-label={`${i + 1}-aylanma qaysi tomonga`} className="flex flex-none gap-1 rounded-xl bg-soft p-1">{([['toMahalla', 'Qaytishda'], ['toCity', 'Borishda']] as const).map(([d, t]) => <button key={d} role="radio" aria-checked={x.dir === d} onClick={() => setL({ ...l, loops: l.loops!.map((y) => (y.id === x.id ? { ...y, dir: d } : y)) })} className={`h-9 rounded-lg px-2.5 text-[13px] font-extrabold ${x.dir === d ? 'bg-white text-brand-ink shadow-sm' : 'text-ink-2'}`}>{t}</button>)}</div>
+              <button aria-label={`${i + 1}-aylanmani olib tashlash`} onClick={() => setL({ ...l, loops: l.loops!.filter((y) => y.id !== x.id) })} className="flex h-10 w-10 flex-none items-center justify-center rounded-lg text-red-700"><Icon name="close" size={18} /></button></div>))}</div>}
           {road.length > 2 && <div className="flex flex-wrap gap-2">{road.slice(1, -1).map((_, i) => (
           <button key={i} aria-label={`${i + 1}-yo‘l nuqtasini olib tashlash`} onClick={() => setBoth(l, road.filter((_, k) => k !== i + 1))} className="flex h-10 items-center gap-1.5 rounded-full bg-brand-soft pl-3.5 pr-2.5 text-sm font-bold text-brand-ink">{i + 1}-yo‘l nuqtasi<Icon name="close" size={14} /></button>
         ))}</div>}

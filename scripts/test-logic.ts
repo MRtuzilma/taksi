@@ -4,7 +4,9 @@ import { fromInput, dayInput, alarmStage, gameFor, gameIcs, leftText, maskPhone,
 import { pack, toRate, unpack } from '../src/live/cast';
 import { makeXlsx } from '../src/live/xlsx';
 import { writeFileSync } from 'node:fs';
-import type { Money } from '../src/live/types';
+import { activeBlacks, BLACK0, blackCfg, byQueue, carried, endAt, plateMid, queueOf, shareBy, votersOf, whyNot } from '../src/live/queue';
+import { bend, makeLoop, sidesAt } from '../src/live/lines';
+import type { Black, BlackVote, Money } from '../src/live/types';
 import { usual } from '../src/live/plans';
 import { autoPick, stopKey } from '../src/live/ride';
 import type { Act, Line } from '../src/live/types';
@@ -346,6 +348,41 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Shaharda bekatdan 1 km gacha bo‘lsa, bekatda minadi', autoPick(L, 'toMahalla', [r, c], none)?.o.key === c.key && autoPick(L, 'toMahalla', [r, { ...c, w: { ...c.w, m: 1200 } }], none)?.o.key === 'road' && autoPick(L, 'toCity', [r, c], none)?.o.key === 'road');
   const D = (d: number, h: number, m = 0) => { const x = new Date(); x.setDate(x.getDate() - d); x.setHours(h, m, 0, 0); return x.getTime(); }, ride = (d: number, h: number, m = 0) => ({ lineId: 'a', dir: 'toCity', ts: 0, on: D(d, h, m) }), p = { lineId: 'a', dir: 'toCity' as const, at: D(-1, 6) };
   check('6 da ikki marta ketganga eslatma boradi', usual([ride(2, 6, 10), ride(3, 5, 50)], p) && !usual([ride(2, 6)], p) && !usual([ride(2, 9), ride(3, 9)], p) && !usual([ride(2, 6), ride(3, 6)], { ...p, dir: 'toMahalla' }));
+}
+
+{ // NAVBAT, CHORNIY va AYLANMA YO'L
+  const t = 1_800_000_000_000, D = 86400_000, share = (m: Record<string, number>) => (id: string) => m[id] ?? 100;
+  const car = (id: string, at: number, x: Partial<DriverPresence> = {}) => ({ ...drv(id, 41.5), lineId: 'l1', dir: 'toCity' as const, q: { e: 'a' as const, t: at }, ...x });
+  const l = [car('uch', 3), car('bir', 1), car('ikki', 2)], ids = (x: { id: string }[]) => x.map((d) => d.id).join();
+  check('Navbat: oldin kelgani oldin', ids(queueOf(l[0], l, share({}))) === 'bir,ikki,uch');
+  check('Chorniysi bor doim oxirida, foizi pastroq undan ham keyin', ids(queueOf(l[0], [...l, car('tort', 4)], share({ bir: 80, ikki: 90 }))) === 'uch,tort,ikki,bir');
+  check('To‘lgan mashina va foizi 0 navbatda yo‘q, boshqa bekat va yo‘nalish aralashmaydi', ids(queueOf(l[0], [car('a', 1, { free: 0 }), car('b', 2), car('c', 1, { q: { e: 'c', t: 1 } }), car('d', 1, { lineId: 'l2' }), car('e', 0, { vehicle: 'yengil' })], share({ b: 0 }))) === '');
+  const o: Order = { ...order, lineId: 'l1', dir: 'toCity', seats: 1, seatIds: undefined, want: undefined, pickup: { ...order.pickup, lat: 41.5, lng: drv('z', 41.5).lng } };
+  const near = [car('yaqin', 5, { ts: now, lat: 41.5001 }), car('birinchi', 1, { ts: now, lat: 41.501 })];
+  check('Taklif bekatda yaqiniga emas, birinchi kelganiga boradi', nextOfferTarget(o, near, [], now)?.id === 'birinchi' && nextOfferTarget(o, near, ['birinchi'], now)?.id === 'yaqin');
+  check('Birinchi turgan chorniy bo‘lsa, orqasidagiga; boshqa mashina bo‘lmasa, o‘ziga; 0% ga hech qachon', nextOfferTarget(o, near, [], now, [], 100, share({ birinchi: 50 }))?.id === 'yaqin' && nextOfferTarget(o, [near[1]], [], now, [], 100, share({ birinchi: 10 }))?.id === 'birinchi' && nextOfferTarget(o, [near[1]], [], now, [], 100, share({ birinchi: 0 })) === null);
+  check('Yo‘lovchi tanlagan mashina navbatdan ustun', nextOfferTarget({ ...o, want: 'yaqin' }, near, [], now)?.id === 'yaqin' && byQueue(undefined, [], share({})) === undefined);
+  const c = blackCfg();
+  check('Foiz: 5 tagacha 100, 6 ta 90, 10 ta 50, 15 ta 0', [5, 6, 10, 15, 40].map((n) => shareBy(c, n)).join() === '100,90,50,0,0' && shareBy({ ...c, on: false }, 40) === 100);
+  const b = (by: string, ago: number, off?: boolean): Black => ({ by, n: by, ts: t - ago * D, off }), v = (by: string, ago: number): BlackVote => ({ by, n: by, ts: t - ago * D });
+  const bs = { a: b('a', 1), b: b('b', 3), c: b('c', 8), d: b('d', 2, true) };
+  check('Chorniy 7 kundan keyin o‘chadi, admin bekor qilgani hisoblanmaydi', activeBlacks(c, bs, undefined, t).length === 2);
+  const vs = { p: v('p', 2.5), q: v('q', 2), q2: v('q', 1.9), r: v('r', 0.5), z: v('z', 5) };
+  check('Ovoz: chorniydan keyin berilgani, har kim bir marta', votersOf(bs, vs, t).map((x) => x.by).join() === 'p,q,r');
+  check('O‘zi chiqish: yetsa oldingilari kechiriladi, keyingi chorniy qoladi', activeBlacks({ ...c, auto: true, votes: 2 }, bs, vs, t).map(([k]) => k).join() === 'a' && activeBlacks({ ...c, auto: true, votes: 5 }, bs, vs, t).length === 2);
+  check('Kim bosa oladi: chorniysi bor — yo‘q, 30 kun to‘lmagan — qolgan kun, ishonchli — ha', whyNot(c, 'x', 1, { since: 1 }, t) === 'own' && whyNot(c, 'x', 0, { since: t - 10 * D }, t) === 20 && whyNot(c, 'x', 0, undefined, t) === 30 && whyNot(c, 'x', 0, { since: t - 31 * D }, t) === null && whyNot({ ...BLACK0, trust: ['x'] }, 'x', 0, undefined, t) === null);
+  check('Avto raqamining o‘rtasi', ['90 A 633 GB', '90 633 ABC', '90a633gb', '01 777 AAA'].map(plateMid).join() === '633,633,633,777');
+  const dk = (n: number) => { const x = new Date(t - n * D); return `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}`; };
+  check('Bir kunlik va 30 kunlik odam', (() => { const x = { [dk(0)]: [2, 5], [dk(29)]: [1, 3], [dk(30)]: [9, 9] } as Record<string, [number, number]>; return carried(x, 1, t).p === 5 && carried(x, 30, t).p === 8 && carried(undefined, 1, t).p === 0; })());
+  // Aylanma: asosiy yo'l gorizontal, 2 km va 3 km orasida 300 m shimolda ikkinchi ko'cha
+  const P = (x: number, y: number): LatLng => ({ lat: 41.5 + y / 111.2, lng: 60.6 + x / (111.2 * Math.cos((41.5 * Math.PI) / 180)) });
+  const main = Array.from({ length: 11 }, (_, i) => P(i / 2, 0)), V = P(2.5, 0.3), top = (p: LatLng) => p.lat > 41.501;
+  const go = async (a: LatLng, z: LatLng) => { const pts = top(a) === top(z) ? [a, z] : top(z) ? (a.lng < z.lng ? [a, P(2, 0), P(2, 0.3), z] : [a, P(3, 0), P(3, 0.3), z]) : z.lng > a.lng ? [a, P(3, 0.3), P(3, 0), z] : [a, P(2, 0.3), P(2, 0), z]; return { points: pts, meters: pathLength(pts), seconds: 60, byRoad: true }; };
+  const lp = await makeLoop(main, [V], 'toMahalla', go), L = { id: 'l', no: 1, name: '', stops: [{ ...main[0], label: 'a' }], city: { ...main[10], label: 'c' }, loops: lp ? [{ id: 'y', via: [V], ...lp }] : [] } as Line;
+  check('Aylanma o‘zi topiladi: 2 km da ajralib, 3 km da qo‘shiladi', !!lp && lp.dir === 'toMahalla' && meters(lp.pts[0], P(2, 0)) < 5 && meters(lp.pts[lp.pts.length - 1], P(3, 0)) < 5);
+  check('Borishda asosiy yo‘l, qaytishda aylanma', onPath(bend(L, main, 'toCity'), V).m > 250 && onPath(bend(L, main, 'toMahalla'), V).m < 5 && Math.abs(pathLength(bend(L, main, 'toMahalla')) - 5600) < 30);
+  check('Mashina boshqa tomondan ketsa, yo‘nalish o‘sha tomonga o‘tadi', sidesAt(L, main, 'toCity', V).join() === 'y' && onPath(bend(L, main, 'toCity', V), V).m < 5 && onPath(bend(L, main, 'toMahalla', P(2.5, 0)), V).m > 250 && !sidesAt(L, main, 'toCity', P(1, 0)).length);
+  check('Navbat zonasi: mahalla va shahar bekati', endAt(L, P(0.1, 0), 150) === 'a' && endAt(L, P(4.9, 0), 150) === 'c' && endAt(L, P(2, 0), 150) === undefined);
 }
 
 { // HISOB va cashback

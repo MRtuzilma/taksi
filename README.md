@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.32)
+# SHAHARGA — sinov versiyasi (v0.33)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.33 da nima yangi
+
+- Aylanma yo‘l: yo‘nalishning borish va qaytish ko‘chasi boshqa bo‘lsa, admin ikkinchi ko‘chani bosadi, ajralib qo‘shiladigan joyi o‘zi topiladi. Haydovchi boshqa tomondan ketsa, chiziq ham o‘sha tomonga o‘tadi.
+- Bekat navbati: yo‘nalish boshida va shahar bekatida mashinalar kelgan tartibida turadi, taklif birinchisiga boradi.
+- Chorniy: haydovchi o‘z yo‘nalishidagi begona mashinani belgilaydi. Haftalik chegaradan oshsa, odam olish foizi kamayadi. Muhlat, foiz, chiqarish so‘rovi va ro‘yxat admindagi «Chorniy» bo‘limida.
 
 ## v0.32 da nima yangi
 

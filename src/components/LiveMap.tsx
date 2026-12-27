@@ -304,7 +304,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           m.addLayer({ id: 'net-case', type: 'line', source: 'net', layout: cap, paint: { 'line-color': '#fff', 'line-width': ['case', ['get', 'dim'], 6, 9], 'line-offset': side(5), 'line-opacity': ['case', ['get', 'dim'], 0.6, 1] } });
           m.addLayer({ id: 'net', type: 'line', source: 'net', layout: cap, paint: { 'line-color': ['get', 'color'], 'line-width': ['case', ['get', 'dim'], 3.5, 5.5], 'line-offset': side(5), 'line-opacity': ['case', ['get', 'dim'], 0.6, 1] } });
           m.addLayer({ id: 'net-no', type: 'symbol', source: 'net', filter: ['has', 'img'], layout: { 'symbol-placement': 'line', 'symbol-spacing': 260, 'icon-image': ['get', 'img'], 'icon-size': 0.75, 'icon-rotation-alignment': 'viewport', 'icon-padding': 6 } });
-          m.on('click', 'net-case', (e) => { const id = e.features?.[0]?.properties?.id; if (id) netRef.current?.(String(id)); });
+          m.on('click', 'net-case', (e) => { const id = e.features?.[0]?.properties?.id; if (id) netRef.current?.(String(id).split('~')[0]); });
           m.on('mousemove', 'net-case', () => { if (netRef.current) m.getCanvas().style.cursor = 'pointer'; });
           m.on('mouseleave', 'net-case', () => { m.getCanvas().style.cursor = ''; });
           // Mahalla nomlari (joyi ma'lumlari). Xaritaning o'zida shu nom bo'lsa, takrorlanmaydi
@@ -456,7 +456,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
   useEffect(() => {
     const m = map.current;
     if (!m || !loaded) return;
-    const list = (net ?? []).filter((l) => l.pts.length > 1), lane = lanes(list.map((l) => l.pts));
+    const list = (net ?? []).filter((l) => l.pts.length > 1), own = list.filter((l) => !l.id.includes('~')), at = lanes(own.map((l) => l.pts)), lane = list.map((l) => at[own.findIndex((x) => x.id === l.id.split('~')[0])] ?? 0); // aylanmaning ikkinchi tomoni o'z yo'nalishi bilan bir qatorda
     (m.getSource('net') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: list.map((l, i) => {
       const color = l.color ?? '#00A896', img = l.no != null ? `no${l.no}${color}` : undefined;
       if (img && !m.hasImage(img)) m.addImage(img, badge(l.no!, color), { pixelRatio: 2 });
@@ -577,7 +577,7 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     // Ochiq qism o'rtasiga joylash: xarita to'ldirgichi (padding) markazni o'zi suradi
     if (cam?.zoom != null) { const c = b.getCenter(); fly([c.lng, c.lat], cam.zoom, 1200, [-4, 15]); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitKey, loaded, !!route, next?.length, fitPts?.length, base ? base.length : 0, net ? net.length : 0]);
+  }, [fitKey, loaded, !!route, next?.length, fitPts?.length, base ? base.length : 0, net && !route ? net.length : 0]);
 
   // TUNGI REJIM: ranglar joyida almashadi, xarita qaytadan ochilmaydi
   useEffect(() => {

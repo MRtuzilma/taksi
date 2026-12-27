@@ -32,6 +32,9 @@
 //   ROOT/gam/<o'yin>/<belgi>        yutuqli o'yin qatnashchisi (o'chirilmaydi)
 //   ROOT/gmk/<o'yin>/<belgi>        shu telefon chipta olgan (qaysi chipta ekani yozilmaydi)
 //   ROOT/gwn/<o'yin>/<belgi>        g'olib (o'chirilmaydi)
+//   ROOT/blk/<haydovchiId>/<kim-kun>  «chorniy»: yo'nalishdagi haydovchi begona mashinaga bosgan (bir kunda bir marta)
+//   ROOT/blv/<haydovchiId>/<kim-kun>  chorniydan chiqarishni so'ragan haydovchi
+//   ROOT/cnt/<haydovchiId>          kuniga nechta safar va odam (oxirgi 35 kun)
 //   ROOT/reg/<haydovchiId>          haydovchilar ro'yxati (telefonning faqat oxirgi 4 raqami bilan)
 //   ROOT/cfg                        admin sozlamalari
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -46,7 +49,8 @@ import { lineDistance } from './lines';
 import { planAlive } from './plans';
 import { giftRow, phoneTag, pulOf, refRows } from './pul';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
-import type { Ask, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, GameEntry, GameWin, Invite, LatLng, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
+import { activeBlacks, blackCfg, blackKey, shareBy, votersOf } from './queue';
+import type { Ask, Black, BlackVote, Carried, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, GameEntry, GameWin, Invite, LatLng, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
@@ -74,6 +78,9 @@ interface Raw {
   wx: Record<string, Weather>;
   pul: Record<string, Record<string, Money>>;
   reg: Record<string, Reg>;
+  blk: Record<string, Record<string, Black>>;
+  blv: Record<string, Record<string, BlackVote>>;
+  cnt: Record<string, Carried>;
   phn: Record<string, { ts: number }>;
   ref: Record<string, Invite>;
   gam: Record<string, Record<string, GameEntry>>;
@@ -82,7 +89,7 @@ interface Raw {
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, phn: {}, ref: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, blk: {}, blv: {}, cnt: {}, phn: {}, ref: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -239,8 +246,12 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
   // Haydovchi ro'yxatda turadi: ishda bo'lmasa ham admin topib, hisobini to'ldiradi
   useEffect(() => {
     if (!ready || profile?.role !== 'driver') return;
-    const r: Reg = { id: profile.id, name: profile.name, plate: profile.plate ?? '', vehicle: profile.vehicle!, model: profile.model, color: profile.color, p4: profile.phone?.slice(-4), ts: Date.now() }, was = rawRef.current.reg[profile.id];
-    if (!was || r.ts - was.ts > 12 * 3600_000 || JSON.stringify({ ...was, ts: 0 }) !== JSON.stringify({ ...r, ts: 0 })) publish(`reg/${r.id}`, r);
+    // Shu yo'nalishda qachondan beri ishlayotgani: yo'nalish almashsa, qaytadan sanaladi. Nusxasi telefonda ham turadi
+    const old = rawRef.current.reg[profile.id], mine = readJson<{ l?: string; t: number }>(kv, 'ug-line-since-' + profile.id, { t: 0 });
+    const since = !profile.lineId ? undefined : old?.lineId === profile.lineId && old.since ? old.since : mine.l === profile.lineId && mine.t ? mine.t : Date.now();
+    if (since) kv.set('ug-line-since-' + profile.id, JSON.stringify({ l: profile.lineId, t: since }));
+    const r: Reg = { since, id: profile.id, name: profile.name, plate: profile.plate ?? '', vehicle: profile.vehicle!, model: profile.model, color: profile.color, p4: profile.phone?.slice(-4), lineId: profile.lineId, ts: Date.now() }, was = rawRef.current.reg[profile.id];
+    if (!was || r.ts - was.ts > 12 * 3600_000 || (Object.keys({ ...was, ...r }) as (keyof Reg)[]).some((k) => k !== 'ts' && r[k] !== was[k])) publish(`reg/${r.id}`, r);
   }, [ready, profile]); // eslint-disable-line react-hooks/exhaustive-deps
   /** ADMIN ochilganda: serverda yo'qolgan yoki eskirgan yo'nalishlar shu nusxadan tiklanadi, eski ko'rinishdagilari yangisiga o'tkaziladi */
   function heal() {
@@ -249,6 +260,8 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     for (const l of r.cfg.lines) if (!r.lin[l.id]) publish(`lin/${l.id}`, { ...l, v: 1 });
     for (const f of r.cfg.foot ?? []) if (!r.fot[f.id]) publish(`fot/${f.id}`, { ...f, v: 1 });
     for (const [k, m] of [['lin', r.lin], ['fot', r.fot], ['rod', r.rod], ['mfy', r.mfy]] as const) for (const [id, x] of Object.entries(m)) if (!heard.current.has(`${k}/${id}`)) publish(`${k}/${id}`, x);
+    for (const [d, m] of Object.entries(r.blk)) for (const [k, b] of Object.entries(m)) if (Date.now() - b.ts > 30 * 86400_000) publish(`blk/${d}/${k}`, null); // eski chorniylar
+    for (const [d, m] of Object.entries(r.blv)) for (const [k, b] of Object.entries(m)) if (Date.now() - b.ts > 30 * 86400_000) publish(`blv/${d}/${k}`, null);
     if (r.cfg.lines.length || r.cfg.foot?.length || (r.cfg.v && !heard.current.has('cfg'))) publish('cfg', { ...r.cfg, lines: [], foot: undefined, roads: undefined, v: r.cfg.v ?? 1 });
   }
 
@@ -393,6 +406,19 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
       publish(`asg/${id}`, null);
       publish(`ord/${id}`, null);
     },
+    /** CHORNIY yozuvlari va odam olish foizi (100 — kamaymagan) */
+    blacks: raw.blk,
+    blackList: (id?: string) => activeBlacks(blackCfg(raw.cfg.blk), raw.blk[id ?? ''], raw.blv[id ?? ''], now),
+    shareOf: (id: string) => { const c = blackCfg(raw.cfg.blk); return raw.blk[id] ? shareBy(c, activeBlacks(c, raw.blk[id], raw.blv[id], now).length) : 100; },
+    votersOf: (id: string) => votersOf(raw.blk[id], raw.blv[id], now),
+    voteOut: (target: string, by: { id: string; plate: string }) => publish(`blv/${target}/${blackKey(by.id, Date.now())}`, { by: by.id, n: by.plate, ts: Date.now() } satisfies BlackVote),
+    /** Admin: o'zi chorniy qo'shadi yoki hammasini bekor qiladi */
+    adminBlack: (target: string) => publish(`blk/${target}/admin-${Date.now().toString(36)}`, { by: 'admin', n: 'Admin', ts: Date.now() } satisfies Black),
+    clearBlacks: (target: string) => { for (const [k, b] of Object.entries(rawRef.current.blk[target] ?? {})) if (!b.off) publish(`blk/${target}/${k}`, { ...b, off: true } satisfies Black); },
+    carriedOf: (id: string) => raw.cnt[id] as Carried | undefined,
+    publishCarried: (id: string, c: Carried) => { if (JSON.stringify(rawRef.current.cnt[id]) !== JSON.stringify(c)) publish(`cnt/${id}`, c); },
+    blackOut: (target: string, by: { id: string; plate: string; lineId?: string }) => publish(`blk/${target}/${blackKey(by.id, Date.now())}`, { by: by.id, n: by.plate, l: by.lineId, ts: Date.now() } satisfies Black),
+    dropBlack: (target: string, key: string) => { const b = rawRef.current.blk[target]?.[key]; if (b) publish(`blk/${target}/${key}`, { ...b, off: true } satisfies Black); },
     lostsOf: (driverId: string) => Object.values(raw.losts[driverId] ?? {}).sort((a, b) => b.ts - a.ts),
     publishLost: (l: Lost) => publish(`lst/${l.driverId}/${l.id}`, l),
     /** Hisob yozuvlari (balance va cashback bilan yig'iladi) */
@@ -481,6 +507,10 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     case 'phn': return !val || r.phn[id] ? r : { ...r, phn: put(r.phn) };
     case 'ref': return !val || r.ref[id] ? r : { ...r, ref: put(r.ref) }; // birinchi taklif qoladi
     case 'reg': return { ...r, reg: put(r.reg) };
+    // Birinchi yozuv qoladi, faqat admin bekor qilgani o'tadi
+    case 'blk': return val && r.blk[id]?.[sub] && !(val as Black).off ? r : { ...r, blk: put2(r.blk) };
+    case 'blv': return { ...r, blv: put2(r.blv) };
+    case 'cnt': return { ...r, cnt: put(r.cnt) };
     case 'lst': return { ...r, losts: put2(r.losts) };
     case 'wnt': return { ...r, wants: put(r.wants) };
     case 'use': return { ...r, uses: put(r.uses) };

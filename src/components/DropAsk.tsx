@@ -1,7 +1,7 @@
 // QAYSI BEKATDA TUSHASIZ? Birinchi safar: yo'lovchi o'tirgach so'raladi. O'tkazib yuborsa, tushgan joyidan o'zi o'rganadi.
 import { useEffect, useState } from 'react';
 import { meters } from '../live/geo';
-import { boardStops, linePath } from '../live/lines';
+import { boardStops, lineWay } from '../live/lines';
 import type { LatLng, Line, Place } from '../live/types';
 import { onPath } from '../live/walk';
 
@@ -9,10 +9,10 @@ export function DropAsk({ line, car, near, onPick, onSkip }: { line: Line; car: 
   const [list, setList] = useState<Place[] | null>(null);
   useEffect(() => {
     let off = false;
-    linePath(line).then((r) => {
+    lineWay(line, 'toMahalla').then((points) => {
       if (off) return;
-      const at = car ? onPath(r.points, car).done : Infinity; // mahallaga ketyapti: oldindagi bekatlar yo'l boshiga yaqinroq
-      setList(boardStops(line).map((s) => ({ s, d: onPath(r.points, s).done })).filter((x) => x.d < at - 200).sort((a, b) => b.d - a.d).map((x) => ({ lat: x.s.lat, lng: x.s.lng, label: x.s.label })));
+      const at = car ? onPath(points, car).done : Infinity; // mahallaga ketyapti: oldindagi bekatlar yo'l boshiga yaqinroq
+      setList(boardStops(line, 'toMahalla').map((s) => ({ s, d: onPath(points, s).done })).filter((x) => x.d < at - 200).sort((a, b) => b.d - a.d).map((x) => ({ lat: x.s.lat, lng: x.s.lng, label: x.s.label })));
     });
     return () => { off = true; };
   }, [line.id]); // eslint-disable-line react-hooks/exhaustive-deps

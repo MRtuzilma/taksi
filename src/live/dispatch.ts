@@ -2,6 +2,7 @@
 // Bu funksiyalar "toza": internet yoki xaritaga bog'liq emas, shuning uchun test bilan tekshiriladi.
 import { meters } from './geo';
 import { withSur } from './market';
+import { blackMeters, byQueue } from './queue';
 import type { Act, Assign, Config, Decline, DriverPresence, LatLng, Line, Order, OrderView, TripStatus, VehicleType } from './types';
 
 /** Javob bermagan haydovchiga shuncha vaqtdan keyin yana taklif boradi. */
@@ -120,12 +121,13 @@ export function advMeters(adv: number, o: Pick<Order, 'seats' | 'prate'>): numbe
  * Qoida: eng yaqin mos haydovchiga (reyting ustunligi bilan); u rad etsa yoki vaqt tugasa — keyingisiga.
  * Hamma rad etgan bo'lsa — null (buyurtma ochiq qoladi, Damaslar xaritada ko'rishda davom etadi).
  */
-export function nextOfferTarget(o: Order, drivers: DriverPresence[], declined: string[], now: number, busy: string[] = [], adv = 100): DriverPresence | null {
+export function nextOfferTarget(o: Order, drivers: DriverPresence[], declined: string[], now: number, busy: string[] = [], adv = 100, share: (id: string) => number = () => 100): DriverPresence | null {
   // Yo'lovchi tanlagan o'rindiqlari bo'sh mashina 1,5 km gacha uzoqroq bo'lsa ham afzal
-  const cost = (d: DriverPresence) => (d.id === o.want ? -1e6 : 0) + (d.lead ? d.lead * 9 : meters(d, o.pickup)) + (o.seatIds?.some((s) => d.taken?.includes(s)) ? 1500 : 0) + ratePenalty(d.rating, o.prate, o.price) + (d.vehicle !== o.vehicle ? advMeters(adv, o) : 0);
-  const skip = [...declined, ...busy], ok = drivers.filter((d) => isFresh(d, now) && !skip.includes(d.id));
+  const cost = (d: DriverPresence) => (d.id === o.want ? -1e6 : 0) + (d.lead ? d.lead * 9 : meters(d, o.pickup)) + (o.seatIds?.some((s) => d.taken?.includes(s)) ? 1500 : 0) + ratePenalty(d.rating, o.prate, o.price) + (d.vehicle !== o.vehicle ? advMeters(adv, o) : 0) + blackMeters(share(d.id));
+  const skip = [...declined, ...busy], ok = drivers.filter((d) => isFresh(d, now) && !skip.includes(d.id) && share(d.id) > 0);
   const cands = ok.filter((d) => canServe(d, o)).sort((a, b) => cost(a) - cost(b));
-  return cands[0] ?? null;
+  // Bekatda navbat bor: taklif eng yaqiniga emas, navbat boshidagisiga boradi
+  return (cands[0]?.id === o.want ? cands[0] : byQueue(cands[0], cands, share)) ?? null;
 }
 
 /** Haydovchidagi faol yo'lovchilar bo'yicha band o'rinlar. */

@@ -3,6 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
+  { v: '0.33', d: '27.12.2026', all: ['Borish va qaytish ko‘chasi boshqa-boshqa bo‘lgan yo‘nalishlar xaritada to‘g‘ri chiqadi.'], p: ['Bekatda turgan mashinalar navbat bilan chiqadi.'], dr: ['Bekatda nechanchi navbatda turganingiz ekranda ko‘rinadi.', 'Yo‘nalishingizda odam olayotgan begona mashinani menyudagi «Chorniy» orqali belgilaysiz.'] },
   { v: '0.32', d: '27.12.2026', all: ['Lototronda boshlovchi videosi tagida «Jonli efir» yozuvi.'], dr: ['Tarif ikki xil bo‘lishi mumkin: kunlik yoki safardan foiz. Qaysi biri ishlayotgani «Hisobim»da ko‘rinadi.'] },
   { v: '0.31', d: '27.12.2026', all: ['Lototron yangi ko‘rinishda: boshlovchi ekranida nima bo‘lsa, sizda ham aynan shu ko‘rinadi.'] },
   { v: '0.30', d: '27.12.2026', all: ['Yutuqli o‘yinda hamma yutuqlar rasmi bilan ko‘rinadi, boshlovchini jonli eshitasiz va ko‘rasiz.'] },
@@ -26,6 +27,8 @@ export const GUIDE_D: Part[] = [
   ['Buyurtma olish', ['Taklif kelganda ovoz chiqadi. «Qabul qilish»ni bosing.', 'Vaqtida bosmasangiz, keyingi haydovchiga o‘tadi.', 'Yo‘lovchi o‘tirgach «Ketdik», tushgach «Yetib keldim»ni bosing.']],
   ['Yo‘ldan o‘tirganlar', ['Ilovasiz odam o‘tirsa, sonini «+» bilan qo‘shing.', 'Shunda band joyga ortiqcha buyurtma kelmaydi.']],
   ['Ketish vaqtini e’lon qilish', ['«Ketish vaqtini e’lon qilish»ni bosib, soatni tanlang.', 'Yo‘lovchilar joyini oldindan band qiladi.']],
+  ['Bekatda navbat', ['Yo‘nalish boshida yoki shahar bekatida to‘xtasangiz, navbatga o‘zi yozadi.', 'Yo‘lovchi navbatdagi birinchi mashinaga beriladi. Bekatdan ketsangiz, navbatingiz o‘chadi.', 'Chorniysi ko‘p mashina navbatda qolganlardan keyin turadi.']],
+  ['Chorniy', ['Menyudan «Chorniy»ni oching, begona mashina raqamining o‘rtasidagi 3 ta raqamni yozing va ro‘yxatdan tanlang.', 'Faqat o‘z yo‘nalishingizdagi mashinaga, kuniga bir marta bosiladi.', 'Sherigingiz nohaq tushgan bo‘lsa, «Chiqarish» bo‘limidan so‘rang.']],
   ['Yulduz', ['Olgan buyurtmangizdan voz kechsangiz, yulduzingiz kamayadi.', 'Ketma-ket safarlar uni qaytaradi.']],
 ];
 
@@ -33,7 +36,7 @@ export const PRIVACY_DATE = '27.12.2026';
 export const PRIVACY: Part[] = [
   ['Qisqasi', ['Ma’lumotlaringizni sotmaymiz va reklama uchun hech kimga bermaymiz.', 'Ular faqat sizga mashina yoki yo‘lovchi topish uchun ishlatiladi.']],
   ['Nimalarni olamiz', ['Ismingiz va xohlasangiz telefon raqamingiz.', 'Joylashuvingiz: ilova ochiq turganda, mashina topish uchun.', 'Buyurtma: qayerdan, qayerga, narxi va baholar.', 'Haydovchidan yana: mashina turi, rangi va raqami.']],
-  ['Kim nimani ko‘radi', ['Yo‘lovchining telefoni va aniq turgan joyi shifrlab yuboriladi. Uni faqat buyurtmani olgan yoki buyurtma taklif qilingan haydovchi ocha oladi.', 'Haydovchining ismi, mashinasi va ishdagi joyi xaritada yo‘lovchilarga ko‘rinadi.', 'Admin buyurtmalarni va haydovchi telefonining oxirgi 4 raqamini ko‘radi.', 'Yutuqli o‘yinda qatnashsangiz, ismingizni admin va o‘yin tashkilotchisi ko‘radi, telefoningiz unga shifrlab boradi. O‘yin paytida qatnashchilarning ismi va chipta raqami lototronda aylanib ko‘rinadi. G‘olibning ismi, chipta raqami va telefon raqami (o‘rtadagi 3 raqami yashirilgan holda) hammaga e’lon qilinadi.']],
+  ['Kim nimani ko‘radi', ['Yo‘lovchining telefoni va aniq turgan joyi shifrlab yuboriladi. Uni faqat buyurtmani olgan yoki buyurtma taklif qilingan haydovchi ocha oladi.', 'Haydovchining ismi, mashinasi va ishdagi joyi xaritada yo‘lovchilarga ko‘rinadi.', 'Admin buyurtmalarni, haydovchi telefonining oxirgi 4 raqamini, kuniga nechta odam tashiganini va kim kimga chorniy bosganini ko‘radi.', 'Yutuqli o‘yinda qatnashsangiz, ismingizni admin va o‘yin tashkilotchisi ko‘radi, telefoningiz unga shifrlab boradi. O‘yin paytida qatnashchilarning ismi va chipta raqami lototronda aylanib ko‘rinadi. G‘olibning ismi, chipta raqami va telefon raqami (o‘rtadagi 3 raqami yashirilgan holda) hammaga e’lon qilinadi.']],
   ['Telefoningizda nima turadi', ['Safarlar tarixi, uy manzili va sozlamalar faqat shu telefonda saqlanadi.', 'Sayt ma’lumotlarini tozalasangiz, ular o‘chadi.']],
   ['Tashqi xizmatlar', ['Ob-havo Open-Meteo’dan olinadi, unga ismingiz va joyingiz yuborilmaydi.', 'Yo‘l telefonning o‘zida hisoblanadi. Topilmasa, boshlanish va tugash nuqtasi OpenStreetMap yo‘l xizmatiga ismsiz yuboriladi.', 'Internet qo‘ng‘irog‘ini ulashda Google’ning yordamchi serveridan foydalaniladi, suhbat u orqali o‘tmaydi.']],
   ['Hozircha sinov versiyasi', ['Ilova hozir umumiy sinov serverida ishlaydi. Shifrlanmagan ma’lumotni (ism, buyurtma manzili, mashina joyi) texnik bilimi bor begona odam ham ko‘rishi mumkin.', 'Rasmiy ishga tushishdan oldin himoyalangan serverga o‘tiladi va bu bo‘lim yangilanadi.']],

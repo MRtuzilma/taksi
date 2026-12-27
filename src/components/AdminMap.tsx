@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { isLive } from '../live/dispatch';
 import { fmtKm, som } from '../live/geo';
 import { useLive } from '../live/LiveStore';
-import { boardStops, linePath, lineColor } from '../live/lines';
+import { boardStops, lineNet, linePath, lineColor } from '../live/lines';
 import type { DriverPresence, LatLng, Line, OrderView } from '../live/types';
 import { norm } from '../live/mahallas';
 import { LiveMap, type Mark } from './LiveMap';
@@ -51,7 +51,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
   const where = (o: OrderView): LatLng => (o.state === 'riding' ? cars.find((d) => d.id === o.assign?.driverId) ?? o.pickup : o.pickup);
   const choose = (id: string) => { setSel(id); setPick(null); setGo(null); };
 
-  const net = useMemo(() => cfg.lines.filter((l) => paths[l.id] && (sel === 'all' || sel === l.id)).map((l) => ({ id: l.id, pts: paths[l.id], color: lineColor(l), no: l.no })), [cfg.lines, paths, sel]);
+  const net = useMemo(() => cfg.lines.filter((l) => paths[l.id] && (sel === 'all' || sel === l.id)).flatMap((l) => lineNet(l, paths[l.id], 'toCity', { color: lineColor(l), no: l.no })), [cfg.lines, paths, sel]);
   const marks = useMemo<Mark[]>(() => {
     const m: Mark[] = [];
     if (line) { boardStops(line).forEach((s, i) => m.push({ id: 's' + i, lat: s.lat, lng: s.lng, kind: s.main ? 'main' : 'stop', label: s.label })); m.push({ id: 'city', lat: line.city.lat, lng: line.city.lng, kind: 'city', label: line.city.label }); }

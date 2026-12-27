@@ -1,6 +1,6 @@
 // Safarning ikki uchi: yo'lovchi qayerda minadi, qayerda tushadi va qancha piyoda yuradi.
 import { meters, route } from './geo';
-import { boardStops, linePath } from './lines';
+import { boardStops, lineWay } from './lines';
 import { describe } from './mahallas';
 import type { Direction, LatLng, Line, Place, VehicleType } from './types';
 import { AT_ROAD, onPath, walkToPath, walkToStops, type WalkResult } from './walk';
@@ -53,8 +53,8 @@ export function alightStop(l: Line, p: LatLng): Place {
 
 /** Yo'nalishdagi chiqish joylari, yaqindan uzoqqa. Damas yo'nalishdan chiqmaydi: yo'lovchi piyoda chiqadi. */
 export async function boardOptions(l: Line, dir: Direction, p: LatLng, fixed?: Place): Promise<Option[]> {
-  const path = (await linePath(l)).points;
-  const stops: (Place & { main?: boolean })[] = [...boardStops(l), ...(dir === 'toMahalla' ? [l.city] : [])];
+  const path = await lineWay(l, dir);
+  const stops: (Place & { main?: boolean })[] = [...boardStops(l, dir), ...(dir === 'toMahalla' ? [l.city] : [])];
   if (fixed && !stops.some((s) => stopKey(s) === stopKey(fixed))) stops.push(fixed); // buyurtmadagi joy (yo'l bo'yi)
   const [ws, road] = await Promise.all([walkToStops(p, stops), walkToPath(p, path)]);
   const out: Option[] = stops.map((s, i) => ({ key: stopKey(s), at: clean(s), w: ws[i], main: s.main }));
@@ -68,7 +68,7 @@ export async function rideEnds(l: Line, dir: Direction, v: VehicleType, me: Plac
   const atCity = dir === 'toCity' && meters(dest, l.city) < 80;
   const dropAt = async () => (atCity ? l.city : pickOption(await boardOptions(l, 'toMahalla', dest), () => undefined)!.o.at);
   // Yengil avto («Birga») ham yo'nalish bo'ylab yuradi: yo'lovchi yo'lga chiqadi. door — haydovchi yo'ldan chiqib, uyidan oladi yoki uyigacha olib boradi.
-  const inside = async (p: LatLng) => { const n = onPath((await linePath(l)).points, p); return n.m < 30 ? 0 : (await route(n.at, p)).meters; };
+  const inside = async (p: LatLng) => { const n = onPath(await lineWay(l, dir), p); return n.m < 30 ? 0 : (await route(n.at, p)).meters; };
   if (v === 'yengil' && door && dir === 'toCity') return { pickup: me, drop: await dropAt(), doorM: await inside(me) };
   const list = await boardOptions(l, dir, me);
   const auto = autoPick(l, dir, list, (k) => habits[habitKey(l.id, dir, k)])!;

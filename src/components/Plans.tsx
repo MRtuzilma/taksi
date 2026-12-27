@@ -67,7 +67,7 @@ function PointPick({ title, at, gps, line, onPick, onClose }: { title: string; a
 /** OLDINDAN BAND QILISH: qayerdan chiqib, qayerda tushishini belgilaydi, keyin reys yoki shu yo'nalishdagi mashinani tanlaydi. */
 export function PassengerPlans({ dir0, rides: hasRides, me, point, gps, inCity, village, line: line0, vehicle: v0, habits, onLearn, onCall, start, onClose }: { dir0: Direction; rides: VehicleType | null; onCall: (p: Plan) => void; habits: Habits; onLearn: (lineId: string, dir: Direction, key: string) => void; me: Profile; point: Place | null; gps: LatLng | null; inCity: boolean; village: Place | null; line: Line | null; vehicle: VehicleType; /** darhol ochiladigan reys */ start?: string | null; onClose: () => void }) {
   const live = useLive();
-  const { cfg, now, plans, drivers } = live;
+  const { cfg, now } = live, plans = live.plans.filter((p) => live.shareOf(p.driverId) > 0 || live.bookings(p.id).some((b) => b.pid === me.id)), drivers = live.drivers.filter((d) => live.shareOf(d.id) > 0);
   const [dir, setDir] = useState<Direction>(dir0);
   const [vehicle, setVehicle] = useState(hasRides ?? v0);
   const [home, setHome] = useState<Place | null>(inCity && dir0 === 'toMahalla' ? village : point ?? village); // mahalla tomondagi joy
