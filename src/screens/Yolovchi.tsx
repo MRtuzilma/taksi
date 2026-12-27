@@ -24,7 +24,7 @@ import { surNow, surText, withSur } from '../live/market';
 import { shortModel } from '../live/models';
 import { AT_ROAD, onPath, pathLength, walkToPath, walkToStops, type WalkResult } from '../live/walk';
 import { AboutSheet, aboutBack, type AboutPage } from '../components/About';
-import { GameLayer } from '../components/Game';
+import { GameLayer, giftOf } from '../components/Game';
 import { gameFor } from '../live/game';
 import { DropAsk } from '../components/DropAsk';
 import { RateSheet, average, partsOf } from '../components/Rate';
@@ -778,7 +778,7 @@ export default function Yolovchi() {
 
   return (
     <div className="stage relative h-full w-full overflow-hidden bg-canvas">
-      <LiveMap panel marks={marks} net={needMahalla || editMfy || driverRoute ? undefined : net} onNet={homeMap ? (id) => setLineSel(id) : undefined} gift={gameOn && homeMap ? () => setGameOpen(true) : undefined}
+      <LiveMap panel marks={marks} net={needMahalla || editMfy || driverRoute ? undefined : net} onNet={homeMap ? (id) => setLineSel(id) : undefined} gift={gameOn && homeMap ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true)) : undefined}
         walk={homeMap && walk && walk.m > 60 ? [walk.points] : walkNow && walkNow.id === walking?.id ? [walkNow.w.points] : null} car={active ? driver : null} route={active || whole ? shown?.points ?? null : null} next={ahead} rough={!!shown && !shown.byRoad} fitKey={fitKey} fitPts={seek} topPad={mapPick ? 0 : homeMap ? (120) : 60} bottomPad={sheetH}
         centerOn={centerOn} follow={active?.state === 'riding' && driver ? driver : null}
         onLocate={gps.pos || active ? () => { if (!active) setPickup(null); setJump(jump + 1); } : undefined}

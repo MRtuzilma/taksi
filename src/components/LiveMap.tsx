@@ -114,7 +114,7 @@ interface Props {
   /** Marshrutda yurgan mashina: orqada qolgan yo'l o'chib boradi */
   car?: LatLng | null;
   /** Yutuqli o'yin yoqilgan: o'ng tomonda sovg'a qutisi */
-  gift?: () => void;
+  gift?: { open: () => void; note?: string; play?: boolean };
 }
 
 export interface NetLine { id: string; pts: LatLng[]; color?: string; no?: number; dim?: boolean }
@@ -609,9 +609,9 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
         </div>
       )}
       <div className="hush absolute right-3 z-[450] flex flex-col items-end gap-2" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>
-        {gift && <button aria-label="Yutuqli o‘yin" onClick={gift} className="mb-1 flex h-[52px] w-[52px] items-center justify-center self-end rounded-2xl bg-white shadow-md"><Gift size={36} /></button>}
-        {panel && tall - pad.bottom - pad.top > (gift ? 190 : 130) && <button aria-pressed={tilt} aria-label="3D ko‘rinish" onClick={() => setLook({ tilt: !tilt })} className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-extrabold shadow-md ${tilt ? 'bg-brand text-ink' : 'bg-white'}`}>3D</button>}
-        <div className={`flex-col overflow-hidden ${tall - pad.bottom - pad.top < (gift ? 295 : 235) ? 'hidden' : 'flex'} rounded-2xl shadow-md`}>
+        {gift && <button aria-label="Yutuqli o‘yin" onClick={gift.open} className="mb-1 flex flex-col items-end gap-1"><span className="relative flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-white shadow-md"><Gift size={36} />{gift.play && <span className="ug-play absolute inset-0 flex items-center justify-center rounded-2xl bg-[#071F1D99]"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFC61A" /><path d="M9.500 7.500v9l7-4.500z" fill="#101817" /></svg></span>}</span>{gift.note && <span className={`whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-extrabold leading-none shadow ${gift.play ? 'bg-[#FFC61A] text-[#101817]' : 'bg-white'}`}>{gift.note}</span>}</button>}
+        {panel && tall - pad.bottom - pad.top > (gift ? 212 : 130) && <button aria-pressed={tilt} aria-label="3D ko‘rinish" onClick={() => setLook({ tilt: !tilt })} className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-extrabold shadow-md ${tilt ? 'bg-brand text-ink' : 'bg-white'}`}>3D</button>}
+        <div className={`flex-col overflow-hidden ${tall - pad.bottom - pad.top < (gift ? 317 : 235) ? 'hidden' : 'flex'} rounded-2xl shadow-md`}>
           <button aria-label="Kattalashtirish" onClick={() => zoom(1)} className={`${ctl} border-b border-line text-2xl font-bold`}>+</button>
           <button aria-label="Kichiklashtirish" onClick={() => zoom(-1)} className={`${ctl} text-2xl font-bold`}>−</button>
         </div>

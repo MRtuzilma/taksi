@@ -18,7 +18,7 @@ import { alertBeep, ticker, useAwake, useGps } from '../live/location';
 import { newId, readJson, useLive } from '../live/LiveStore';
 import { DriverPlans } from '../components/Plans';
 import { AboutSheet, aboutBack, type AboutPage } from '../components/About';
-import { GameLayer } from '../components/Game';
+import { GameLayer, giftOf } from '../components/Game';
 import { gameFor } from '../live/game';
 import { CashbackSheet, DriverWallet, InviteRow, InviteSheet, useCashNews } from '../components/Wallet';
 import { balance, bonusRow, dayFees, pulOf, driverCash, tierOf } from '../live/pul';
@@ -497,7 +497,7 @@ export default function Haydovchi() {
 
   return (
     <div className="stage relative h-full w-full overflow-hidden bg-canvas">
-      <LiveMap panel gift={gameOn && !placing && !jobs.length ? () => setGameOpen(true) : undefined} marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
+      <LiveMap panel gift={gameOn && !placing && !jobs.length ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true)) : undefined} marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
         fitKey={placing ? null : target ? `${target.order.id}:${target.kind}${target.kind === 'pickup' && people[target.order.id] ? '|p' : ''}` : seeNew ? `of${offered!.id}|${seeNew.length}` : walks.some((w) => w.length > 1) ? 'w' + waitFor.map((j) => j.id).join() : line ? `line:${line.id}` : null} follow={!placing && !offered && pos ? pos : null} onLocate={!placing && pos ? () => setCenterKey(Date.now()) : undefined}
         onCenter={placing ? setCenter : undefined}
         centerOn={placing ? { ...(pos ?? cfg.lines[0]?.city ?? { lat: 41.55, lng: 60.63 }), key: 'pl' + placing, zoom: 15 } : pos && (centerKey || !line) ? { ...pos, key: centerKey || 'first', zoom: centerKey ? 16 : 13 } : null} />

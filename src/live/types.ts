@@ -299,11 +299,13 @@ export interface Invite { by: string; ts: number; /** cashback o'chiq paytda kir
 /** RO'YXATDAGI HAYDOVCHI: ishda bo'lmasa ham admin topadi. p4 — telefonning faqat oxirgi 4 raqami */
 export interface Reg { id: string; name: string; plate: string; vehicle: VehicleType; model?: string; color?: string; p4?: string; ts: number }
 /** YUTUQLI O'YIN. trips/dtrips — chipta uchun yo'lovchi safari va haydovchi buyurtmasi, price — cashbackdan chipta narxi, pk — telefonlarni ocha oladigan admin kaliti */
-export interface Game { id: string; on: boolean; title: string; terms: string; from: number; to: number; trips: number; dtrips: number; price: number; pk?: string }
-/** Qatnashchi. Kaliti — telefon belgisi. s — shifrlangan telefon */
+export interface Game { id: string; on: boolean; title: string; terms: string; from: number; to: number; trips: number; dtrips: number; price: number; pk?: string;
+  /** Lototron aylanadigan vaqt: hamma jonli ko'radi */
+  at?: number }
+/** Qatnashchi. Kaliti — tasodifiy chipta raqami (telefon belgisi bilan bog'lanmaydi). s — shifrlangan telefon */
 export interface GameEntry { n: string; r: 'p' | 'd'; h: 'trip' | 'cash'; t: number; ts: number; pl?: string; v?: VehicleType; pk?: string; s?: string }
 /** G'olib: of — nechta chiptadan tanlangani */
-export interface GameWin { tag: string; n: string; ts: number; of: number }
+export interface GameWin { tag: string; n: string; ts: number; of: number; /** telefonining oxirgi 4 raqami: hammaga e'lon qilinadi */ p4?: string }
 export interface Config {
   pul?: Pul;
   /** Yordam markazi: admin kiritadi */

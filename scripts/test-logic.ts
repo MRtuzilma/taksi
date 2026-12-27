@@ -1,6 +1,6 @@
 import { driverStars, missed, seeOf, served } from '../src/live/dispatch';
 import { balance, bonusRow, canPay, cashback, bornAt, cashStats, cleanLink, inviteUrl, dayFees, findDriver, fineRow, giftRow, phoneTag, pulOf, refRows, refSum, tierOf } from '../src/live/pul';
-import { fromInput, dayInput, gameFor, pickIndex, pool, ticketNo, tripsIn } from '../src/live/game';
+import { fromInput, dayInput, gameFor, leftText, newTicket, pickIndex, pool, ticketNo, tripsIn } from '../src/live/game';
 import { makeXlsx } from '../src/live/xlsx';
 import { writeFileSync } from 'node:fs';
 import type { Money } from '../src/live/types';
@@ -402,6 +402,8 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   const cnt = [0, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < 70_000; i++) cnt[pickIndex(7)]++;
   check('Lototron: imkoniyat hammada teng', cnt.every((x) => Math.abs(x - 10_000) < 500));
   let k = 0; check('Lototron: qoldiq birinchilarga ustunlik bermaydi', pickIndex(3, () => [4294967295, 5][k++]) === 2 && k === 2 && pickIndex(0) === -1);
+  check('Qolgan vaqt yozuvi', leftText((5 * 24 + 10) * 3600_000) === '5 kun 10 soat' && leftText((10 * 60 + 50) * 60_000) === '10 soat 50 daq' && leftText(140_000) === '2 daq 20 s' && leftText(20_000) === '20 soniya');
+  let c = 0; check('Band chipta raqami qayta berilmaydi', /^[0-9a-f]{6}$/.test(newTicket(() => c++ < 3)) && c === 4);
   const e = (n: string) => ({ n, r: 'p' as const, h: 'trip' as const, t: 10, ts: 1 });
   check('Yutgan odam qayta tanlanmaydi', pool({ b: e('B'), a: e('A') }, [{ tag: 'a', n: 'A', ts: 1, of: 2 }]).map(([t]) => t).join() === 'b' && ticketNo('0000ff') === '00000255');
   const z = applyMessage(applyMessage({ gwn: {} } as never, ['gwn', 'y', 'a'], { tag: 'a', n: 'A', ts: 1, of: 2 }, false), ['gwn', 'y', 'a'], null, false);

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { pickIndex, pool, ticketNo } from '../live/game';
 import { useLive } from '../live/LiveStore';
-import { audio } from '../live/location';
+import { audio, useAwake } from '../live/location';
 import { getLook } from '../live/look';
 import type { Game, GameEntry } from '../live/types';
 import { say, warmVoice } from '../live/voice';
@@ -28,15 +28,17 @@ const fanfare = () => { try { [[523, 0], [659, 0.13], [784, 0.26], [1047, 0.42]]
 interface Ball { x: number; y: number; vx: number; vy: number; c: string; t: string; a: number }
 type Phase = 'idle' | 'mix' | 'out' | 'code' | 'win';
 
-export function Stage({ g, onClose }: { g: Game; onClose: () => void }) {
-  const live = useLive(), all = live.entriesOf(g.id), wins = live.winsOf(g.id);
+/** admin — boshqaradi; aks holda tomoshabin: admin bosganda uning ekranida ham birga aylanadi */
+export function Stage({ g, admin = false, tel = {}, mine, onInfo, onClose }: { g: Game; admin?: boolean; tel?: Record<string, string>; mine?: string; onInfo?: () => void; onClose: () => void }) {
+  const live = useLive(), { now, ready } = live, all = live.entriesOf(g.id), wins = live.winsOf(g.id);
   const list = useMemo(() => Object.entries(all).sort(([, a], [, b]) => a.ts - b.ts), [all]), left = pool(all, wins);
-  const [phase, setPhase] = useState<Phase>('idle'), [test, setTest] = useState(false), [win, setWin] = useState<{ tag: string; e: GameEntry } | null>(null), [shown, setShown] = useState(0);
+  const [phase, setPhase] = useState<Phase>('idle'), [test, setTest] = useState(false), [win, setWin] = useState<{ tag: string; n: string; p4?: string } | null>(null), [shown, setShown] = useState(0);
   const [tickets, setTickets] = useState(false), [sure, setSure] = useState(false), [bar, setBar] = useState(true), [full, setFull] = useState(false);
   const cv = useRef<HTMLCanvasElement>(null), fx = useRef<HTMLCanvasElement>(null), root = useRef<HTMLDivElement>(null), timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const ph = useRef<Phase>('idle'), balls = useRef<Ball[]>([]), t0 = useRef(0), party = useRef(0), picked = useRef('');
   const move = (p: Phase) => { ph.current = p; t0.current = performance.now(); setPhase(p); };
   const later = (f: () => void, ms: number) => { timers.current.push(setTimeout(f, ms)); };
+  useAwake(true);
   useEffect(() => { warmVoice(); return () => timers.current.forEach(clearTimeout); }, []);
   useEffect(() => { const f = () => setFull(!!document.fullscreenElement), k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.fullscreenElement && ['idle', 'win'].includes(ph.current)) onClose(); }; document.addEventListener('fullscreenchange', f); window.addEventListener('keydown', k); return () => { document.removeEventListener('fullscreenchange', f); window.removeEventListener('keydown', k); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -100,13 +102,9 @@ export function Stage({ g, onClose }: { g: Game; onClose: () => void }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  function start(real: boolean) {
-    const p = real ? left : samples();
-    if (!p.length || !['idle', 'win'].includes(ph.current) || (real && !live.ready)) return;
-    const [tag, e] = p[pickIndex(p.length)];
-    // Haqiqiy tanlovda natija avval yoziladi: sahifani yangilab, boshqasini tanlab bo'lmaydi
-    if (real) live.addWin(g.id, { tag, n: e.n, ts: Date.now(), of: p.length });
-    setSure(false); setTickets(false); setBar(false); setTest(!real); setWin({ tag, e }); setShown(0); picked.current = ticketNo(tag); party.current = 0; fill(p);
+  /** Aylantirish: admin ham, tomoshabin ham shu yerdan */
+  function play(w: { tag: string; n: string; p4?: string }, from: [string, GameEntry][], real: boolean) {
+    setSure(false); setTickets(false); setBar(false); setTest(!real); setWin(w); setShown(0); picked.current = ticketNo(w.tag); party.current = 0; fill(from);
     const mix = matchMedia('(prefers-reduced-motion: reduce)').matches ? 800 : 6000;
     audio(); move('mix');
     later(() => { const i = balls.current.findIndex((b) => b.t === picked.current.slice(-2)); if (i >= 0) balls.current.splice(i, 1); move('out'); tick(true); }, mix);
@@ -116,27 +114,50 @@ export function Stage({ g, onClose }: { g: Game; onClose: () => void }) {
     later(() => { const v = getLook().voice; void say('drawn', v === 'off' ? 'madina' : v); }, mix + 6500);
     later(() => setBar(true), mix + 11_000);
   }
+  function start(real: boolean) {
+    const p = real ? left : samples();
+    if (!p.length || !['idle', 'win'].includes(ph.current) || (real && (!ready || wait))) return;
+    const [tag, e] = p[pickIndex(p.length)], p4 = real ? tel[tag]?.slice(-4) : '1234';
+    // Haqiqiy tanlovda natija avval yoziladi: sahifani yangilab, boshqasini tanlab bo'lmaydi
+    if (real) { seen.current.add(tag); live.addWin(g.id, { tag, n: e.n, ts: Date.now(), of: p.length, p4 }); }
+    play({ tag, n: e.n, p4 }, p, real);
+  }
+  // TOMOSHABIN: admin bosishi bilan g'olib yozuvi keladi va lototron shu yerda ham aylanadi. Kechikib kirgan natijani ko'radi
+  const seen = useRef(new Set<string>());
+  useEffect(() => {
+    if (!ready || !['idle', 'win'].includes(ph.current)) return;
+    const next = wins.find((w) => !seen.current.has(w.tag));
+    if (!next) return;
+    if (Date.now() - next.ts < 12_000) { seen.current.add(next.tag); play(next, [...left, ...(all[next.tag] ? [[next.tag, all[next.tag]] as [string, GameEntry]] : [])], true); return; }
+    wins.forEach((w) => { if (Date.now() - w.ts >= 12_000) seen.current.add(w.tag); });
+    if (!admin) { const w = wins[wins.length - 1]; setWin(w); setShown(8); picked.current = ticketNo(w.tag); move('win'); }
+  }, [ready, wins.length, phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wait = !!g.at && now < g.at, secs = g.at ? Math.max(0, Math.ceil((g.at - now) / 1000)) : 0;
+  const clock = [[Math.floor(secs / 86400), 'kun'], [Math.floor(secs / 3600) % 24, 'soat'], [Math.floor(secs / 60) % 60, 'daqiqa'], [secs % 60, 'soniya']] as const;
   const code = win ? ticketNo(win.tag) : '', busy = phase !== 'idle' && phase !== 'win', dark = 'rounded-2xl px-5 text-base font-extrabold';
   const fullScreen = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void root.current?.requestFullscreen?.().catch(() => {}); };
   const wonTag = (t: string) => wins.some((w) => w.tag === t) && !(busy && win?.tag === t);
   return createPortal(
-    <div ref={root} role="dialog" aria-label="Lototron" onClick={() => { if (phase === 'win') setBar(true); }} className="ug-stage fixed inset-0 z-[9990] flex flex-col items-center overflow-hidden text-[#fff]">
+    <div ref={root} role="dialog" aria-label="Lototron" onClick={() => { if (phase === 'win') setBar(true); }} data-admin={admin || undefined} className="ug-stage fixed inset-0 z-[9990] flex flex-col items-center overflow-hidden text-[#fff]">
       <span aria-hidden="true" className="beams" />
       <div className="relative z-10 flex w-full flex-none items-center justify-center gap-3 px-4 pt-[max(18px,env(safe-area-inset-top))]"><Logo size={46} tile /><span className="text-[32px] leading-none"><Wordmark /></span></div>
       <div className="relative z-10 mt-3 flex-none px-5 text-center">{test && phase !== 'idle' ? <span className="mb-1 inline-block rounded-full bg-[#FF7A59] px-3 py-1 text-[13px] font-extrabold text-[#101817]">Sinov, natija yozilmaydi</span> : <span className="block text-[13px] font-extrabold uppercase tracking-[.2em] text-[#7FEDE1]">Yutuqli o‘yin</span>}<b className="block text-[clamp(22px,5.5vw,36px)] leading-tight">{g.title}</b></div>
       <div className="relative z-10 flex min-h-0 w-full flex-1 items-center justify-center"><canvas ref={cv} aria-hidden="true" style={{ width: 'min(94vw, 50vh)', height: 'min(94vw, 50vh)' }} /></div>
       <div aria-live="polite" className="relative z-10 flex min-h-[168px] w-full flex-none flex-col items-center justify-center gap-2 px-4 text-center">
-        {phase === 'idle' && <><b className="text-[clamp(24px,6vw,38px)] leading-tight">{list.length ? `${left.length} ta chipta` : 'Chiptalar kutilmoqda'}</b><span className="text-base text-[#BFEFE9]">Har kimda bittadan. Imkoniyat hammada teng!</span></>}
+        {phase === 'idle' && wait && <><span className="text-base font-bold text-[#BFEFE9]">O‘yin boshlanishiga qoldi</span><span className="flex gap-2">{clock.filter(([v], i) => i > 0 || v > 0).map(([v, t]) => <span key={t} className="flex min-w-[70px] flex-col items-center rounded-2xl bg-[#ffffff1f] px-2 py-2"><b className="text-[clamp(34px,10vw,54px)] leading-none tabular-nums">{String(v).padStart(2, '0')}</b><span className="mt-1 text-[13px] font-bold text-[#BFEFE9]">{t}</span></span>)}</span><span className="text-[15px] text-[#BFEFE9]">{list.length} ta chipta qatnashyapti</span></>}
+        {phase === 'idle' && !wait && (g.at || !admin) && !(admin && !g.at) && <><b className="ug-beat text-[clamp(26px,7vw,42px)] leading-tight">{g.at ? 'Vaqt boshlandi!' : 'Lototron'}</b><span className="text-lg font-bold text-[#BFEFE9]">{g.at ? 'Hozir lototron aylanadi' : 'Admin aylantirganda shu yerda ko‘rasiz'}</span></>}
+        {phase === 'idle' && !wait && admin && !g.at && <><b className="text-[clamp(24px,6vw,38px)] leading-tight">{list.length ? `${left.length} ta chipta` : 'Chiptalar kutilmoqda'}</b><span className="text-base text-[#BFEFE9]">Har kimda bittadan. Imkoniyat hammada teng!</span></>}
         {phase === 'mix' && <b className="ug-beat text-[clamp(26px,7vw,42px)] leading-tight">G‘olib kim bo‘ladi?</b>}
         {(phase === 'out' || phase === 'code' || phase === 'win') && <>
           <span className="text-sm font-bold text-[#BFEFE9]">Chipta raqami</span>
           <span className="flex gap-1.5" aria-label={shown >= 8 ? code : undefined}>{[...code].map((d, i) => <span key={i} className={`flex h-[52px] w-[36px] items-center justify-center rounded-xl text-[30px] font-extrabold ${i < shown ? 'ug-flip bg-[#fff] text-[#101817]' : 'bg-[#ffffff22] text-transparent'}`}>{i < shown ? d : '0'}</span>)}</span>
-          {phase === 'win' && win && <span className="ug-rise mt-1 flex flex-col items-center"><span className="flex items-center gap-2 text-lg font-extrabold text-[#FFC61A]"><Gift size={30} />Tabriklaymiz!</span><b className="max-w-[92vw] break-words text-[clamp(38px,11vw,72px)] leading-[1.05]">{win.e.n}</b></span>}
+          {phase === 'win' && win && <span className="ug-rise mt-1 flex flex-col items-center"><span className="flex items-center gap-2 text-lg font-extrabold text-[#FFC61A]"><Gift size={30} />Tabriklaymiz!</span><b className="max-w-[92vw] break-words text-[clamp(38px,11vw,72px)] leading-[1.05]">{win.n}</b><span className="mt-1 text-lg font-bold text-[#BFEFE9]">{win.tag === mine ? 'Bu siz! ' : ''}{win.p4 ? `Telefoni oxiri: ${win.p4}` : ''}</span></span>}
         </>}
       </div>
       <div className={`relative z-20 flex min-h-[76px] w-full flex-none flex-wrap items-center justify-center gap-2 px-3 pb-[max(14px,env(safe-area-inset-bottom))] transition-opacity duration-500 ${bar && !busy ? '' : 'pointer-events-none opacity-0'}`} onClick={(e) => e.stopPropagation()}>
-        {sure ? <><span className="w-full text-center text-[15px] font-bold">{left.length} ta chiptadan bittasi tanlanadi. Natijani o‘zgartirib bo‘lmaydi.</span><button onClick={() => setSure(false)} className={`${dark} h-14 bg-[#ffffff22]`}>Yo‘q</button><button onClick={() => start(true)} className={`${dark} h-14 bg-[#FFC61A] text-[#101817]`}>Ha, boshlansin</button></>
-          : <>{left.length > 0 && <button disabled={!live.ready} onClick={() => setSure(true)} className={`${dark} h-14 bg-[#FFC61A] text-[#101817] disabled:opacity-50`}>{wins.length ? 'Yana bitta g‘olib' : 'G‘olibni aniqlash'}</button>}
+        {!admin ? <>{onInfo && <button onClick={onInfo} className={`${dark} h-14 bg-[#fff] text-[#101817]`}>Shartlari va chiptam</button>}<button onClick={onClose} className={`${dark} h-14 bg-[#ffffff22]`}>Yopish</button></>
+        : sure ? <><span className="w-full text-center text-[15px] font-bold">{left.length} ta chiptadan bittasi tanlanadi. Natijani o‘zgartirib bo‘lmaydi.</span><button onClick={() => setSure(false)} className={`${dark} h-14 bg-[#ffffff22]`}>Yo‘q</button><button onClick={() => start(true)} className={`${dark} h-14 bg-[#FFC61A] text-[#101817]`}>Ha, boshlansin</button></>
+          : <>{left.length > 0 && <button disabled={!ready || wait} onClick={() => setSure(true)} className={`${dark} h-14 bg-[#FFC61A] text-[#101817] disabled:opacity-50`}>{wins.length ? 'Yana bitta g‘olib' : 'G‘olibni aniqlash'}</button>}
             <button onClick={() => setTickets(true)} className={`${dark} h-14 bg-[#fff] text-[#101817]`}>Chiptalar ({list.length})</button>
             <button onClick={() => start(false)} className={`${dark} h-14 bg-[#ffffff22]`}>Sinab ko‘rish</button>
             {!!document.documentElement.requestFullscreen && <button aria-label={full ? 'Kichraytirish' : 'To‘liq ekran'} onClick={fullScreen} className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#ffffff22]"><Icon name="full" /></button>}

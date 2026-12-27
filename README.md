@@ -1,6 +1,10 @@
-# SHAHARGA — sinov versiyasi (v0.28)
+# SHAHARGA — sinov versiyasi (v0.29)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.29 da nima yangi
+- **Jonli lototron:** admin aylanish vaqtini belgilaydi (`game.at`). Sovg'a tagida orqaga sanaladi, vaqti kelganda ▶ chiqadi. Admin bosganda g'olib yozuvi (`gwn`) keladi va `Stage` oynasi ochiq hammada birga aylanadi. G'olibning ismi va telefonining oxirgi 4 raqami e'lon qilinadi.
+- Chipta raqami endi tasodifiy: telefon belgisi faqat «chipta olgan» deb alohida turadi (`gmk`), chiptaga bog'lanmaydi.
 
 ## v0.28 da nima yangi
 - **Tezlik:** shaharda belgi qo'yilganda piyoda yo'l hisobi telefonni qotirardi. Ko'chalar kataklarga bo'lindi (`SegGrid`), oxirgi 4 ta hudud eslab qolinadi. Protsessor 4 barobar sekinlashtirilgan sinovda eng uzun to'xtash 4-5 s edi, 0,1-0,4 s bo'ldi.

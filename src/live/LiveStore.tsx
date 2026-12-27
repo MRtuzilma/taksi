@@ -30,6 +30,7 @@
 //   ROOT/phn/<belgi>               shu telefon raqami oldin ro'yxatdan o'tgan (raqamning o'zi ham, egasi ham yozilmaydi)
 //   ROOT/ref/<belgi>               do'st taklifi: kim chaqirgani
 //   ROOT/gam/<o'yin>/<belgi>        yutuqli o'yin qatnashchisi (o'chirilmaydi)
+//   ROOT/gmk/<o'yin>/<belgi>        shu telefon chipta olgan (qaysi chipta ekani yozilmaydi)
 //   ROOT/gwn/<o'yin>/<belgi>        g'olib (o'chirilmaydi)
 //   ROOT/reg/<haydovchiId>          haydovchilar ro'yxati (telefonning faqat oxirgi 4 raqami bilan)
 //   ROOT/cfg                        admin sozlamalari
@@ -77,10 +78,11 @@ interface Raw {
   ref: Record<string, Invite>;
   gam: Record<string, Record<string, GameEntry>>;
   gwn: Record<string, Record<string, GameWin>>;
+  gmk: Record<string, Record<string, { k: 1 }>>;
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, phn: {}, ref: {}, gam: {}, gwn: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, phn: {}, ref: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -406,7 +408,9 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     myTag: tag,
     entriesOf: (g?: string): Record<string, GameEntry> => raw.gam[g ?? ''] ?? NONE,
     winsOf: (g?: string) => Object.values(raw.gwn[g ?? ''] ?? {}).sort((a, b) => a.ts - b.ts),
-    enterGame: (g: string, t: string, e: GameEntry) => publish(`gam/${g}/${t}`, e),
+    /** Shu telefon raqamiga chipta berilganmi */
+    gotTicket: (g?: string) => !!tag && !!raw.gmk[g ?? '']?.[tag],
+    enterGame: (g: string, id: string, e: GameEntry) => { if (tag) publish(`gmk/${g}/${tag}`, { k: 1 }); publish(`gam/${g}/${id}`, e); },
     addWin: (g: string, w: GameWin) => publish(`gwn/${g}/${w.tag}`, w),
     /** Do'stning birinchi safari tugadi: ikkalasiga ham cashback */
     awardRef: (t: string | undefined, friend: string) => { if (!t) return; const inv = rawRef.current.ref[t]; for (const [who, r] of refRows(rawRef.current.pul[inv?.by ?? ''], pulOf(rawRef.current.cfg.pul), inv, t, friend, Date.now())) publish(`pul/${who}/${r[0]}`, r[1]); },
@@ -470,6 +474,7 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     // Hisob yozuvi o'chirilmaydi va o'zgarmaydi: birinchi kelgani qoladi
     case 'pul': return !val || !Number.isFinite((val as Money).n) || r.pul[id]?.[sub] ? r : { ...r, pul: put2(r.pul) };
     case 'gam': return !val || r.gam[id]?.[sub] ? r : { ...r, gam: put2(r.gam) };
+    case 'gmk': return !val || r.gmk[id]?.[sub] ? r : { ...r, gmk: put2(r.gmk) };
     case 'gwn': return !val || r.gwn[id]?.[sub] ? r : { ...r, gwn: put2(r.gwn) };
     case 'phn': return !val || r.phn[id] ? r : { ...r, phn: put(r.phn) };
     case 'ref': return !val || r.ref[id] ? r : { ...r, ref: put(r.ref) }; // birinchi taklif qoladi
