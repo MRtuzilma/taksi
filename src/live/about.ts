@@ -3,6 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
+  { v: '0.32', d: '27.12.2026', all: ['Lototronda boshlovchi videosi tagida «Jonli efir» yozuvi.'], dr: ['Tarif ikki xil bo‘lishi mumkin: kunlik yoki safardan foiz. Qaysi biri ishlayotgani «Hisobim»da ko‘rinadi.'] },
   { v: '0.31', d: '27.12.2026', all: ['Lototron yangi ko‘rinishda: boshlovchi ekranida nima bo‘lsa, sizda ham aynan shu ko‘rinadi.'] },
   { v: '0.30', d: '27.12.2026', all: ['Yutuqli o‘yinda hamma yutuqlar rasmi bilan ko‘rinadi, boshlovchini jonli eshitasiz va ko‘rasiz.'] },
   { v: '0.29', d: '27.12.2026', all: ['Yutuqli o‘yin bo‘lsa, xaritadagi sovg‘a tagida qolgan vaqt ko‘rinadi. Vaqti kelganda lototronni jonli tomosha qilasiz.'] },

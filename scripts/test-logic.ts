@@ -1,5 +1,5 @@
 import { driverStars, missed, seeOf, served } from '../src/live/dispatch';
-import { balance, bonusRow, canPay, cashback, bornAt, cashStats, cleanLink, inviteUrl, dayFees, findDriver, fineRow, giftRow, phoneTag, pulOf, refRows, refSum, tierOf } from '../src/live/pul';
+import { balance, bonusRow, canPay, cashback, bornAt, cashStats, cleanLink, inviteUrl, dayFees, pctRow, findDriver, fineRow, giftRow, phoneTag, pulOf, refRows, refSum, tierOf } from '../src/live/pul';
 import { fromInput, dayInput, alarmStage, gameFor, gameIcs, leftText, maskPhone, titleOf, units, winPhone, newTicket, pickIndex, pool, ticketNo, tripsIn } from '../src/live/game';
 import { pack, toRate, unpack } from '../src/live/cast';
 import { makeXlsx } from '../src/live/xlsx';
@@ -356,6 +356,12 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   d = add({}, dayFees({}, P, ['birga', 'butun', 'komfort'], t));
   check('Yengil avto: har tarif alohida, qarz manfiy chiqadi', balance(d) === -9000);
   check('Tarif safarga qarab topiladi', tierOf('damas', { lineId: 'l' }) === 'damas' && tierOf('yengil', { lineId: 'l' }) === 'birga' && tierOf('yengil', {}) === 'butun' && tierOf('yengil', { comfort: true }) === 'komfort');
+  const F = pulOf({ on: true, pct: { damas: { on: true, n: 7.5, day: false } } }), o1 = { id: 'o1', price: 8000 };
+  let f = add({}, [...dayFees({}, F, ['damas'], t), pctRow({}, F, 'damas', o1, t)]);
+  check('Foizli tarif: 8 000 dan 7,5% = 600, kunlik yechilmaydi, safardan bir marta', balance(f) === -600 && !pctRow(f, F, 'damas', o1, t) && balance(add(f, [pctRow(f, F, 'damas', { id: 'o2', price: 8000 }, t)])) === -1200 && cashback(f) === 0);
+  check('Yengilga foiz alohida, o‘chiq bo‘lsa faqat kunlik', !pctRow({}, F, 'yengil', o1, t) && dayFees({}, F, ['birga', 'butun'], t).length === 2);
+  f = add({}, dayFees({}, pulOf({ on: true, pct: { yengil: { on: true, n: 10, day: true } } }), ['birga', 'butun'], t));
+  check('Ikkalasi birga yoqilsa, kunlik ham yechiladi: 3 000 + 2 000', balance(f) === -5000 && !pctRow({}, pulOf({ pct: F.pct }), 'damas', o1, t));
   let w: Record<string, Money> = {};
   for (let i = 0; i < 8; i++) { w = add(w, [bonusRow(w, P, 'o' + i, t)]); w = add(w, [bonusRow(w, P, 'o' + i, t)]); }
   check('Har safar uchun bir marta cashback', cashback(w) === 8000);

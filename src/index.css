@@ -136,8 +136,6 @@ button.bg-brand:not(:disabled):hover { background-color: #0fc0af; }
 
 /* LOTOTRON SAHNASI */
 .ug-stage { background: radial-gradient(120% 70% at 50% 34%, #0F7F75 0%, #0A4A45 46%, #071F1D 100%); }
-/* Boshlovchi videosi: ramkasiz, chetlari fonga asta-sekin erib ketadi */
-.ug-face { -webkit-mask-image: radial-gradient(closest-side, #000 58%, rgba(0, 0, 0, .55) 76%, transparent 97%); mask-image: radial-gradient(closest-side, #000 58%, rgba(0, 0, 0, .55) 76%, transparent 97%); }
 @keyframes ug-flip { from { transform: rotateX(90deg) scale(1.25); } to { transform: none; } }
 @keyframes ug-rise { 0% { opacity: 0; transform: translateY(26px) scale(.7); } 60% { transform: translateY(-4px) scale(1.06); } 100% { opacity: 1; transform: none; } }
 @keyframes ug-beat { 50% { transform: scale(1.06); } }

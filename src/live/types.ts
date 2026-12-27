@@ -284,10 +284,12 @@ export interface Weather { ts: number; temp: number; code: number; mm: number; /
 /** HISOB YOZUVI. Haydovchiniki: top — admin to'ldirgan (yoki ayirgan), day — kunlik to'lov, cash — yo'lovchi cashbackdan to'lagan.
  *  Yo'lovchiniki: bonus — safar uchun, spend — yo'l haqiga, fine — bekor qilgani uchun ayirilgan.
  *  Ikkalasida: ref — do'st chaqirgani uchun. gift — yangi haydovchiga boshlang'ich summa. game — yutuqli o'yin chiptasi */
-export interface Money { n: number; k: 'top' | 'day' | 'cash' | 'bonus' | 'spend' | 'fine' | 'ref' | 'gift' | 'game'; ts: number; t?: Tier }
+export interface Money { n: number; k: 'top' | 'day' | 'cash' | 'bonus' | 'spend' | 'fine' | 'ref' | 'gift' | 'game' | 'pct'; ts: number; t?: Tier; /** foizli tarifda: necha foiz */ p?: number }
+/** FOIZLI TARIF (har mashina turiga alohida): n — har safar narxidan foiz, day — kunlik summa ham olinadimi */
+export interface Pct { on: boolean; n: number; day: boolean }
 /** Admin sozlamasi: on — haydovchilar hisobi, cash — yo'lovchilar cashbacki, fee — kunlik to'lovlar, tel — haydovchi qo'ng'iroq qiladigan raqam */
 /** cash — cashbackning birortasi yoqilgan. cbTrip, cbRef, cbPay — admin tugmalari: safar uchun, do'st uchun, yo'l haqini undan to'lash */
-export interface Pul { on: boolean; cash: boolean; cbTrip?: boolean; cbRef?: boolean; cbPay?: boolean; fee: Record<Tier, number>; bonus: number; tel?: string;
+export interface Pul { on: boolean; cash: boolean; cbTrip?: boolean; cbRef?: boolean; cbPay?: boolean; fee: Record<Tier, number>; bonus: number; tel?: string; pct?: Partial<Record<VehicleType, Pct>>;
   /** Do'st chaqirgani uchun: chaqirgan ham, do'sti ham shuncha oladi. 0 — cashbacksiz taklif */
   ref: number;
   /** Do'stga yuboriladigan havola (admin belgilaydi). Bo'lmasa saytning o'zi */

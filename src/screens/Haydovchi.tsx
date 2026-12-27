@@ -21,7 +21,7 @@ import { AboutSheet, aboutBack, type AboutPage } from '../components/About';
 import { GameLayer, giftOf, useOnAir } from '../components/Game';
 import { gameFor, titleOf } from '../live/game';
 import { CashbackSheet, DriverWallet, InviteRow, InviteSheet, useCashNews } from '../components/Wallet';
-import { balance, bonusRow, dayFees, pulOf, driverCash, tierOf } from '../live/pul';
+import { balance, bonusRow, dayFees, pctRow, pulOf, driverCash, tierOf } from '../live/pul';
 import { Trips } from '../components/Trips';
 import { VERSION } from '../live/version';
 import { DriverStops } from '../components/Stops';
@@ -391,8 +391,9 @@ export default function Haydovchi() {
     }
     save([...l.map((o) => ({ id: o.id, name: o.pname, seats: o.seats, price: o.price, ts: t, from: o.pickup.label, to: o.drop.label })), ...log.filter((x) => !l.some((o) => o.id === x.id))]);
     setPay({ who: l.map((o) => ({ pid: o.pid, id: o.id, price: o.price, name: o.forName ?? o.pname })) });
-    // Kunlik to'lov va yo'lovchi cashbacki (yo'lovchi telefoni ham yozadi, raqami bir xil bo'lgani uchun ikki marta qo'shilmaydi)
+    // Kunlik tarif, foizli tarif va yo'lovchi cashbacki (yo'lovchi telefoni ham yozadi, raqami bir xil bo'lgani uchun ikki marta qo'shilmaydi)
     dayFees(live.walletOf(me.id), pul, l.map((o) => tierOf(me.vehicle, o)), t).forEach((r) => live.pay(me.id, r));
+    l.forEach((o) => live.pay(me.id, pctRow(live.walletOf(me.id), pul, me.vehicle, o, t)));
     l.forEach((o) => { live.pay(o.pid, bonusRow(live.walletOf(o.pid), pul, o.id, t)); live.awardRef(o.ref, o.pid); });
     live.awardRef(live.refTag, me.id);
     if (off === 'auto') setOff('');

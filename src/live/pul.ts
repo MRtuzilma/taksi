@@ -1,7 +1,7 @@
 // HISOB: haydovchi balansi, kunlik to'lov va yo'lovchi cashbacki.
 // Har bir o'zgarish alohida yozuv bo'lib turadi (ROOT/pul/<kimniki>/<yozuvId>), balans esa ularning yig'indisi.
 // Yozuv raqami safar yoki kundan yasaladi: ikki telefon bir vaqtda yozsa ham pul ikki marta qo'shilmaydi.
-import type { Invite, Money, OrderView, Pul, Tier, VehicleType } from './types';
+import type { Invite, Money, OrderView, Pct, Pul, Tier, VehicleType } from './types';
 
 export const PUL0: Pul = { on: false, cash: false, fee: { damas: 5000, birga: 3000, butun: 2000, komfort: 4000 }, bonus: 1000, ref: 5000, gift: 0 };
 /** Admin sozlamasi to'liq ko'rinishda. Oldingi bitta umumiy tugma (cash) uchala yangi tugmaga o'tadi */
@@ -17,7 +17,7 @@ export function pulOf(p?: Partial<Pul>): Pul {
 /** Cashback bo'limi ko'rinadimi: yig'ilyapti yoki yig'ilganini ishlatsa bo'ladi */
 export const cashSeen = (p: Pul, have: number) => p.cash || (have > 0 && p.on && !!p.cbPay);
 // Hisob egasi yo haydovchi, yo yo'lovchi: do'st cashbacki (ref) qaysi birida bo'lsa, o'shaniki
-const NOT_DRIVER = ['bonus', 'spend', 'fine'], NOT_PASS = ['top', 'day', 'cash', 'gift'];
+const NOT_DRIVER = ['bonus', 'spend', 'fine'], NOT_PASS = ['top', 'day', 'cash', 'gift', 'pct'];
 type Row = [id: string, m: Money];
 type Wallet = Record<string, Money> | undefined;
 const total = (w: Wallet, mine: boolean) => Object.values(w ?? {}).reduce((a, m) => ((mine ? NOT_DRIVER : NOT_PASS).includes(m.k) ? a : a + m.n), 0);
@@ -59,10 +59,20 @@ export const dayKey = (t: number) => { const d = new Date(t); return `${d.getFul
 export const tierOf = (v: VehicleType | undefined, o: Pick<OrderView, 'lineId' | 'comfort'>): Tier => (v === 'damas' ? 'damas' : o.comfort ? 'komfort' : o.lineId ? 'birga' : 'butun');
 export const TIER_NAME: Record<Tier, string> = { damas: 'Damas', birga: 'Yo‘nalish (Birga)', butun: 'Butun mashina', komfort: 'Komfort' };
 
+/** Mashina turining foizli tarifi. Yandex Go va inDrive kabi: har tugagan safar narxidan. Boshida o'chiq, 10% */
+export const pctOf = (p: Pul, v: VehicleType | undefined): Pct => ({ on: false, n: 10, day: false, ...p.pct?.[v === 'damas' ? 'damas' : 'yengil'] });
+/** Shu mashinadan kunlik summa olinadimi: foiz yoqilgan bo'lsa, admin «ikkalasi ham» demaguncha olinmaydi */
+export const dailyOn = (p: Pul, v: VehicleType | undefined) => { const x = pctOf(p, v); return !x.on || x.day; };
+export const pctSum = (price: number, n: number) => Math.round((price * n) / 100);
+/** Foiz: safar tugaganda, har safardan bir marta */
+export function pctRow(w: Wallet, p: Pul, v: VehicleType | undefined, o: Pick<OrderView, 'id' | 'price'>, now: number): Row | null {
+  const x = pctOf(p, v), n = pctSum(o.price, x.n);
+  return p.on && x.on && n > 0 && !w?.[`p${o.id}`] ? [`p${o.id}`, { n: -n, k: 'pct', ts: now, p: x.n }] : null;
+}
 /** Kunlik to'lov: har tarif uchun kuniga bir marta, birinchi safar tugaganda */
 export function dayFees(w: Wallet, p: Pul, tiers: Tier[], now: number): Row[] {
   if (!p.on) return [];
-  return [...new Set(tiers)].filter((t) => p.fee[t] > 0 && !w?.[`k${dayKey(now)}-${t}`]).map((t) => [`k${dayKey(now)}-${t}`, { n: -p.fee[t], k: 'day', ts: now, t }]);
+  return [...new Set(tiers)].filter((t) => p.fee[t] > 0 && dailyOn(p, t === 'damas' ? 'damas' : 'yengil') && !w?.[`k${dayKey(now)}-${t}`]).map((t) => [`k${dayKey(now)}-${t}`, { n: -p.fee[t], k: 'day', ts: now, t }]);
 }
 /** Safar uchun cashback */
 export const bonusRow = (w: Wallet, p: Pul, orderId: string, now: number): Row | null => (p.cash && p.bonus > 0 && !w?.[`b${orderId}`] ? [`b${orderId}`, { n: p.bonus, k: 'bonus', ts: now }] : null);
@@ -101,4 +111,4 @@ export function findDriver<T extends { name: string; plate: string; p4?: string 
   return l.filter((d) => (/^\d{4}$/.test(s) && d.p4 === s) || d.plate.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').includes(s) || d.name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').includes(s));
 }
 export const signed = (n: number, som: (n: number) => string) => (n > 0 ? '+' : n < 0 ? '−' : '') + som(Math.abs(n));
-export const MONEY_NAME: Record<Money['k'], string> = { top: 'Admin to‘ldirdi', day: 'Kunlik to‘lov', cash: 'Yo‘lovchi cashbackdan to‘ladi', bonus: 'Safar uchun cashback', spend: 'Yo‘l haqi to‘landi', fine: 'Buyurtma bekor qilindi', ref: 'Do‘st chaqirish cashbacki', gift: 'Boshlang‘ich summa', game: 'Yutuqli o‘yin chiptasi' };
+export const MONEY_NAME: Record<Money['k'], string> = { top: 'Admin to‘ldirdi', day: 'Kunlik tarif', pct: 'Safardan foiz', cash: 'Yo‘lovchi cashbackdan to‘ladi', bonus: 'Safar uchun cashback', spend: 'Yo‘l haqi to‘landi', fine: 'Buyurtma bekor qilindi', ref: 'Do‘st chaqirish cashbacki', gift: 'Boshlang‘ich summa', game: 'Yutuqli o‘yin chiptasi' };

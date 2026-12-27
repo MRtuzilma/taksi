@@ -6,7 +6,7 @@ import { showPhone } from '../live/contact';
 import { isLive } from '../live/dispatch';
 import { som } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
-import { MONEY_NAME, TIER_NAME, balance, cashStats, cashback, cleanLink, dayKey, driverCash, findDriver, inviteUrl, pulOf, pulRaw, refSum, signed } from '../live/pul';
+import { MONEY_NAME, TIER_NAME, balance, cashStats, cashback, cleanLink, dailyOn, dayKey, driverCash, findDriver, inviteUrl, pctOf, pctSum, pulOf, pulRaw, refSum, signed } from '../live/pul';
 import type { Money, OrderView, Pul, Reg, Tier, VehicleType } from '../live/types';
 import { ConfirmButton, Icon, Overlay } from './ui';
 
@@ -22,13 +22,14 @@ function Sum({ value, onChange, label, hint }: { value: number; onChange: (n: nu
   );
 }
 
+const pctText = (n: number) => `${String(n).replace('.', ',')}%`;
 function History({ rows, max = 60 }: { rows: [string, Money][]; max?: number }) {
   const l = rows.sort((a, b) => b[1].ts - a[1].ts);
   if (!l.length) return <p className="text-[15px] text-ink-2">Hali harakat yo‘q.</p>;
   return <div>{l.slice(0, max).map(([id, m]) => (
-    <div key={id} className="flex items-center justify-between gap-3 border-b border-hair py-2.5 last:border-0"><span className="min-w-0 leading-tight"><b className="block text-[15px]">{m.k === 'top' && m.n < 0 ? 'Admin ayirdi' : MONEY_NAME[m.k]}{m.t ? `: ${TIER_NAME[m.t]}` : ''}</b><span className="text-[13px] text-ink-2">{when(m.ts)}</span></span><b className={`flex-none text-base ${m.n < 0 ? 'text-red-700' : 'text-brand-ink'}`}>{signed(m.n, som)}</b></div>))}</div>;
+    <div key={id} className="flex items-center justify-between gap-3 border-b border-hair py-2.5 last:border-0"><span className="min-w-0 leading-tight"><b className="block text-[15px]">{m.k === 'top' && m.n < 0 ? 'Admin ayirdi' : MONEY_NAME[m.k]}{m.t ? `: ${TIER_NAME[m.t]}` : ''}{m.p ? `: ${pctText(m.p)}` : ''}</b><span className="text-[13px] text-ink-2">{when(m.ts)}</span></span><b className={`flex-none text-base ${m.n < 0 ? 'text-red-700' : 'text-brand-ink'}`}>{signed(m.n, som)}</b></div>))}</div>;
 }
-const rowsOf = (w: Record<string, Money> | undefined, driver: boolean) => Object.entries(w ?? {}).filter(([, m]) => !(driver ? ['bonus', 'spend', 'fine'] : ['top', 'day', 'cash', 'gift']).includes(m.k));
+const rowsOf = (w: Record<string, Money> | undefined, driver: boolean) => Object.entries(w ?? {}).filter(([, m]) => !(driver ? ['bonus', 'spend', 'fine'] : ['top', 'day', 'cash', 'gift', 'pct']).includes(m.k));
 
 function Toggle({ on, title, text, disabled, onClick }: { on: boolean; title: string; text: string; disabled?: boolean; onClick: () => void }) {
   return (
@@ -42,7 +43,25 @@ function Toggle({ on, title, text, disabled, onClick }: { on: boolean; title: st
 const save = (live: ReturnType<typeof useLive>, x: Partial<Pul>) => { const o = pulRaw(live.cfg.pul), n = { ...o, ...x }, was = o.on && o.gift > 0; live.patchConfig({ pul: { ...n, cash: !!(n.cbTrip || n.cbRef), giftAt: n.on && n.gift > 0 ? (was ? o.giftAt : Date.now()) : undefined } }); };
 const SaveBtn = ({ same, off, onClick }: { same: boolean; off?: boolean; onClick: () => void }) => <button disabled={same || off} onClick={onClick} className="h-14 rounded-xl bg-brand text-base font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{same ? 'Saqlangan' : 'Saqlash'}</button>;
 
-/** ADMIN: haydovchilardan kunlik to'lov */
+/** Bitta mashina turining foizli tarifi */
+function PctCard({ v, say }: { v: VehicleType; say: (t: string) => void }) {
+  const live = useLive(), raw = pulRaw(live.cfg.pul), x = pctOf(raw, v), name = v === 'damas' ? 'Damas' : 'Yengil avto', [s, setS] = useState(String(x.n).replace('.', ','));
+  useEffect(() => setS(String(x.n).replace('.', ',')), [x.n]);
+  const n = Math.round(Number(s.replace(',', '.')) * 10) / 10, ok = n > 0 && n <= 50, put = (y: object) => save(live, { pct: { ...raw.pct, [v]: { ...x, ...y } } }), ex = v === 'damas' ? 8000 : 30000;
+  return (
+    <div className="flex flex-col gap-2">
+      <Toggle on={x.on} disabled={!live.ready} title={name} text={x.on ? `Har safar narxidan ${pctText(x.n)}` : 'Foiz olinmaydi'} onClick={() => { put({ on: !x.on }); say(`${name}: foizli tarif ${x.on ? 'o‘chirildi' : 'yoqildi'}.`); }} />
+      {x.on && <div className="flex flex-col gap-2.5 rounded-2xl bg-bg p-3.5">
+        <div className="flex items-center gap-2"><label className="flex min-w-0 flex-1 items-center gap-3"><b className="min-w-0 flex-1 text-[15px]">Necha foiz</b><span className="relative w-[104px] flex-none"><input inputMode="decimal" aria-label={`${name}: necha foiz`} value={s} onChange={(e) => setS(e.target.value.replace(/[^\d.,]/g, '').slice(0, 4))} className={`${input} pr-9 text-right`} /><span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[15px] text-ink-3">%</span></span></label>
+          <button disabled={!ok || n === x.n || !live.ready} onClick={() => { put({ n }); say(`${name}: ${pctText(n)} saqlandi.`); }} className="h-12 flex-none rounded-xl bg-brand px-4 text-sm font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{n === x.n ? 'Saqlangan' : 'Saqlash'}</button></div>
+        <p className="text-sm text-ink-2">{ok ? <>Masalan, {som(ex)}lik safardan <b className="text-ink">{som(pctSum(ex, n))}</b> yechiladi, haydovchiga {som(ex - pctSum(ex, n))} qoladi.</> : '0 dan katta, 50 dan oshmagan son yozing.'}</p>
+        <button role="switch" aria-checked={x.day} disabled={!live.ready} onClick={() => put({ day: !x.day })} className="flex min-h-11 items-center gap-3 text-left"><span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">Kunlik summa ham olinsin</b><span className="text-[13px] text-ink-2">{x.day ? 'Haydovchidan ikkalasi ham yechiladi' : 'Hozir faqat foiz yechiladi'}</span></span><span className={`flex h-7 w-12 flex-none items-center rounded-full px-1 ${x.day ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-5 w-5 rounded-full bg-[#fff] shadow" /></span></button>
+      </div>}
+    </div>
+  );
+}
+
+/** ADMIN: haydovchilar tarifi: kunlik summa va foiz */
 export function FeeSettings({ say, onHelp }: { say: (t: string) => void; onHelp: () => void }) {
   const live = useLive(), saved = pulRaw(live.cfg.pul), sig = JSON.stringify([saved.fee, saved.gift]), tel = live.cfg.help?.tels[0] ?? saved.tel;
   const [p, setP] = useState({ fee: saved.fee, gift: saved.gift });
@@ -50,15 +69,21 @@ export function FeeSettings({ say, onHelp }: { say: (t: string) => void; onHelp:
   const fee = (t: Tier) => (n: number) => setP({ ...p, fee: { ...p.fee, [t]: n } });
   return (
     <>
-      <Toggle on={saved.on} disabled={!live.ready} title="Haydovchilar hisobi" text="Haydovchida balans ochiladi, ishlagan kuni quyidagi summa yechiladi. O‘chirilsa, balanslar saqlanib turadi."
+      <Toggle on={saved.on} disabled={!live.ready} title="Haydovchilar hisobi" text="Haydovchida balans ochiladi, quyidagi tarif bo‘yicha yechiladi. O‘chirilsa, balanslar saqlanib turadi."
         onClick={() => { save(live, { on: !saved.on }); say(saved.on ? 'O‘chirildi. Balanslar saqlanib turadi.' : 'Yoqildi. Haydovchilarda balans ochildi.'); }} />
       <section className="flex flex-col rounded-2xl bg-white p-4">
-        <h2 className="text-lg font-extrabold">Bir kunlik summa</h2>
-        <p className="mb-1 text-sm text-ink-2">Shu tarifda birinchi safari tugaganda, kuniga bir marta yechiladi. Ishlamagan kuni yechilmaydi.</p>
+        <h2 className="text-lg font-extrabold">Kunlik tarif</h2>
+        <p className="mb-1 text-sm text-ink-2">Haydovchi shu xizmatdan foydalansa, birinchi safari tugaganda kuniga bir marta yechiladi. Bir kunda ham yo‘nalishda, ham butun mashina bo‘lib ishlasa, ikkalasi bir martadan yechiladi. Ishlamagan kuni yechilmaydi.</p>
+        {(['damas', 'yengil'] as const).filter((v) => !dailyOn(saved, v)).map((v) => <p key={v} className="my-1 rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">{v === 'damas' ? 'Damas' : 'Yengil avto'} hozir foizli tarifda: kunlik summasi yechilmaydi.</p>)}
         <Sum label="Damas" hint="Yo‘nalishda ishlasa" value={p.fee.damas} onChange={fee('damas')} />
         <Sum label="Yengil avto: yo‘nalish" hint="«Birga» tarifida ishlasa" value={p.fee.birga} onChange={fee('birga')} />
         <Sum label="Yengil avto: butun mashina" hint="Butun mashina buyurtmasini olsa" value={p.fee.butun} onChange={fee('butun')} />
         <Sum label="Yengil avto: Komfort" hint="Komfort buyurtmasini olsa" value={p.fee.komfort} onChange={fee('komfort')} />
+      </section>
+      <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
+        <div><h2 className="text-lg font-extrabold">Foizli tarif</h2><p className="text-sm text-ink-2">Har tugagan safar narxidan foiz yechiladi, bekor bo‘lgan buyurtmadan olinmaydi. Damas va yengil avtoga alohida yoqiladi. Yoqilgan mashinadan kunlik summa olinmaydi, xohlasangiz ikkalasini birga yoqasiz.</p></div>
+        {!saved.on && <p className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">Tepadagi «Haydovchilar hisobi» o‘chiq: hozir hech narsa yechilmaydi.</p>}
+        <PctCard v="damas" say={say} /><PctCard v="yengil" say={say} />
       </section>
       <section className="flex flex-col rounded-2xl bg-white p-4">
         <h2 className="text-lg font-extrabold">Yangi haydovchiga sovg‘a</h2>
@@ -163,7 +188,7 @@ export function DriverWallets({ v, q, setQ, onOther, say }: { v: VehicleType; q:
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3"><h2 className="text-lg font-extrabold">{name}</h2><span className="text-sm text-ink-2">{mine.length} ta{minus ? <b className="text-red-700">, {minus} tasi qarzda</b> : ''}</span></div>
-      {!on && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Hisob hali yoqilmagan: haydovchilar balansini ko‘rmaydi. «Kunlik to‘lov» bo‘limida yoqasiz.</p>}
+      {!on && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Hisob hali yoqilmagan: haydovchilar balansini ko‘rmaydi. «Tariflar» bo‘limida yoqasiz.</p>}
       <SendAll key={v} v={v} list={mine} say={say} />
       <label className="relative block"><Icon name="search" size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => { setQ(e.target.value); setOpen(null); }} aria-label="Haydovchini qidirish" placeholder="Telefon oxiri yoki avto raqami" className={`${input} !h-[52px] pl-11`} /></label>
       {other > 0 && <button onClick={onOther} className="h-11 rounded-xl bg-brand-soft text-sm font-extrabold text-brand-ink">{v === 'damas' ? 'Yengil avtolar' : 'Damaslar'} ro‘yxatida {other} ta topildi</button>}
@@ -219,7 +244,7 @@ function DriverRow({ d, live1, open, onOpen, say }: { d: Reg; live1: boolean; op
 /** HAYDOVCHI: balansi, kunlik to'lovlari va harakatlar */
 export function DriverWallet({ me, vehicle, comfort, onClose }: { me: string; vehicle: VehicleType; comfort: boolean; onClose: () => void }) {
   const live = useLive(), p = pulOf(live.cfg.pul), w = live.walletOf(me), b = balance(w), tg = live.cfg.help?.tg ?? live.cfg.tg, tel = live.cfg.help?.tels[0] ?? p.tel;
-  const tiers: Tier[] = vehicle === 'damas' ? ['damas'] : comfort ? ['birga', 'butun', 'komfort'] : ['birga', 'butun'];
+  const pct = pctOf(p, vehicle), tiers: Tier[] = vehicle === 'damas' ? ['damas'] : comfort ? ['birga', 'butun', 'komfort'] : ['birga', 'butun'];
   return (
     <Overlay title="Hisobim" onClose={onClose}>
       <div className="flex flex-col gap-4">
@@ -227,7 +252,8 @@ export function DriverWallet({ me, vehicle, comfort, onClose }: { me: string; ve
         {tel && <a href={`tel:${tel}`} className="flex h-14 items-center justify-center gap-2 rounded-xl2 bg-brand text-base font-extrabold text-ink"><Icon name="phone" size={20} />To‘ldirish uchun adminga qo‘ng‘iroq</a>}
         {tg && <a href={`https://t.me/${tg}`} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-line text-[15px] font-extrabold"><Icon name="send" size={18} />Telegram orqali yozish</a>}
         {!tel && !tg && <p className="text-center text-[15px] text-ink-2">Hisobni to‘ldirish uchun adminga murojaat qiling.</p>}
-        <div className="rounded-2xl bg-bg p-4"><b className="text-[15px]">Kunlik to‘lov</b>{tiers.map((t) => <div key={t} className="flex justify-between gap-3 pt-1.5 text-[15px]"><span className="text-ink-2">{TIER_NAME[t]}</span><span><b>{som(p.fee[t])}</b>{w?.[`k${dayKey(live.now)}-${t}`] ? <span className="text-brand-ink">, bugun yechildi</span> : ''}</span></div>)}<p className="mt-2 text-[13px] text-ink-2">Kuniga bir marta, shu tarifda birinchi safaringiz tugaganda yechiladi. Ishlamagan kuningiz yechilmaydi.</p></div>
+        {pct.on && <div className="rounded-2xl bg-bg p-4"><div className="flex justify-between gap-3 text-[15px]"><b>Foizli tarif</b><b>{pctText(pct.n)}</b></div><p className="mt-1 text-[13px] text-ink-2">Har tugagan safaringiz narxidan yechiladi. Masalan, {som(10000)}lik safardan {som(pctSum(10000, pct.n))}. Bekor bo‘lgan buyurtmadan olinmaydi.{dailyOn(p, vehicle) ? '' : ' Kunlik summa olinmaydi.'}</p></div>}
+        {dailyOn(p, vehicle) && <div className="rounded-2xl bg-bg p-4"><b className="text-[15px]">Kunlik tarif</b>{tiers.map((t) => <div key={t} className="flex justify-between gap-3 pt-1.5 text-[15px]"><span className="text-ink-2">{TIER_NAME[t]}</span><span><b>{som(p.fee[t])}</b>{w?.[`k${dayKey(live.now)}-${t}`] ? <span className="text-brand-ink">, bugun yechildi</span> : ''}</span></div>)}<p className="mt-2 text-[13px] text-ink-2">Kuniga bir marta, shu tarifda birinchi safaringiz tugaganda yechiladi. Ishlamagan kuningiz yechilmaydi.</p></div>}
         <div><b className="text-base">Harakatlar</b><History rows={rowsOf(w, true)} /></div>
       </div>
     </Overlay>

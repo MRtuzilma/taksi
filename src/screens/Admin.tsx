@@ -46,7 +46,7 @@ function shrink(file: File, maxW: number, q: number): Promise<string> {
 // BO'LIMLAR: har birida bitta ish. d — nima borligi (telefondagi ro'yxatda ko'rinadi)
 const GROUPS = [
   { t: 'Xarita', ic: 'map', d: 'Mashinalar va buyurtmalar jonli', subs: [['map', 'Xarita']] },
-  { t: 'Haydovchilar', ic: 'wheel', d: 'Ro‘yxat, balans va kunlik to‘lov', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['fee', 'Kunlik to‘lov']] },
+  { t: 'Haydovchilar', ic: 'wheel', d: 'Ro‘yxat, balans va tariflar', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['fee', 'Tariflar']] },
   { t: 'Yo‘nalishlar', ic: 'swap', d: 'Yo‘nalish, mahalla va yo‘llar', subs: [['lines', 'Yo‘nalishlar'], ['mfy', 'Mahallalar'], ['road', 'Mashina yo‘li'], ['foot', 'Piyoda yo‘lak']] },
   { t: 'Narxlar', ic: 'list', d: 'Tariflar, qor va yomg‘ir, Komfort', subs: [['price', 'Asosiy narxlar'], ['surge', 'Qo‘shimcha haq'], ['comfort', 'Komfort modellar']] },
   { t: 'Cashback', ic: 'wallet', d: 'Safar va do‘st uchun, hisobot', subs: [['cash', 'Sozlash'], ['pulC', 'Hisobot'], ['link', 'Do‘st havolasi']] },

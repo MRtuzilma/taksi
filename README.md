@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.31)
+# SHAHARGA — sinov versiyasi (v0.32)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.32 da nima yangi
+
+- Foizli tarif: Damas va yengil avtoga alohida yoqiladi, foizi alohida yoziladi. Har tugagan safar narxidan yechiladi.
+- Kunlik tarif oldingidek: har xizmat uchun kuniga bir marta. Foiz yoqilgan mashinadan olinmaydi (admin ikkalasini birga ham yoqa oladi).
+- Boshlovchi videosi yana aniq dumaloq, tagida «Jonli efir». Kamera yoqilsa mikrofon ham yoqiladi, uni alohida o‘chirsa bo‘ladi.
 
 ## v0.31 da nima yangi
 
