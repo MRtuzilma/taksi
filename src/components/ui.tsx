@@ -1,5 +1,5 @@
 // Umumiy kichik komponentlar: logotip, belgilar, tugmalar, ekran qobig'i, pastki menyu.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, useId } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { setLook, useLook, type Voice } from '../live/look';
 import { say } from '../live/voice';
@@ -207,6 +207,12 @@ export function Stars({ value = 0, onPick, size = 30 }: { value?: number; onPick
       <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
     </button>))}</span>;
 }
+/** SUN'IY INTELLEKT belgisi: «AI» va to'rt burchakli yulduzcha, binafsha-ko'k-pushti rangda */
+export function AiIcon({ size = 28, className = '' }: { size?: number; className?: string }) {
+  const id = 'ai' + useId().replace(/:/g, '');
+  return <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true" className={className}><defs><linearGradient id={id} x1="2" y1="25" x2="26" y2="3" gradientUnits="userSpaceOnUse"><stop stopColor="#2F6BFF" /><stop offset=".5" stopColor="#8B45F5" /><stop offset="1" stopColor="#EC4899" /></linearGradient></defs>
+    <path d="M3 24L8.800 9.500 14.600 24M5 19.200h7.600M19 14.500V24" stroke={`url(#${id})`} strokeWidth="2.900" strokeLinecap="round" strokeLinejoin="round" /><path d="M20.500 1.500c.6 3.700 1.800 4.900 5.500 5.500-3.700.6-4.900 1.800-5.500 5.500-.6-3.700-1.800-4.900-5.500-5.500 3.700-.6 4.900-1.800 5.500-5.500z" fill={`url(#${id})`} /></svg>;
+}
 /** Yulduz qatori: 4,5 bo'lsa to'rt yarim yulduz yonadi */
 export function StarBar({ value, size = 18 }: { value: number; size?: number }) {
   const row = <span className="flex flex-none">{[1, 2, 3, 4, 5].map((i) => <svg key={i} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="flex-none"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.900z" /></svg>)}</span>;
@@ -229,8 +235,8 @@ export function SectionLabel({ children }: { children: ReactNode }) {
   return <span className="text-xs font-extrabold tracking-wide text-ink-3">{children}</span>;
 }
 
-export function Avatar({ initials, tone = 'navy', size = 48 }: { initials: string; tone?: 'navy' | 'gold' | 'soft'; size?: number }) {
-  const t = { navy: 'bg-navy text-white', gold: 'bg-gold text-navy', soft: 'bg-brand-soft text-brand-ink' }[tone];
+export function Avatar({ initials, tone = 'soft', size = 48 }: { initials: string; tone?: 'navy' | 'gold' | 'soft'; size?: number }) {
+  const t = { navy: 'bg-brand text-ink', gold: 'bg-gold text-navy', soft: 'bg-brand-soft text-brand-ink' }[tone];
   return (
     <span style={{ width: size, height: size }} className={`flex flex-none items-center justify-center rounded-full text-base font-extrabold ${t}`}>
       {initials}

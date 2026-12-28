@@ -61,7 +61,7 @@ export function MahallaList({ title, extra, start, picked, onPicked, onPlace, on
         </label>
         {!nq && (
           <div className="relative flex gap-2 overflow-x-auto pb-1">
-            {DISTRICTS.map((x) => <button key={x.id} ref={x.id === d ? chip : undefined} aria-pressed={x.id === d} onClick={() => setD(x.id)} className={`h-10 flex-none rounded-full px-3.5 text-sm font-bold ${x.id === d ? 'bg-navy text-white' : 'bg-soft'}`}>{x.n.replace(/ tumani$/, '')}</button>)}
+            {DISTRICTS.map((x) => <button key={x.id} ref={x.id === d ? chip : undefined} aria-pressed={x.id === d} onClick={() => setD(x.id)} className={`h-10 flex-none rounded-full px-3.5 text-sm font-bold ${x.id === d ? 'bg-brand text-ink' : 'bg-soft'}`}>{x.n.replace(/ tumani$/, '')}</button>)}
           </div>
         )}
         <div className="flex items-center justify-between gap-3">
@@ -82,7 +82,7 @@ export function MahallaList({ title, extra, start, picked, onPicked, onPlace, on
           );
         })}
         {!list.length && <p className="py-4 text-center text-[15px] text-ink-2">{only && !nq ? 'Bu tumanda hamma mahallaning joyi ma’lum.' : 'Bunday mahalla topilmadi.'}</p>}
-        {q.trim().length > 2 && !MAHALLAS.some((m) => m.d === d && norm(m.n) === nq) && <button onClick={() => { onAdd(d, q.trim()); setQ(''); }} className="min-h-12 rounded-xl bg-navy px-3 text-[15px] font-extrabold text-white">«{q.trim()}»ni {districtName(d)}ga qo‘shish</button>}
+        {q.trim().length > 2 && !MAHALLAS.some((m) => m.d === d && norm(m.n) === nq) && <button onClick={() => { onAdd(d, q.trim()); setQ(''); }} className="min-h-12 rounded-xl bg-brand px-3 text-[15px] font-extrabold text-ink">«{q.trim()}»ni {districtName(d)}ga qo‘shish</button>}
       </div>
     </Overlay>
   );
@@ -116,7 +116,7 @@ function MainStop({ m, at, onClose }: { m: Mahalla; at: LatLng | null; onClose: 
       </div>
       <p role="status" className={`mt-2 text-[15px] font-bold ${pass.length ? 'text-brand-ink' : 'text-red-700'}`}>{!near.length ? 'Yo‘nalishlar hisoblanmoqda…' : pass.length ? `Shu yerdan o‘tadi: ${pass.map((x) => `${x.no}-yo‘nalish`).join(', ')}` : `Bu yerdan yo‘nalish o‘tmaydi. Eng yaqini ${near[0].no}-yo‘nalish, ${fmtKm(near[0].on.m)}.`}</p>
       {near.length > 0 && !pass.length && <>
-        <button onClick={() => setGo({ ...near[0].on.at, key: String(Date.now()) })} className="mt-2 h-12 w-full rounded-xl bg-navy text-[15px] font-extrabold text-white">Belgini eng yaqin yo‘lga qo‘yish</button>
+        <button onClick={() => setGo({ ...near[0].on.at, key: String(Date.now()) })} className="mt-2 h-12 w-full rounded-xl bg-brand text-[15px] font-extrabold text-ink">Belgini eng yaqin yo‘lga qo‘yish</button>
         <p className="mt-2 text-[13px] text-ink-2">Mashinalar mahalla ichiga kirsa, avval «Yo‘nalishlar» bo‘limida yo‘lni shu yerdan o‘tkazing.</p>
       </>}
       <label className="mt-3 flex flex-col gap-1.5"><span className="text-[13px] font-bold">Bekat nomi</span>

@@ -334,6 +334,8 @@ export interface GameWin { tag: string; n: string; ts: number; of: number; /** n
 export interface Config {
   pul?: Pul;
   blk?: BlackCfg;
+  /** Har yili o'zgaradigan bayram va dam olish kunlari, YYYYMMDD (hayitlar, ko'chirilgan kunlar) */
+  hol?: string[];
   /** Yordam markazi: admin kiritadi */
   help?: { tels: string[]; mail?: string; tg?: string };
   game?: Game;

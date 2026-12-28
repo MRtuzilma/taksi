@@ -31,7 +31,7 @@ export function BlackSheet({ me, line, onDone, onClose }: { me: { id: string; pl
         <button aria-expanded={on} onClick={() => setPick(on ? null : x.id)} className="flex min-h-16 w-full items-center gap-3 px-3.5 py-2 text-left"><span className="min-w-0 flex-1 leading-tight"><b className="block text-lg tracking-wide">{x.plate}</b><span className="block truncate text-[14px] text-ink-2">{out ? `${live.blackList(x.id).length} ta chorniy, ${v.length}/${c.votes} kishi so‘radi` : kind(x)}</span></span>{(out ? said : old) ? <span className="flex-none text-[13px] font-bold text-ink-2">{out ? 'So‘ragansiz' : 'Bugun belgilangan'}</span> : <Icon name={on ? 'check' : 'next'} className="flex-none text-brand-ink" />}</button>
         {on && <div className="px-3.5 pb-3.5">{out ? (said ? <p className="text-[15px] text-ink-2">So‘rovingiz hisobga olingan.</p> : <button disabled={off} onClick={() => { live.voteOut(x.id, me); onDone(`${x.plate}ni chorniydan chiqarishni so‘radingiz`); }} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:opacity-40">Chiqarishni so‘rayman</button>)
           : old ? <p className="text-[15px] text-ink-2">{old.off ? 'Admin bekor qilgan. ' : ''}Bitta mashinaga kuniga bir marta bosiladi.</p>
-          : <ConfirmButton confirmText={`Ha, ${x.plate} chorniyga`} disabled={off} onConfirm={() => { live.blackOut(x.id, { ...me, lineId: line.id }); onDone(`${x.plate} chorniyga tiqildi`); }} className="h-14 w-full rounded-xl2 bg-navy text-base font-extrabold text-white disabled:opacity-40">Chorniyga tiqish</ConfirmButton>}</div>}
+          : <ConfirmButton confirmText={`Ha, ${x.plate} chorniyga`} disabled={off} onConfirm={() => { live.blackOut(x.id, { ...me, lineId: line.id }); onDone(`${x.plate} chorniyga tiqildi`); }} className="h-14 w-full rounded-xl2 bg-red-700 text-base font-extrabold text-white disabled:opacity-40">Chorniyga tiqish</ConfirmButton>}</div>}
       </div>
     );
   };
@@ -64,7 +64,7 @@ export function QueueCard({ me, place, onBlack }: { me: DriverPresence & { q: { 
   const n = live.blackList(me.id).length;
   return (
     <div role="status" className={`flex flex-none flex-col gap-2 rounded-2xl p-3.5 ${rank === 1 ? 'bg-brand-soft' : 'border-[1.5px] border-line'}`}>
-      <div className="flex items-center gap-3"><span className={`flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-[28px] font-extrabold ${rank === 1 ? 'bg-brand text-ink' : 'bg-navy text-white'}`}>{rank || '–'}</span>
+      <div className="flex items-center gap-3"><span className={`flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-[28px] font-extrabold ${rank === 1 ? 'bg-brand text-ink' : 'bg-soft text-ink'}`}>{rank || '–'}</span>
         <span className="min-w-0 flex-1 leading-tight"><b className="block text-lg">{rank === 1 ? 'Siz birinchisiz' : rank ? `Siz ${rank}-navbatdasiz` : 'Mashina to‘ldi'}</b><span className="block text-[14px] text-ink-2">{!rank ? 'Yo‘lga chiqsangiz bo‘ladi' : rank === 1 ? 'Keyingi yo‘lovchi sizga beriladi' : `Sizdan oldin ${at} ta mashina`}. {place}</span></span></div>
       {rank > 0 && over.length > 0 && <p className="rounded-xl bg-gold-soft px-3 py-2 text-[14px] font-semibold leading-snug text-gold-ink">{last ? `${last} keldi, siz ${rank}-navbatga o‘tdingiz. ` : ''}Yo‘nalishda chorniysi sizdan kam mashina yo‘lovchini oldin oladi. Sizda bu hafta {n} ta chorniy, odam olish foizingiz {share}%.</p>}
       {onBlack && <button onClick={onBlack} className="h-10 self-start text-sm font-extrabold text-brand-ink underline">Begona mashina odam olyaptimi?</button>}
@@ -100,7 +100,7 @@ export function BlackAdmin({ say }: { say: (t: string) => void }) {
           <p className="text-[14px] text-ink-2">{ln && since ? `${ln.no}-yo‘nalishda ${Math.floor((live.now - since) / 86400_000)} kundan beri. ` : ''}{sure ? 'Ishonchli: chorniy bosish uchun muhlat kutmaydi.' : ''}</p>
           <div className="grid gap-2 sm:grid-cols-3">
             {l.length > 0 && <ConfirmButton confirmText="Ha, chiqarilsin" onConfirm={() => out(id, p)} className="min-h-12 rounded-xl bg-brand px-2 text-sm font-extrabold text-ink">Chorniydan chiqarish</ConfirmButton>}
-            <ConfirmButton confirmText="Ha, 1 ta chorniy" onConfirm={() => { live.adminBlack(id); say(`${p}: chorniy qo‘shildi.`); }} className="min-h-12 rounded-xl bg-navy px-2 text-sm font-extrabold text-white">Chorniy qo‘shish</ConfirmButton>
+            <ConfirmButton confirmText="Ha, 1 ta chorniy" onConfirm={() => { live.adminBlack(id); say(`${p}: chorniy qo‘shildi.`); }} className="min-h-12 rounded-xl bg-red-700 px-2 text-sm font-extrabold text-white">Chorniy qo‘shish</ConfirmButton>
             <button aria-pressed={sure} onClick={() => put({ trust: sure ? c.trust.filter((x) => x !== id) : [...c.trust, id] })} className={`min-h-12 rounded-xl border-[1.5px] px-2 text-sm font-extrabold ${sure ? 'border-brand bg-brand-soft text-brand-ink' : 'border-line'}`}>{sure ? 'Ishonchli ✓' : 'Ishonchli qilish'}</button>
           </div>
           {v.length > 0 && <p className="rounded-xl bg-brand-soft px-3 py-2 text-[14px] text-brand-ink"><b>Chiqarishni so‘raganlar {v.length}/{c.votes}:</b> {v.map((x) => x.n).join(', ')}</p>}

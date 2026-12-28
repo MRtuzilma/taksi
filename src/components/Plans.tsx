@@ -32,7 +32,7 @@ const atOf = (now: number, day: number, time: string) => { const [h, m] = time.s
 function When({ now, day, time, onDay, onTime }: { now: number; day: number; time: string; onDay: (n: number) => void; onTime: (t: string) => void }) {
   return (
     <>
-      <div className="grid grid-cols-4 gap-2">{DAYS(now).map((t, n) => <button key={n} aria-pressed={day === n} onClick={() => onDay(n)} className={`h-11 rounded-xl text-sm font-extrabold ${day === n ? 'bg-navy text-white' : 'border-[1.5px] border-line'}`}>{t}</button>)}</div>
+      <div className="grid grid-cols-4 gap-2">{DAYS(now).map((t, n) => <button key={n} aria-pressed={day === n} onClick={() => onDay(n)} className={`h-11 rounded-xl text-sm font-extrabold ${day === n ? 'bg-brand text-ink' : 'border-[1.5px] border-line'}`}>{t}</button>)}</div>
       <label className="flex items-center justify-between gap-3"><span className="text-[15px] font-bold">Ketish vaqti</span><input type="time" value={time} onChange={(e) => onTime(e.target.value)} className="h-14 w-44 rounded-xl border-2 border-line bg-white px-3 text-center text-[22px] font-extrabold outline-none focus:border-brand" /></label>
     </>
   );
@@ -385,7 +385,7 @@ export function DriverPlans({ me, line, dir: dir0, busy, onStart, onCall, onClos
           <button key={p.id} onClick={() => setOpen(p.id)} className="flex items-center gap-3 rounded-2xl border-2 border-line p-3 text-left">
             <span className="min-w-0 flex-1 leading-tight"><span className="block text-[19px] font-extrabold">{whenText(p.at, now)}</span><span className="block text-[15px] text-ink-2">{dirText(p.dir)}. {i.taken.length} joy band, {i.free ? `${i.free} bo‘sh` : 'to‘ldi'}</span></span><Icon name="next" className="flex-none text-ink-3" />
           </button>); })}
-        {!form ? <button onClick={() => setForm(true)} className="h-14 rounded-xl2 bg-navy text-base font-extrabold text-white">Yangi reys belgilash</button> : !line ? <p className="rounded-xl bg-gold-soft px-3 py-3 text-[15px] font-semibold text-gold-ink">Avval yo‘nalish raqamini tanlang.</p> : (
+        {!form ? <button onClick={() => setForm(true)} className="h-14 rounded-xl2 bg-brand text-base font-extrabold text-ink">Yangi reys belgilash</button> : !line ? <p className="rounded-xl bg-gold-soft px-3 py-3 text-[15px] font-semibold text-gold-ink">Avval yo‘nalish raqamini tanlang.</p> : (
           <div className="flex flex-col gap-3 rounded-2xl bg-bg p-3.5">
             <H icon="clock">Qachon ketasiz?</H>
             <span className="flex items-center gap-2.5"><LineNo no={line.no} color={lineColor(line)} /><b className="min-w-0 truncate">{line.name}</b></span>

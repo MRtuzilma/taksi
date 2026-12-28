@@ -118,7 +118,7 @@ export function GameAlarm({ onOpen }: { onOpen: () => void }) {
   return (
     <div role={st === 3 ? 'alert' : 'status'} className={`flex flex-none flex-wrap items-center gap-3 border-b border-line px-4 py-3 ${st === 3 ? 'bg-[#FFC61A] text-[#101817]' : st === 2 ? 'bg-brand text-ink' : 'bg-brand-soft'}`}>
       <Gift size={38} /><span className="min-w-[190px] flex-1 leading-snug"><b className="block text-base">{st === 3 ? 'O‘yin vaqti bo‘ldi! O‘yinni o‘tkazish kerak' : `Yutuqli o‘yin boshlanishiga ${leftText(g.at! - now)} qoldi`}</b><span className="text-sm">{titleOf(g)}. {st === 3 ? 'Qatnashchilar kutyapti, lototronni aylantiring.' : `${dmy(g.at!)}, soat ${new Date(g.at!).toTimeString().slice(0, 5)} da o‘tkaziladi.`}</span></span>
-      <button onClick={onOpen} className={`h-12 rounded-xl px-5 text-[15px] font-extrabold ${st === 3 ? 'bg-[#101817] text-[#fff]' : 'bg-white'}`}>{st === 1 ? 'Ko‘rish' : 'Lototronni ochish'}</button>
+      <button onClick={onOpen} className={`h-12 rounded-xl px-5 text-[15px] font-extrabold ${st === 3 ? 'bg-[#fff] text-[#101817]' : 'bg-white'}`}>{st === 1 ? 'Ko‘rish' : 'Lototronni ochish'}</button>
     </div>
   );
 }

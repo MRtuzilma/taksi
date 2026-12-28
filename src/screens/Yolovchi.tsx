@@ -926,7 +926,7 @@ export default function Yolovchi() {
                 <span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${door ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-white shadow" /></span>
               </button>
             )}
-            {!whole && !line && ready > 0 && cfg.lines.length > 0 && <div className="flex items-center gap-3 rounded-2xl bg-gold-soft px-3 py-2"><p className="min-w-0 flex-1 text-sm font-semibold text-gold-ink">1 km atrofda yo‘nalish yo‘q. Eng yaqinini tanlang yoki «Butun»ni chaqiring.</p><button onClick={() => setLineSheet(true)} className="h-11 flex-none rounded-xl bg-navy px-3 text-sm font-extrabold text-white">Yo‘nalishlar</button></div>}
+            {!whole && !line && ready > 0 && cfg.lines.length > 0 && <div className="flex items-center gap-3 rounded-2xl bg-gold-soft px-3 py-2"><p className="min-w-0 flex-1 text-sm font-semibold text-gold-ink">1 km atrofda yo‘nalish yo‘q. Eng yaqinini tanlang yoki «Butun»ni chaqiring.</p><button onClick={() => setLineSheet(true)} className="h-11 flex-none rounded-xl bg-brand px-3 text-sm font-extrabold text-ink">Yo‘nalishlar</button></div>}
             {!whole && !line && !cfg.lines.length && <p className="rounded-2xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Admin hali yo‘nalish tuzmagan. Hozircha «Butun» bilan istalgan manzilga ketsa bo‘ladi.</p>}
             {surNow(cfg).length > 0 && <p className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">{surText(cfg)}</p>}
             <p className="-mt-0.5 text-[13px] font-semibold text-ink-2 [@media(max-height:699px)]:line-clamp-2">
@@ -1144,7 +1144,7 @@ function Active({ bonus, fine, onTurn, opposite, o, line, split, onSplit, walkNo
       {split && (
         <div className="flex flex-col gap-2.5 rounded-2xl bg-gold-soft p-3.5">
           <p className="text-[15px] font-bold text-gold-ink">{o.seats} kishi birga sig‘adigan mashina hozir yo‘q. {split.n} ta joyi bor mashina {fmtMin(split.eta)} narida. {split.n} kishi shunda ketsin, qolgan {split.rest} kishiga boshqa mashina qidiramizmi?</p>
-          <button onClick={onSplit} className="h-12 rounded-xl bg-navy text-[15px] font-extrabold text-white">Ha, {split.n} va {split.rest} kishiga bo‘lish</button>
+          <button onClick={onSplit} className="h-12 rounded-xl bg-brand text-[15px] font-extrabold text-ink">Ha, {split.n} va {split.rest} kishiga bo‘lish</button>
           <p className="text-[13px] text-gold-ink">Bosmasangiz, hammangiz sig‘adigan mashinani kutamiz.</p>
         </div>
       )}

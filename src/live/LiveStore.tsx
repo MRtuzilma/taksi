@@ -35,7 +35,7 @@
 //   ROOT/gwn/<o'yin>/<belgi>        g'olib (o'chirilmaydi)
 //   ROOT/blk/<haydovchiId>/<kim-kun>  «chorniy»: yo'nalishdagi haydovchi begona mashinaga bosgan (bir kunda bir marta)
 //   ROOT/blv/<haydovchiId>/<kim-kun>  chorniydan chiqarishni so'ragan haydovchi
-//   ROOT/dmd/<tasodifiy>            bir telefonning bir kunlik talab yozuvlari: kimligi yo'q, joyi 500 m gacha yaxlitlangan (14 kun)
+//   ROOT/dmd/<tasodifiy>            bir telefonning bir kunlik talab yozuvlari: kimligi yo'q, joyi 500 m gacha yaxlitlangan. D<kun> — admin jamlagani (62 kun)
 //   ROOT/cnt/<haydovchiId>          kuniga nechta safar va odam (oxirgi 35 kun)
 //   ROOT/reg/<haydovchiId>          haydovchilar ro'yxati (telefonning faqat oxirgi 4 raqami bilan)
 //   ROOT/cfg                        admin sozlamalari
@@ -51,7 +51,7 @@ import { lineDistance } from './lines';
 import { planAlive } from './plans';
 import { dayKey, giftRow, INV_MAX, inviterOf, invLive, phoneTag, pulOf, refRows } from './pul';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
-import { addRow, DAYS, type Dmd, type History, type Row } from './forecast';
+import { addRow, compact, DAYS, type Dmd, type History, type Row } from './forecast';
 import { activeBlacks, blackCfg, blackKey, shareBy, votersOf } from './queue';
 import type { Ask, Black, BlackVote, Carried, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, GameEntry, GameWin, Invite, LatLng, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
 
@@ -432,8 +432,8 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
       kv.set('ug-dmd', JSON.stringify({ k: s.k, day, last: row[4] ? s.last : { k: row.slice(1).join('|'), t }, old: s.old.filter((o) => o.d >= min) }));
       publish(`dmd/${s.k}`, day);
     },
-    /** Admin oynasi eskirgan tarixni serverdan tozalaydi */
-    sweepDemand: () => { const min = dayKey(Date.now() - (DAYS + 1) * 86400_000); for (const [k, x] of Object.entries(rawRef.current.dmd)) if (!(x?.d >= min)) publish(`dmd/${k}`, null); },
+    /** Admin oynasi mayda yozuvlarni kunlik bitta yozuvga jamlaydi, eskirganini o'chiradi */
+    sweepDemand: () => { const c = compact(rawRef.current.dmd, Date.now()); for (const [k, x] of Object.entries(c.put)) publish(`dmd/${k}`, x); for (const k of c.drop) publish(`dmd/${k}`, null); },
     carriedOf: (id: string) => raw.cnt[id] as Carried | undefined,
     publishCarried: (id: string, c: Carried) => { if (JSON.stringify(rawRef.current.cnt[id]) !== JSON.stringify(c)) publish(`cnt/${id}`, c); },
     blackOut: (target: string, by: { id: string; plate: string; lineId?: string }) => publish(`blk/${target}/${blackKey(by.id, Date.now())}`, { by: by.id, n: by.plate, l: by.lineId, ts: Date.now() } satisfies Black),

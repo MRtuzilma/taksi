@@ -28,7 +28,7 @@ import { Trips } from '../components/Trips';
 import { VERSION } from '../live/version';
 import { DriverStops } from '../components/Stops';
 import { endOf, FUTURE_STAR, HEAT_STAR, heatOf, round, slotOf } from '../live/forecast';
-import { LineForecast, useForecast } from '../components/Forecast';
+import { AiButton, LineForecast, RoamForecast, useForecast } from '../components/Forecast';
 import { boardStops, canWork, dirAtEnd, moveOn, type Move, linePath, lineNet, lineWay, sidesAt, lineColor, lineTitle, routeAlong, wayOf } from '../live/lines';
 import { planSeats, whenText } from '../live/plans';
 import { onRoadText } from '../live/ride';
@@ -602,9 +602,10 @@ export default function Haydovchi() {
             </div>
           )}
           {line && ahead && !offered && <LineForecast line={line} onClose={() => setAhead(false)} />}
-          {((pul.on && !jobs.length) || (canAhead && !(line && ahead))) && <div className="flex gap-2">
+          {!line && canAhead && ahead && !offered && <RoamForecast x={fx} pos={pos} onClose={() => setAhead(false)} />}
+          {((pul.on && !jobs.length) || (canAhead && !ahead)) && <div className="flex gap-2">
             {pul.on && !jobs.length && <button onClick={() => setWallet(true)} className={`hush flex h-11 min-w-0 items-center gap-2 rounded-full bg-white px-4 text-[15px] font-extrabold shadow-md ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}><Icon name="wallet" size={20} className="flex-none text-brand-ink" /><span className="font-semibold text-ink-2">Hisob</span>{som(balance(live.walletOf(me.id))).replace('-', '−')}</button>}
-            {canAhead && !(line && ahead) && <button aria-pressed={ahead} onClick={() => setAhead(!ahead)} className={`flex h-11 flex-none items-center gap-2 rounded-full px-4 text-[15px] font-extrabold shadow-md ${ahead ? 'bg-[#C2185B] text-[#fff]' : 'bg-white'}`}><Icon name="chart" size={20} className={ahead ? '' : 'text-brand-ink'} />{ahead ? 'Yarim soatdan keyin' : 'Prognoz'}</button>}
+            {canAhead && !ahead && <AiButton on={false} onClick={() => setAhead(true)} />}
           </div>}
           {view !== dir && !jobs.length && <div role="status" className="rounded-xl bg-white px-3 py-2 text-sm font-bold leading-snug shadow-md">{view === 'toMahalla' ? 'Shahardagi' : 'Mahalladagi'} yo‘lovchilarni faqat ko‘ryapsiz. {view === 'toMahalla' ? 'Shaharga' : 'Mahallaga'} yaqinlashganda ular sizga beriladi.</div>}
           {lead != null && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yetib boryapsiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti, {free} joy.</div>}
@@ -638,7 +639,7 @@ export default function Haydovchi() {
               return (
                 <div className={`flex flex-none flex-col gap-2 rounded-2xl border-[1.5px] border-line p-3 ${target ? 'order-1' : ''}`}>
                   <button onClick={() => setSeatSheet(true)} className="flex items-center gap-3 text-left">
-                    <span className={`flex h-11 w-11 flex-none items-center justify-center rounded-full text-xl font-extrabold ${n ? 'bg-navy text-white' : 'bg-soft text-ink-2'}`}>{n}</span>
+                    <span className={`flex h-11 w-11 flex-none items-center justify-center rounded-full text-xl font-extrabold ${n ? 'bg-brand text-ink' : 'bg-soft text-ink-2'}`}>{n}</span>
                     <span className="min-w-0 flex-1 leading-tight"><b className="block text-[16px]">{n ? `Mashinada ${n} kishi` : wait ? 'Hali hech kim o‘tirmagan' : 'Mashina bo‘sh'}</b><span className="block text-[13px] text-ink-2">{freeNow} joy bo‘sh{wait ? `, ${wait} ta buyurtma kutyapti` : ''}{inCar.length ? `. ${inCar.map((j) => `${j.forName ?? j.pname} (${j.seats})`).join(', ')}` : ''}</span></span>
                     <span className="flex-none text-sm font-extrabold text-brand-ink">Joylar</span>
                   </button>
@@ -725,7 +726,7 @@ export default function Haydovchi() {
               <div className="flex flex-col gap-2 rounded-2xl bg-gold-soft p-3.5">
                 <span className="text-base font-extrabold text-gold-ink">Qaysi yo‘nalishda yurasiz?</span>
                 <span className="text-sm text-gold-ink">{isDamas ? 'Yo‘nalish raqamini tanlasangiz, shu yo‘nalishdagi yo‘lovchilar ko‘rinadi.' : 'Yo‘nalishsiz faqat butun mashinani olganlar keladi. Birga ketadiganlar uchun raqam tanlang.'}</span>
-                <button onClick={() => setLineSheet(true)} className="h-12 rounded-xl bg-navy text-[15px] font-extrabold text-white">Yo‘nalishni tanlash</button>
+                <button onClick={() => setLineSheet(true)} className="h-12 rounded-xl bg-brand text-[15px] font-extrabold text-ink">Yo‘nalishni tanlash</button>
               </div>
             )}
 

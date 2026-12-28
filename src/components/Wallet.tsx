@@ -164,7 +164,7 @@ export function CashReport() {
   return (
     <>
       {!p.cash && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Cashback hozir o‘chiq. «Sozlash» bo‘limida yoqasiz.</p>}
-      <div role="tablist" aria-label="Davr" className="grid grid-cols-4 gap-1 rounded-[14px] bg-white p-1">{['Bugun', '7 kun', '30 kun', 'Hammasi'].map((t, i) => <button key={t} role="tab" aria-selected={span === i} onClick={() => setSpan(i)} className={`h-11 rounded-[11px] text-sm font-extrabold ${span === i ? 'bg-navy text-white' : 'text-ink-2'}`}>{t}</button>)}</div>
+      <div role="tablist" aria-label="Davr" className="grid grid-cols-4 gap-1 rounded-[14px] bg-white p-1">{['Bugun', '7 kun', '30 kun', 'Hammasi'].map((t, i) => <button key={t} role="tab" aria-selected={span === i} onClick={() => setSpan(i)} className={`h-11 rounded-[11px] text-sm font-extrabold ${span === i ? 'bg-brand text-ink' : 'text-ink-2'}`}>{t}</button>)}</div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl bg-white p-4"><H icon="wheel" className="mb-2">Haydovchilar</H>
           {big(d.joined, 'do‘st orqali kelgan haydovchi', som(d.ref))}

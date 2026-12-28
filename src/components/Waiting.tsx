@@ -8,7 +8,7 @@ import { Icon, Overlay } from './ui';
 
 export const people = (l: OrderView[]) => l.reduce((a, o) => a + o.seats, 0);
 export function WaitButton({ list, onClick }: { list: OrderView[]; onClick: () => void }) {
-  return <button onClick={onClick} className="ug-wait flex h-14 w-full items-center justify-center gap-3 rounded-xl2 text-lg font-extrabold"><Icon name="user" />Yo‘lovchilar<span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-navy px-2 text-lg tabular-nums text-white">{people(list)}</span></button>;
+  return <button onClick={onClick} className="ug-wait flex h-14 w-full items-center justify-center gap-3 rounded-xl2 text-lg font-extrabold"><Icon name="user" />Yo‘lovchilar<span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-white px-2 text-lg tabular-nums text-ink">{people(list)}</span></button>;
 }
 export function WaitList({ far, list, pos, free, busy, see, rating, onAccept, onClose }: { /** narigi tomondagi yo'lovchi: faqat ko'rinadi */ far: (o: OrderView) => boolean; list: OrderView[]; pos: LatLng | null; free: number; busy: boolean; see: (o: OrderView) => See; rating: (id: string) => string; onAccept: (o: OrderView) => void; onClose: () => void }) {
   const groups = [...list.reduce((m, o) => { const k = see(o).from ? stopKey(o.pickup) : 'yopiq'; return m.set(k, [...(m.get(k) ?? []), o]); }, new Map<string, OrderView[]>()).values()].sort((a, b) => (pos ? meters(pos, a[0].pickup) - meters(pos, b[0].pickup) : 0));

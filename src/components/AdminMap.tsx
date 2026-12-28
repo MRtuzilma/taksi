@@ -11,7 +11,7 @@ import { norm } from '../live/mahallas';
 import { LiveMap, type Mark } from './LiveMap';
 import { LineNo } from './LinePicker';
 import { colorName, sideView } from './cars';
-import { Icon } from './ui';
+import { AiIcon, Icon } from './ui';
 import { AdminForecast, useForecast } from './Forecast';
 import { heatOf } from '../live/forecast';
 
@@ -35,7 +35,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
     return () => { off = true; };
   }, [cfg.lines]);
 
-  useEffect(() => { if (live.ready) live.sweepDemand(); }, [live.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!live.ready) return; const t = setTimeout(() => live.sweepDemand(), 20_000); return () => clearTimeout(t); }, [live.ready]); // eslint-disable-line react-hooks/exhaustive-deps
   // Talab xaritasi: o'chiq → hozir → yarim soatdan keyin
   const [hot, setHot] = useState<0 | 1 | 2>(0), fx = useForecast(), heat = useMemo(() => (hot ? heatOf(fx, hot === 2) : null), [hot, fx]);
   const cars = useMemo(() => drivers.filter((d) => isLive(d, now)), [drivers, now]);
@@ -90,13 +90,13 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
       <div className="relative min-h-0 flex-1">
         <LiveMap heat={heat} marks={marks} net={net} onNet={sel === 'all' ? choose : undefined} fitKey={net.length ? 'n' + sel : null} centerOn={go} follow={car ? { lat: car.lat, lng: car.lng } : null} followMoving topPad={50} />
         <div className="absolute left-3 right-3 top-3 z-[500] flex gap-2 overflow-x-auto pb-2">
-          <button aria-expanded={open} onClick={() => { setQ(''); setOpen(!open); }} className="flex h-11 flex-none items-center gap-2 rounded-xl bg-navy pl-3 pr-2.5 text-sm font-extrabold text-white shadow-md">
+          <button aria-expanded={open} onClick={() => { setQ(''); setOpen(!open); }} className="flex h-11 flex-none items-center gap-2 rounded-xl bg-white pl-3 pr-2.5 text-sm font-extrabold shadow-md">
             {line && <span style={{ background: lineColor(line) }} className="flex h-7 min-w-7 items-center justify-center rounded-lg px-1 tabular-nums ring-2 ring-white">{line.no}</span>}<span className="max-w-[150px] truncate">{line ? line.name : sel === 'none' ? 'Yo‘nalishsiz' : 'Yo‘nalishlar'}</span><Icon name="next" size={16} className={open ? '-rotate-90' : 'rotate-90'} />
           </button>
           {chip('damas', 'Damas', cars.filter((d) => d.vehicle === 'damas' && inSel(lineOfCar(d))).length)}
           {chip('yengil', 'Yengil avto', cars.filter((d) => d.vehicle === 'yengil' && inSel(lineOfCar(d))).length)}
           {chip('pass', 'Yo‘lovchilar', active.filter((o) => inSel(lineOf(o))).length)}
-          <button aria-pressed={hot > 0} onClick={() => setHot(hot === 0 ? 1 : hot === 1 ? 2 : 0)} className={`flex h-11 flex-none items-center gap-2 rounded-xl px-3 text-sm font-bold shadow-md ${hot ? 'bg-[#C2185B] text-[#fff]' : 'bg-white'}`}><Icon name="chart" size={18} />{hot === 0 ? 'Talab xaritasi' : hot === 1 ? 'Talab: hozir' : 'Talab: yarim soatdan keyin'}</button>
+          <button aria-pressed={hot > 0} onClick={() => setHot(hot === 0 ? 1 : hot === 1 ? 2 : 0)} className={`flex h-11 flex-none items-center gap-2 rounded-xl px-3 text-sm font-bold shadow-md bg-white ${hot ? 'ring-2 ring-[#8B45F5]' : ''}`}><AiIcon size={22} />{hot === 0 ? 'Talab xaritasi' : hot === 1 ? 'Talab: hozir' : 'Talab: yarim soatdan keyin'}</button>
         </div>
         {open && (
           <>

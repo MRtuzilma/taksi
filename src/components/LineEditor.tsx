@@ -44,9 +44,9 @@ export function AdvBar({ value, onChange }: { value: number; onChange: (n: numbe
     <div className="flex flex-col gap-2 border-t border-hair px-3 py-3">
       <div className="flex items-baseline justify-between text-[15px]"><b>Buyurtma kimga birinchi boradi</b><b className="flex-none text-brand-ink">{v ? `Damas +${v}%` : 'Teng'}</b></div>
       <div className="flex gap-2"><button aria-label="Damas ustunligini kamaytirish" disabled={!v} onClick={() => step(-5)} className={pm}>−</button>
-      <div className="relative h-12 min-w-0 flex-1 overflow-hidden rounded-xl bg-navy text-sm font-extrabold">
+      <div className="relative h-12 min-w-0 flex-1 overflow-hidden rounded-xl bg-soft text-sm font-extrabold">
         <div className="absolute inset-y-0 left-0 flex items-center overflow-hidden bg-brand pl-3 text-ink" style={{ width: `${d}%` }}>Damas</div>
-        {d < 88 && <span className="absolute inset-y-0 right-3 flex items-center text-white">Yengil</span>}
+        {d < 88 && <span className="absolute inset-y-0 right-3 flex items-center text-ink">Yengil</span>}
         <span className="absolute inset-y-1.5 w-2 -translate-x-1/2 rounded-full bg-[#fff] shadow" style={{ left: `${Math.min(98.5, d)}%` }} />
         <input type="range" aria-label="Damas ustunligi, foiz" min={0} max={100} step={5} value={v} onChange={(e) => setV(Number(e.target.value))} onPointerUp={done} onKeyUp={done} onBlur={done} className="absolute inset-y-0 right-0 h-full w-1/2 cursor-ew-resize opacity-0" />
       </div><button aria-label="Damas ustunligini oshirish" disabled={v >= 100} onClick={() => step(5)} className={pm}>+</button></div>
@@ -259,7 +259,7 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
           {mfy.map((id) => { const m = MAHALLAS.find((x) => x.id === id); return m && <button key={id} aria-label={`${m.n}ni olib tashlash`} onClick={() => setL({ ...l, mfy: mfy.filter((x) => x !== id) })} className="flex h-10 items-center gap-1.5 rounded-full bg-brand-soft pl-3.5 pr-2.5 text-sm font-bold text-brand-ink">{m.n}<Icon name="close" size={14} /></button>; })}
           {!mfy.length && <p className="text-sm text-ink-2">Hali tanlanmagan. Tanlasangiz, shu mahalladagi yo‘lovchiga bu yo‘nalish birinchi chiqadi.</p>}
         </div>
-        <button onClick={() => setPicking(true)} className="h-12 rounded-xl bg-navy text-[15px] font-extrabold text-white">Mahallalarni tanlash</button>
+        <button onClick={() => setPicking(true)} className="h-12 rounded-xl bg-brand text-[15px] font-extrabold text-ink">Mahallalarni tanlash</button>
         {near.length > 0 && <button onClick={() => setL({ ...l, mfy: [...mfy, ...near.map((m) => m.id)] })} className="min-h-12 rounded-xl border-[1.5px] border-line px-3 text-[15px] font-extrabold">Yo‘l bo‘yidagi {near.length} ta mahallani qo‘shish</button>}
         {picking && <div className="absolute inset-0 z-[960]"><MahallaList title="Mahallalarni tanlang" extra={extra} start={road[0] ? districtAt(road[0])?.id : undefined} picked={mfy} onPicked={(ids) => { setAuto(false); setL({ ...l, mfy: ids }); }} {...mahallaTools} onClose={() => setPicking(false)} /></div>}
         {onDelete && <ConfirmButton confirmText="Ha, o‘chirilsin" onConfirm={onDelete} className="h-12 w-full rounded-xl text-sm font-extrabold text-red-700">Yo‘nalishni o‘chirish</ConfirmButton>}
