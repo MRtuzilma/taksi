@@ -177,7 +177,7 @@ export function NightButton({ className = '' }: { className?: string }) {
 /** Menyu qatori */
 export function Row({ icon, t, s, v, onClick, off, open }: { icon: string; t: string; s?: string; v?: string; onClick: () => void; off?: boolean; open?: boolean }) {
   return (
-    <button disabled={off} aria-expanded={open} onClick={onClick} className="flex min-h-[60px] w-full items-center gap-3 border-b border-hair py-2.5 text-left last:border-0 disabled:opacity-40">
+    <button disabled={off} aria-expanded={open} onClick={onClick} className="flex min-h-[54px] w-full items-center gap-3 border-b border-hair py-1.5 text-left last:border-0 disabled:opacity-40">
       <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon name={icon} size={20} /></span>
       <span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">{t}</b>{s && <span className="block truncate text-[13px] text-ink-2">{s}</span>}</span>
       {v && <b className="flex-none text-[15px] text-brand-ink">{v}</b>}
@@ -187,13 +187,13 @@ export function Row({ icon, t, s, v, onClick, off, open }: { icon: string; t: st
 }
 export function Prefs({ driver }: { driver?: boolean }) {
   const { voice, dark, tilt, guide } = useLook();
-  const row = (ic: string, t: string, on: boolean, f: () => void) => <button role="switch" aria-checked={on} onClick={f} className="flex min-h-12 items-center justify-between gap-3 text-left text-[15px] font-bold"><span className="flex min-w-0 items-center gap-3"><Icon name={ic} size={20} className="flex-none text-brand-ink" />{t}</span><span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${on ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-[#fff] shadow" /></span></button>;
+  const row = (ic: string, t: string, on: boolean, f: () => void) => <button role="switch" aria-checked={on} onClick={f} className="flex min-h-11 items-center justify-between gap-3 text-left text-[15px] font-bold"><span className="flex min-w-0 items-center gap-3"><Icon name={ic} size={20} className="flex-none text-brand-ink" />{t}</span><span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${on ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-[#fff] shadow" /></span></button>;
   return (
-    <div className="flex flex-col gap-1 rounded-2xl bg-bg p-4">
-      <span className="flex items-center gap-3 text-[15px] font-bold"><Icon name="sound" size={20} className="flex-none text-brand-ink" />Kim gapirsin?</span>
-      <div role="radiogroup" aria-label="Ovoz" className="mb-1 mt-1.5 grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1">
-        {([['madina', 'Madina'], ['temur', 'Temur'], ['off', 'Ovozsiz']] as [Voice, string][]).map(([k, t]) => <button key={k} role="radio" aria-checked={voice === k} onClick={() => { setLook({ voice: k }); if (k !== 'off') say('hello', k); }} className={`h-11 rounded-[11px] text-[15px] font-extrabold ${voice === k ? 'bg-brand text-ink' : 'text-ink-2'}`}>{t}</button>)}
-      </div>
+    <div className="flex flex-col rounded-2xl bg-bg px-3.5 py-1.5">
+      <div className="flex min-h-12 items-center gap-3"><span className="flex flex-1 items-center gap-3 text-[15px] font-bold"><Icon name="sound" size={20} className="flex-none text-brand-ink" />Ovoz</span>
+      <div role="radiogroup" aria-label="Kim gapirsin?" className="flex flex-none gap-0.5 rounded-xl bg-soft p-0.5">
+        {([['madina', 'Madina'], ['temur', 'Temur'], ['off', 'Ovozsiz']] as [Voice, string][]).map(([k, t]) => <button key={k} role="radio" aria-checked={voice === k} onClick={() => { setLook({ voice: k }); if (k !== 'off') say('hello', k); }} className={`h-10 rounded-[10px] px-3 text-[14px] font-extrabold ${voice === k ? 'bg-brand text-ink' : 'text-ink-2'}`}>{t}</button>)}
+      </div></div>
       {driver && row('route', 'Yo‘lni ovozda ko‘rsatish', guide, () => setLook({ guide: !guide }))}
       {driver && row('moon', 'Tungi rejim', dark, () => setLook({ dark: !dark }))}
       {driver && row('cube', 'Xarita 3D ko‘rinishda', tilt, () => setLook({ tilt: !tilt }))}
@@ -206,6 +206,11 @@ export function Stars({ value = 0, onPick, size = 30 }: { value?: number; onPick
     <button key={r} aria-label={`${r} yulduz`} onClick={() => onPick(r)} style={{ width: size + 12, height: size + 16 }} className={`flex items-center justify-center ${value >= r ? 'text-brand' : 'text-mute'}`}>
       <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
     </button>))}</span>;
+}
+/** Yulduz qatori: 4,5 bo'lsa to'rt yarim yulduz yonadi */
+export function StarBar({ value, size = 18 }: { value: number; size?: number }) {
+  const row = <span className="flex flex-none">{[1, 2, 3, 4, 5].map((i) => <svg key={i} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="flex-none"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.900z" /></svg>)}</span>;
+  return <span role="img" aria-label={`5 dan ${value.toFixed(1).replace('.', ',')}`} className="relative inline-flex flex-none text-mute">{row}<span className="absolute inset-y-0 left-0 overflow-hidden text-[#F5B301]" style={{ width: `${Math.max(0, Math.min(1, value / 5)) * 100}%` }}>{row}</span></span>;
 }
 export const stars = (r: { avg: number } | null) => (r ? `★ ${r.avg.toFixed(1).replace('.', ',')}` : '');
 
@@ -294,6 +299,10 @@ const PATHS: Record<string, ReactNode> = {
   trophy: <path d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0zM7.500 5.500H4V7a3.500 3.500 0 0 0 3.700 3.500M16.500 5.500H20V7a3.500 3.500 0 0 1-3.700 3.500M12 14v3.500M8.500 20.500h7M9.500 20.500c0-1.800 1-3 2.500-3s2.500 1.200 2.500 3" />,
   sound: <path d="M4 10v4a1 1 0 0 0 1 1h3l4.500 3.800V5.200L8 9H5a1 1 0 0 0-1 1zM16 9a4.200 4.200 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11" />,
   cube: <path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9" />,
+  // Tomon belgilari: o'qimasdan ham bilinadi — baland binolar shahar, hovli va daraxt mahalla
+  city: <path d="M2.500 20.500h19M4 20.500V11h5M9 20.500V4.500A1 1 0 0 1 10 3.500h5a1 1 0 0 1 1 1v16M16 9.500h3.500a1 1 0 0 1 1 1v10M11.500 7.500h2M11.500 11h2M11.500 14.500h2" />,
+  village: <path d="M2 20.500h20M2 11.500L7.700 6l5.800 5.500M3.800 10v10.500M11.700 10v10.500M7.750 20.500V15.500M18.500 20.500v-8M18.500 5.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z" />,
+  power: <path d="M12 3.500v8M7 6.500a8 8 0 1 0 10 0" />,
   play: <path d="M7.500 5.200v13.600a1 1 0 0 0 1.500.900l11-6.800a1 1 0 0 0 0-1.800L9 4.300a1 1 0 0 0-1.500.900z" />,
   trunk: <><rect x="4" y="8" width="16" height="12" rx="2.500" /><path d="M9 8V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500V8M4 13.500h16" /></>,
   drop: <path d="M12 3.500c3.500 4 6 7 6 10.300a6 6 0 0 1-12 0c0-3.300 2.500-6.300 6-10.300zM9.500 14.500a2.700 2.700 0 0 0 2.200 2.500" />,

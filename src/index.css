@@ -153,3 +153,8 @@ button.bg-brand:not(:disabled):hover { background-color: #0fc0af; }
 @keyframes ug-shake { 0%, 9%, 100% { transform: none; } 1.5% { transform: rotate(-13deg) scale(1.12); } 3% { transform: rotate(12deg) scale(1.14); } 4.5% { transform: rotate(-9deg) scale(1.1); } 6% { transform: rotate(7deg) scale(1.06); } 7.5% { transform: rotate(-3deg); } }
 .ug-shake { animation: ug-shake 10s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ug-shake { animation: none; } }
+
+/* Haydovchi liniyada emas: tugma sekin nafas olib, e'tiborni tortadi */
+.ug-off { animation: ug-off 2s ease-in-out infinite; }
+@keyframes ug-off { 50% { box-shadow: 0 0 0 7px rgba(214, 58, 44, .28); } }
+@media (prefers-reduced-motion: reduce) { .ug-off { animation: none; } }

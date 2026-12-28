@@ -49,7 +49,9 @@ export default function Haydovchi() {
   const live = useLive();
   const { profile, orders, drivers, cfg, now, status, kv } = live;
   const gps = useGps(true, live.fixedGps);
-  const [online, setOnline] = useState(true);
+  // Ilova yopilib, qayta ochilsa liniya o'chiq turadi: haydovchi o'zi yoqadi. Sahifa shunchaki yangilansa, yoqilganicha qoladi
+  const [online, setOnline] = useState(() => { try { return sessionStorage.getItem(ON_KEY) === '1'; } catch { return false; } });
+  useEffect(() => { try { sessionStorage.setItem(ON_KEY, online ? '1' : '0'); } catch { /* */ } }, [online]);
   const [dir, setDirState] = useState<Direction>((kv.get(DIR_KEY) as Direction) || 'toCity');
   const [autoDir, setAutoDir] = useState(kv.get('ug-driver-autodir') !== '0');
   const [streetBy, setStreetBy] = useState<Record<Direction, number[]>>({ toCity: [], toMahalla: [] }); // yo'ldan o'tirganlar band qilgan o'rindiqlar
@@ -127,6 +129,8 @@ export default function Haydovchi() {
   lastTarget.current = target?.order.id;
 
   useAwake(online);
+  // Yo'lovchisi bor haydovchi liniyadan tushib qolmaydi
+  useEffect(() => { if (jobs.length && !online) setOnline(true); }, [jobs.length, online]);
   // Bitta haydovchi ikki joyda ochilsa, faqat oxirgi ochilgani joylashuv yuboradi
   const [boot, setBoot] = useState(Date.now);
   const only = live.bootOf(me?.id) <= boot;
@@ -540,9 +544,9 @@ export default function Haydovchi() {
         <div className="topbar absolute top-3 z-[500] flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <button aria-label="Menyu" onClick={() => setMenu(true)} className="flex h-12 w-12 flex-none items-center justify-center rounded-[14px] bg-white shadow-md"><Icon name="menu" /></button>
-            <button role="switch" aria-checked={online} disabled={online && jobs.length > 0} onClick={() => { if (online) goOffline(); setOnline(!online); }} className={`flex h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-[14px] px-4 shadow-md ${online ? 'bg-brand' : 'bg-white'}`}>
-              <span className="truncate text-base font-extrabold">{online ? (freeNow ? `${freeNow} joy bo‘sh` : 'Joy to‘ldi') : 'Ishga chiqish'}</span>
-              <span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${online ? 'justify-end bg-[#0BA496]' : 'justify-start bg-navy-3'}`}><span className="h-6 w-6 rounded-full bg-[#fff]" /></span>
+            <button role="switch" aria-checked={online} disabled={online && jobs.length > 0} onClick={() => { if (online) goOffline(); setOnline(!online); }} aria-label={online ? 'Liniyadasiz, o‘chirish' : 'Liniyaga chiqish'} className={`flex h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-[14px] pl-4 pr-2 shadow-md ${online ? 'bg-brand text-ink' : 'ug-off bg-[#D63A2C] text-[#fff]'}`}>
+              <span className="truncate text-base font-extrabold">{online ? (freeNow ? `${freeNow} joy bo‘sh` : 'Joy to‘ldi') : 'Liniyaga chiqish'}</span>
+              <span className={`flex h-9 w-[62px] flex-none items-center rounded-full px-1 ${online ? 'justify-end bg-[#08857A]' : 'justify-start bg-[#8E1F15]'}`}><span className={`flex h-7 w-7 items-center justify-center rounded-full bg-[#fff] ${online ? 'text-[#08857A]' : 'text-[#D63A2C]'}`}><Icon name="power" size={18} /></span></span>
             </button>
             <NightButton className="h-12 w-12 shadow-md" />
           </div>
@@ -558,12 +562,12 @@ export default function Haydovchi() {
           </button>}
           {line && (
             <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-white p-1 shadow-md">
-              {([['toCity', 'Shaharga'], ['toMahalla', 'Mahallaga']] as const).map(([d, l]) => (
-                <button key={d} disabled={oldTrip} aria-pressed={(oldTrip ? back : dir) === d} onClick={() => setDir(d)} className={`h-10 rounded-[11px] text-sm font-extrabold ${(oldTrip ? back : dir) === d ? 'bg-brand text-ink' : 'text-ink-2'}`}>{l}</button>
+              {([['toCity', 'Shaharga', 'city'], ['toMahalla', 'Mahallaga', 'village']] as const).map(([d, l, ic]) => (
+                <button key={d} disabled={oldTrip} aria-pressed={(oldTrip ? back : dir) === d} onClick={() => setDir(d)} className={`flex h-11 items-center justify-center gap-2 rounded-[11px] text-[15px] font-extrabold ${(oldTrip ? back : dir) === d ? 'bg-brand text-ink' : 'text-ink-2'}`}><Icon name={ic} size={25} className="flex-none" />{l}</button>
               ))}
             </div>
           )}
-          {pul.on && !jobs.length && <button onClick={() => setWallet(true)} className={`hush flex h-11 items-center gap-2 self-start rounded-full bg-white px-4 text-[15px] font-extrabold shadow-md ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}><span className="font-semibold text-ink-2">Hisob</span>{som(balance(live.walletOf(me.id))).replace('-', '−')}</button>}
+          {pul.on && !jobs.length && <button onClick={() => setWallet(true)} className={`hush flex h-11 items-center gap-2 self-start rounded-full bg-white px-4 text-[15px] font-extrabold shadow-md ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}><Icon name="wallet" size={20} className="flex-none text-brand-ink" /><span className="font-semibold text-ink-2">Hisob</span>{som(balance(live.walletOf(me.id))).replace('-', '−')}</button>}
           {lead != null && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yetib boryapsiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti, {free} joy.</div>}
           {!only && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">Siz boshqa oynada ham ishdasiz. Yo‘lovchilar o‘sha oynadagi joyingizni ko‘radi.<button onClick={() => { setSimPos(null); setBoot(Math.max(Date.now(), live.bootOf(me.id) + 1)); }} className="ml-2 h-9 rounded-lg bg-brand px-3 font-extrabold text-ink">Shu yerda ishlash</button></div>}
           {status !== 'ulandi' && <div className="rounded-xl bg-red-700 px-3 py-2 text-center text-sm font-bold text-white" role="status">{status === 'ulanmoqda' ? 'Serverga ulanmoqda…' : 'Internet yo‘q. Buyurtmalar kelmaydi.'}</div>}
@@ -681,7 +685,7 @@ export default function Haydovchi() {
             )}
 
             {!jobs.length && !chosen && !list.length && (line || off || !online) && (
-              <p className="text-[15px] text-ink-2">{!online ? 'Buyurtma olish uchun «Ishga chiqish»ni bosing.' : !pos ? 'Joylashuvingiz aniqlanmoqda…' : line ? `${line.no}-yo‘nalishda ${dir === 'toCity' ? 'shaharga' : 'mahallaga'} ketadigan yo‘lovchi hozircha yo‘q. Chaqirsa, ovoz chiqadi.` : 'Buyurtma kutilmoqda.'}</p>
+              <p className="text-[15px] text-ink-2">{!online ? 'Liniya o‘chiq, buyurtma kelmaydi. Tepadagi qizil tugmani bosing.' : !pos ? 'Joylashuvingiz aniqlanmoqda…' : line ? `${line.no}-yo‘nalishda ${dir === 'toCity' ? 'shaharga' : 'mahallaga'} ketadigan yo‘lovchi hozircha yo‘q. Chaqirsa, ovoz chiqadi.` : 'Buyurtma kutilmoqda.'}</p>
             )}
             {!chosen && !jobs.length && (
               <>
@@ -735,17 +739,13 @@ export default function Haydovchi() {
       {trips && <Trips earn now={now} rows={log.map((t) => ({ id: t.id, ts: t.ts, price: t.price, t: `${t.name}, ${t.seats} kishi${t.rating ? `, ★ ${t.rating}` : ''}`, s: `${t.from} → ${t.to}` }))} onClose={() => setTrips(false)} />}
       {menu && (
         <Overlay title={me.name} onClose={() => setMenu(false)}>
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2.5">
             <p className="text-[15px] text-ink-2">{isDamas ? 'Damas' : 'Yengil avto'}, {me.plate}{line ? `. ${lineTitle(line)}` : ''}{me.model ? `. ${me.model}${comfort ? ', Komfort' : ''}` : ''}{score ? `. ${stars(score)} (${score.n} ta baho)` : ''}</p>
-            <Prefs driver />
+            <button onClick={() => { setMenu(false); setTrips(true); }} className="flex items-center gap-3 rounded-2xl bg-brand-soft px-3.5 py-3 text-left"><span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand text-ink"><Icon name="chart" size={24} /></span><span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-bold text-ink-2">Bugungi tushum, {today.length} ta safar</span><b className="block text-2xl text-brand-ink">{som(sum(today))}</b></span><Icon name="next" size={18} className="flex-none text-ink-3" /></button>
             <MyStars score={score} list={live.starsOf(me.id)} act={live.actOf(me.id)} />
-            <div className="rounded-2xl bg-navy p-4 text-white">
-              <span className="text-sm font-semibold text-[#AEBBB8]">Bugungi tushum</span>
-              <div className="text-[30px] font-extrabold leading-tight">{som(sum(today))}</div>
-              <div className="mt-1 text-sm text-[#AEBBB8]">{today.length} ta safar. Jami: {log.length} ta, {som(sum(log))}</div>
-            </div>
-            {pul.on ? <button onClick={() => { setMenu(false); setWallet(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-sm font-bold text-ink-2">Hisobim</span><b className={`text-2xl ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}>{som(balance(live.walletOf(me.id))).replace('-', '−')}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button>
-            : pul.ref > 0 || driverCash(live.walletOf(me.id)) > 0 ? <button onClick={() => { setMenu(false); setCashOpen(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-sm font-bold text-ink-2">Cashback</span><b className="text-2xl">{som(driverCash(live.walletOf(me.id)))}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button> : null}
+            <Prefs driver />
+            {pul.on ? <button onClick={() => { setMenu(false); setWallet(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-bg px-3.5 py-2.5 text-left"><span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon name="wallet" size={24} /></span><span className="min-w-0 flex-1 leading-tight"><span className="block text-sm font-bold text-ink-2">Hisobim</span><b className={`text-2xl ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}>{som(balance(live.walletOf(me.id))).replace('-', '−')}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button>
+            : pul.ref > 0 || driverCash(live.walletOf(me.id)) > 0 ? <button onClick={() => { setMenu(false); setCashOpen(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-bg px-3.5 py-2.5 text-left"><span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon name="coins" size={24} /></span><span className="min-w-0 flex-1 leading-tight"><span className="block text-sm font-bold text-ink-2">Cashback</span><b className="text-2xl">{som(driverCash(live.walletOf(me.id)))}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button> : null}
             <div className="flex flex-col">
               <MenuRow icon="history" t="Safarlar" s={`Bugun ${today.length} ta. Haftalik, oylik, yillik hisob`} onClick={() => { setMenu(false); setTrips(true); }} />
               <MenuRow icon="calendar" t="Rejali reyslarim" s={myPlans.length ? `${myPlans.length} ta reja` : 'Ketish vaqtini oldindan e’lon qilish'} onClick={() => { setMenu(false); setPlansOpen(true); }} />
@@ -790,6 +790,7 @@ function TurnArrow({ kind }: { kind: Turn['kind'] }) {
   return <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#12CDBB" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none"><path d={ARROWS[kind]} /></svg>;
 }
 
+const ON_KEY = 'ug-liniya';
 function MenuRow({ icon, t, s, onClick, off }: { icon: string; t: string; s: string; onClick: () => void; off?: boolean }) {
   return (
     <button disabled={off} onClick={onClick} className="flex items-center gap-3 border-b border-hair py-3 text-left disabled:opacity-40">

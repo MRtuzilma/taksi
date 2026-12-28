@@ -1,6 +1,13 @@
-# SHAHARGA — sinov versiyasi (v0.34)
+# SHAHARGA — sinov versiyasi (v0.35)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.35 da nima yangi
+
+- «Shaharga» va «Mahallaga» tugmalarida belgi bor: baland binolar — shahar, hovli va daraxt — mahalla (yo'lovchi va haydovchida).
+- Haydovchining liniya tugmasi o'chiqda qizil (sekin e'tibor tortadi), yoqilganda yashil, quvvat belgisi bilan.
+- Ilova yopilib qayta ochilsa, liniya o'chiq turadi. Sahifa shunchaki yangilansa yoki yo'lovchisi bo'lsa, yoqilganicha qoladi.
+- Haydovchi menyusi ixcham: «Bugungi tushum» och rangda, yulduz bir qatorda (4,5 bo'lsa to'rt yarimi yonadi), tafsiloti bosilganda ochiladi.
 
 ## v0.34 da nima yangi
 

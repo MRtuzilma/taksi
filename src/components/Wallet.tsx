@@ -284,7 +284,7 @@ export function CashbackSheet({ me, driver, onInvite, onClose }: { me: string; d
         <div className="rounded-2xl bg-brand-soft p-5 text-center"><span className="block text-[15px] font-bold text-ink-2">Yig‘ilgan</span><b className="block text-[40px] leading-tight text-brand-ink">{som(driver ? driverCash(w) : cashback(w))}</b></div>
         {driver ? <p className="text-[15px] leading-relaxed">Bu yerda sizning mablag‘ingiz yig‘iladi. {p.ref > 0 ? `Do‘stingizni ilovaga chaqirsangiz, har biri uchun ${som(p.ref)} qo‘shiladi. ` : ''}Do‘stingiz haydovchi bo‘lsa ham, yo‘lovchi bo‘lsa ham hisoblanadi. Yig‘ilgan cashbackdan kelgusida ilova ichida pul o‘rnida foydalanasiz. Qancha ko‘p do‘st chaqirsangiz, shuncha ko‘p yig‘iladi, yo‘lovchingiz ham ko‘payadi.</p>
           : <p className="text-[15px] leading-relaxed">{p.bonus > 0 ? `Har safaringiz uchun ${som(p.bonus)} cashback qo‘shiladi. ` : ''}{p.ref > 0 ? `Do‘stingizni chaqirsangiz, ${p.bonus > 0 ? 'yana ' : ''}${som(p.ref)} cashback olasiz. ` : ''}{p.on && p.cbPay ? 'Yo‘l haqiga yetganda, bekatga yaqinlashganingizda undan to‘lashni o‘zimiz so‘raymiz.' : 'Yig‘ilgan cashbackni keyinchalik yo‘l haqiga to‘laysiz, bu imkoniyat ochilganda ilovada ko‘rasiz.'} Masalan, {som(one)} yig‘ilsa, bitta Damas safariga yetadi.{p.bonus > 0 ? ` Haydovchi yo‘lga chiqqandan keyin bekor qilsangiz, ${som(p.bonus)} ayiriladi.` : ''}</p>}
-        {p.ref > 0 && <button onClick={onInvite} className="flex h-14 items-center justify-center gap-2 rounded-xl2 bg-brand text-base font-extrabold text-ink"><Icon name="send" size={20} />Do‘st chaqirib, cashback olish</button>}
+        {p.ref > 0 && <button onClick={onInvite} className="flex h-14 items-center justify-center gap-2 rounded-xl2 bg-brand text-base font-extrabold text-ink"><Icon name="invite" size={21} />Do‘st chaqirib, cashback olish</button>}
         <History rows={rowsOf(w, !!driver).filter(([, m]) => !driver || m.k === 'ref' || m.k === 'game')} />
       </div>
     </Overlay>
@@ -339,7 +339,7 @@ export function InviteSheet({ me, phone: mine, onClose }: { me: string; phone?: 
 /** Menyudagi qator */
 export function InviteRow({ onClick }: { onClick: () => void }) {
   const p = pulOf(useLive().cfg.pul), paid = p.cash && p.ref > 0;
-  return <button onClick={onClick} className="flex min-h-16 w-full items-center gap-3 rounded-2xl bg-brand-soft px-4 text-left"><span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand text-ink"><Icon name="invite" size={21} /></span><span className="min-w-0 flex-1 leading-tight"><b className="block text-base">{paid ? 'Do‘st chaqirish' : 'Do‘stlarni taklif qilish'}</b><span className="text-[13px] text-ink-2">{paid ? 'Cashback oling' : 'Ilovani do‘stingizga yuboring'}</span></span><Icon name="next" className="flex-none text-ink-3" /></button>;
+  return <button onClick={onClick} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl bg-brand-soft px-3.5 text-left"><span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand text-ink"><Icon name="invite" size={21} /></span><span className="min-w-0 flex-1 leading-tight"><b className="block text-base">{paid ? 'Do‘st chaqirish' : 'Do‘stlarni taklif qilish'}</b><span className="text-[13px] text-ink-2">{paid ? 'Cashback oling' : 'Ilovani do‘stingizga yuboring'}</span></span><Icon name="next" className="flex-none text-ink-3" /></button>;
 }
 /** Do'st cashbacki tushganda va haydovchi hisobi yoqilib, cashback unga qo'shilganda xabar */
 export function useCashNews(me: string | undefined, driver: boolean, flash: (t: string) => void) {
@@ -365,7 +365,7 @@ export function CashAsk({ o, have, onYes, onNo }: { o: OrderView; have: number; 
       <div role="alertdialog" aria-label="Cashbackdan to‘laysizmi?" className="flex w-full max-w-[480px] flex-col gap-4 rounded-t-[26px] bg-white p-5 text-center sm:rounded-[26px]">
         <h2 className="text-xl font-extrabold leading-tight">Yo‘l haqini cashbackdan to‘laysizmi?</h2>
         <div className="rounded-2xl bg-brand-soft py-4 text-brand-ink"><b className="block text-[40px] leading-tight">{som(o.price)}</b><span className="text-[15px]">Cashbackingiz {som(have)}, to‘lasangiz {som(have - o.price)} qoladi</span></div>
-        <button onClick={onYes} className="h-[58px] rounded-xl2 bg-brand text-lg font-extrabold text-ink">Ha, cashbackdan to‘layman</button>
+        <button onClick={onYes} className="flex h-[58px] items-center justify-center gap-2.5 rounded-xl2 bg-brand text-lg font-extrabold text-ink"><Icon name="coins" size={24} />Ha, cashbackdan to‘layman</button>
         <button onClick={onNo} className="h-12 text-[15px] font-extrabold text-ink-2">Yo‘q, naqd to‘layman</button>
       </div>
     </div>

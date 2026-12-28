@@ -1,7 +1,7 @@
 // SAFARNI BAHOLASH (yo'lovchi, ixtiyoriy) va haydovchining yulduzlari hisobi.
 import { useState } from 'react';
 import type { Act, RatePart, Star, VehicleType } from '../live/types';
-import { Icon, Overlay, Stars } from './ui';
+import { StarBar, Icon, Overlay, Stars } from './ui';
 
 const PART: Record<RatePart, { t: string; ic: string; w: [string, string, string, string, string] }> = {
   clean: { t: 'Mashina ozodaligi', ic: 'drop', w: ['Juda iflos', 'Iflos', 'O‘rtacha', 'Toza', 'Juda toza'] },
@@ -35,15 +35,18 @@ export function MyStars({ score, list, act }: { score: { avg: number; n: number 
   const by = (k: RatePart) => { const l = list.map((s) => s.p?.[k]).filter((x): x is number => !!x); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null; };
   const f = (x: number) => x.toFixed(1).replace('.', ',');
   const s = score?.avg ?? 5, left = 5 - ((act?.run ?? 0) % 5);
+  const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-2xl bg-bg p-4">
-      <div className="flex items-baseline justify-between gap-3"><span className="text-[15px] font-bold">Yulduzingiz</span><b className="text-2xl">★ {f(s)}</b></div>
-      <div className="mt-2 flex flex-col gap-1 text-[15px]">
-        {(['clean', 'manner', 'comfort', 'trunk'] as RatePart[]).map((k) => by(k) != null && <span key={k} className="flex justify-between gap-3"><span className="text-ink-2">{PART[k].t}</span><b>★ {f(by(k)!)}</b></span>)}
-        <span className="flex justify-between gap-3"><span className="text-ink-2">Olib, voz kechganlaringiz</span><b>{act?.miss ?? 0} ta</b></span>
-        <span className="flex justify-between gap-3"><span className="text-ink-2">Ketma-ket bajarganlaringiz</span><b>{act?.run ?? 0} ta</b></span>
-      </div>
-      <p className="mt-2 text-[13px] leading-snug text-ink-2">{s < 5 ? `Yana ${left} ta safarni bajarsangiz, yulduz ${act && act.run >= 5 ? '0,5' : '0,1'} ga oshadi. ` : ''}Butun mashina buyurtmasida manzil 4,7 dan, narx 4,0 dan baland yulduzda oldindan ko‘rinadi.</p>
+    <div className="rounded-2xl bg-bg px-3.5">
+      <button aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-[52px] w-full items-center gap-2.5 text-left"><b className="min-w-0 flex-1 text-[15px]">Yulduzim</b><StarBar value={s} size={20} /><b className="w-8 text-right text-lg tabular-nums">{f(s)}</b><Icon name="next" size={16} className={`flex-none text-ink-3 ${open ? '-rotate-90' : 'rotate-90'}`} /></button>
+      {open && <div className="border-t border-hair pb-3 pt-2.5">
+        <div className="flex flex-col gap-1.5 text-[15px]">
+          {(['clean', 'manner', 'comfort', 'trunk'] as RatePart[]).map((k) => by(k) != null && <span key={k} className="flex items-center justify-between gap-3"><span className="text-ink-2">{PART[k].t}</span><span className="flex items-center gap-2"><StarBar value={by(k)!} size={15} /><b className="w-7 text-right">{f(by(k)!)}</b></span></span>)}
+          <span className="flex justify-between gap-3"><span className="text-ink-2">Olib, voz kechganlaringiz</span><b>{act?.miss ?? 0} ta</b></span>
+          <span className="flex justify-between gap-3"><span className="text-ink-2">Ketma-ket bajarganlaringiz</span><b>{act?.run ?? 0} ta</b></span>
+        </div>
+        <p className="mt-2 text-[13px] leading-snug text-ink-2">{s < 5 ? `Yana ${left} ta safarni bajarsangiz, yulduz ${act && act.run >= 5 ? '0,5' : '0,1'} ga oshadi. ` : ''}Butun mashina buyurtmasida manzil 4,7 dan, narx 4,0 dan baland yulduzda oldindan ko‘rinadi.</p>
+      </div>}
     </div>
   );
 }

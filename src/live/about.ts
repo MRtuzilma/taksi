@@ -3,6 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
+  { v: '0.35', d: '29.12.2026', all: ['Shahar va mahalla tugmalarida belgi bor: o‘qimasdan ham bilinadi.'], dr: ['Liniya tugmasi o‘chiqda qizil, yoqilganda yashil. Ilovani qayta ochsangiz, liniyani o‘zingiz yoqasiz.', 'Menyu ixchamlashdi, yulduzingiz bir qatorda ko‘rinadi.'] },
   { v: '0.34', d: '28.12.2026', all: ['Menyu va bo‘limlarga tushunarli belgilar qo‘yildi.', 'Do‘st chaqirish osonlashdi: QR kodni ko‘rsatasiz, u kamerasi bilan skanerlaydi.'] },
   { v: '0.33', d: '27.12.2026', all: ['Borish va qaytish ko‘chasi boshqa-boshqa bo‘lgan yo‘nalishlar xaritada to‘g‘ri chiqadi.'], p: ['Bekatda turgan mashinalar navbat bilan chiqadi.'], dr: ['Bekatda nechanchi navbatda turganingiz ekranda ko‘rinadi.', 'Yo‘nalishingizda odam olayotgan begona mashinani menyudagi «Chorniy» orqali belgilaysiz.'] },
   { v: '0.32', d: '27.12.2026', all: ['Lototronda boshlovchi videosi tagida «Jonli efir» yozuvi.'], dr: ['Tarif ikki xil bo‘lishi mumkin: kunlik yoki safardan foiz. Qaysi biri ishlayotgani «Hisobim»da ko‘rinadi.'] },
@@ -17,7 +18,7 @@ export const NEWS: News[] = [
 
 export type Part = [title: string, lines: string[]];
 export const GUIDE_P: Part[] = [
-  ['Mashina chaqirish', ['Xaritani suring: belgi turgan joydan ketasiz.', '«Shaharga ketaman» yoki «Mahallaga ketaman»ni tanlang.', 'Mashina turini bosing: Damas, Birga, Butun yoki Komfort.', 'Pastdagi katta tugmani bosing. Eng yaqin haydovchiga xabar boradi.']],
+  ['Mashina chaqirish', ['Xaritani suring: belgi turgan joydan ketasiz.', 'Shahar (binolar) yoki mahalla (hovli) belgisini bosing.', 'Mashina turini bosing: Damas, Birga, Butun yoki Komfort.', 'Pastdagi katta tugmani bosing. Eng yaqin haydovchiga xabar boradi.']],
   ['Mashina kelganda', ['Haydovchi qayerdaligi xaritada ko‘rinib turadi.', '«Hozir chiqaman»ni bossangiz, haydovchi kutib turadi.', 'Mashina raqamini tekshirib o‘tiring, keyin «Ketdik»ni bosing.', 'Yetib kelganda ko‘rsatilgan summani to‘laysiz.']],
   ['Oldindan joy olish', ['«Band qilish»ni bosing.', 'Tayyor reysni tanlang yoki vaqtni o‘zingiz belgilang.', 'O‘rindig‘ingizni tanlab, tasdiqlang.']],
   ['Boshqa odam uchun', ['«O‘zim uchun» tugmasini bosib, ismini yozing.', 'Belgini o‘sha odam turgan joyga qo‘ying.']],
