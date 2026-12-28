@@ -9,16 +9,16 @@ import { som } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
 import { MONEY_NAME, TIER_NAME, balance, cashStats, cashback, cleanLink, cleanStore, dailyOn, dayKey, driverCash, findDriver, adUrl, inviteUrl, pctOf, pctSum, pulOf, pulRaw, refSum, signed } from '../live/pul';
 import type { Money, OrderView, Pul, Reg, Tier, VehicleType } from '../live/types';
-import { ConfirmButton, Icon, Overlay } from './ui';
+import { H, ConfirmButton, Icon, Overlay } from './ui';
 
 const input = 'h-12 w-full min-w-0 rounded-xl border-[1.5px] border-line px-3 text-base font-bold outline-none focus:border-brand';
 const digits = (s: string) => Number(s.replace(/\D/g, '').slice(0, 8)) || 0;
 const spaced = (n: number) => (n ? som(n).replace(' so‘m', '') : '');
 const when = (t: number) => { const d = new Date(t), p = (n: number) => String(n).padStart(2, '0'); return `${dayKey(t) === dayKey(Date.now()) ? 'Bugun' : `${p(d.getDate())}.${p(d.getMonth() + 1)}`}, ${p(d.getHours())}:${p(d.getMinutes())}`; };
 
-function Sum({ value, onChange, label, hint }: { value: number; onChange: (n: number) => void; label: string; hint?: string }) {
+function Sum({ value, onChange, label, hint, icon }: { icon?: string; value: number; onChange: (n: number) => void; label: string; hint?: string }) {
   return (
-    <label className="flex items-center gap-3 border-b border-hair py-2.5 last:border-0"><span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">{label}</b>{hint && <span className="text-[13px] text-ink-2">{hint}</span>}</span>
+    <label className="flex items-center gap-3 border-b border-hair py-2.5 last:border-0">{icon && <Icon name={icon} size={24} className="flex-none text-ink-2" />}<span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">{label}</b>{hint && <span className="text-[13px] text-ink-2">{hint}</span>}</span>
       <span className="relative w-[136px] flex-none"><input inputMode="numeric" aria-label={label} value={spaced(value)} placeholder="0" onChange={(e) => onChange(digits(e.target.value))} className={`${input} pr-12 text-right`} /><span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-3">so‘m</span></span></label>
   );
 }
@@ -32,10 +32,10 @@ function History({ rows, max = 60 }: { rows: [string, Money][]; max?: number }) 
 }
 const rowsOf = (w: Record<string, Money> | undefined, driver: boolean) => Object.entries(w ?? {}).filter(([, m]) => !(driver ? ['bonus', 'spend', 'fine'] : ['top', 'day', 'cash', 'gift', 'pct']).includes(m.k));
 
-function Toggle({ on, title, text, disabled, onClick }: { on: boolean; title: string; text: string; disabled?: boolean; onClick: () => void }) {
+function Toggle({ on, title, text, disabled, onClick, icon }: { icon?: string; on: boolean; title: string; text: string; disabled?: boolean; onClick: () => void }) {
   return (
     <button role="switch" aria-checked={on} disabled={disabled} onClick={onClick} className={`flex items-center gap-4 rounded-2xl border-2 p-4 text-left disabled:opacity-50 ${on ? 'border-brand bg-brand-soft' : 'border-line'}`}>
-      <span className="min-w-0 flex-1 leading-snug"><b className="block text-[17px]">{title}</b><span className="text-sm text-ink-2">{text}</span></span>
+      {icon && <Icon name={icon} size={26} className="flex-none" />}<span className="min-w-0 flex-1 leading-snug"><b className="block text-[17px]">{title}</b><span className="text-sm text-ink-2">{text}</span></span>
       <span className="flex flex-none flex-col items-center gap-1"><span className={`flex h-8 w-14 items-center rounded-full px-1 ${on ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-[#fff] shadow" /></span><span className="text-[13px] font-bold">{on ? 'Yoqilgan' : 'O‘chiq'}</span></span>
     </button>
   );
@@ -51,7 +51,7 @@ function PctCard({ v, say }: { v: VehicleType; say: (t: string) => void }) {
   const n = Math.round(Number(s.replace(',', '.')) * 10) / 10, ok = n > 0 && n <= 50, put = (y: object) => save(live, { pct: { ...raw.pct, [v]: { ...x, ...y } } }), ex = v === 'damas' ? 8000 : 30000;
   return (
     <div className="flex flex-col gap-2">
-      <Toggle on={x.on} disabled={!live.ready} title={name} text={x.on ? `Har safar narxidan ${pctText(x.n)}` : 'Foiz olinmaydi'} onClick={() => { put({ on: !x.on }); say(`${name}: foizli tarif ${x.on ? 'o‘chirildi' : 'yoqildi'}.`); }} />
+      <Toggle icon={v === 'damas' ? 'van' : 'car'} on={x.on} disabled={!live.ready} title={name} text={x.on ? `Har safar narxidan ${pctText(x.n)}` : 'Foiz olinmaydi'} onClick={() => { put({ on: !x.on }); say(`${name}: foizli tarif ${x.on ? 'o‘chirildi' : 'yoqildi'}.`); }} />
       {x.on && <div className="flex flex-col gap-2.5 rounded-2xl bg-bg p-3.5">
         <div className="flex items-center gap-2"><label className="flex min-w-0 flex-1 items-center gap-3"><b className="min-w-0 flex-1 text-[15px]">Necha foiz</b><span className="relative w-[104px] flex-none"><input inputMode="decimal" aria-label={`${name}: necha foiz`} value={s} onChange={(e) => setS(e.target.value.replace(/[^\d.,]/g, '').slice(0, 4))} className={`${input} pr-9 text-right`} /><span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[15px] text-ink-3">%</span></span></label>
           <button disabled={!ok || n === x.n || !live.ready} onClick={() => { put({ n }); say(`${name}: ${pctText(n)} saqlandi.`); }} className="h-12 flex-none rounded-xl bg-brand px-4 text-sm font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{n === x.n ? 'Saqlangan' : 'Saqlash'}</button></div>
@@ -73,21 +73,21 @@ export function FeeSettings({ say, onHelp }: { say: (t: string) => void; onHelp:
       <Toggle on={saved.on} disabled={!live.ready} title="Haydovchilar hisobi" text="Haydovchida balans ochiladi, quyidagi tarif bo‘yicha yechiladi. O‘chirilsa, balanslar saqlanib turadi."
         onClick={() => { save(live, { on: !saved.on }); say(saved.on ? 'O‘chirildi. Balanslar saqlanib turadi.' : 'Yoqildi. Haydovchilarda balans ochildi.'); }} />
       <section className="flex flex-col rounded-2xl bg-white p-4">
-        <h2 className="text-lg font-extrabold">Kunlik tarif</h2>
+        <H icon="calendar">Kunlik tarif</H>
         <p className="mb-1 text-sm text-ink-2">Haydovchi shu xizmatdan foydalansa, birinchi safari tugaganda kuniga bir marta yechiladi. Bir kunda ham yo‘nalishda, ham butun mashina bo‘lib ishlasa, ikkalasi bir martadan yechiladi. Ishlamagan kuni yechilmaydi.</p>
         {(['damas', 'yengil'] as const).filter((v) => !dailyOn(saved, v)).map((v) => <p key={v} className="my-1 rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">{v === 'damas' ? 'Damas' : 'Yengil avto'} hozir foizli tarifda: kunlik summasi yechilmaydi.</p>)}
-        <Sum label="Damas" hint="Yo‘nalishda ishlasa" value={p.fee.damas} onChange={fee('damas')} />
-        <Sum label="Yengil avto: yo‘nalish" hint="«Birga» tarifida ishlasa" value={p.fee.birga} onChange={fee('birga')} />
-        <Sum label="Yengil avto: butun mashina" hint="Butun mashina buyurtmasini olsa" value={p.fee.butun} onChange={fee('butun')} />
-        <Sum label="Yengil avto: Komfort" hint="Komfort buyurtmasini olsa" value={p.fee.komfort} onChange={fee('komfort')} />
+        <Sum icon="van" label="Damas" hint="Yo‘nalishda ishlasa" value={p.fee.damas} onChange={fee('damas')} />
+        <Sum icon="car" label="Yengil avto: yo‘nalish" hint="«Birga» tarifida ishlasa" value={p.fee.birga} onChange={fee('birga')} />
+        <Sum icon="car" label="Yengil avto: butun mashina" hint="Butun mashina buyurtmasini olsa" value={p.fee.butun} onChange={fee('butun')} />
+        <Sum icon="car" label="Yengil avto: Komfort" hint="Komfort buyurtmasini olsa" value={p.fee.komfort} onChange={fee('komfort')} />
       </section>
       <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-        <div><h2 className="text-lg font-extrabold">Foizli tarif</h2><p className="text-sm text-ink-2">Har tugagan safar narxidan foiz yechiladi, bekor bo‘lgan buyurtmadan olinmaydi. Damas va yengil avtoga alohida yoqiladi. Yoqilgan mashinadan kunlik summa olinmaydi, xohlasangiz ikkalasini birga yoqasiz.</p></div>
+        <div><H icon="percent">Foizli tarif</H><p className="text-sm text-ink-2">Har tugagan safar narxidan foiz yechiladi, bekor bo‘lgan buyurtmadan olinmaydi. Damas va yengil avtoga alohida yoqiladi. Yoqilgan mashinadan kunlik summa olinmaydi, xohlasangiz ikkalasini birga yoqasiz.</p></div>
         {!saved.on && <p className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">Tepadagi «Haydovchilar hisobi» o‘chiq: hozir hech narsa yechilmaydi.</p>}
         <PctCard v="damas" say={say} /><PctCard v="yengil" say={say} />
       </section>
       <section className="flex flex-col rounded-2xl bg-white p-4">
-        <h2 className="text-lg font-extrabold">Yangi haydovchiga sovg‘a</h2>
+        <H icon="gift">Yangi haydovchiga sovg‘a</H>
         <Sum label="Boshlang‘ich summa" hint="Ro‘yxatdan o‘tganda bir marta, o‘zi tushadi. 0 bo‘lsa, berilmaydi" value={p.gift} onChange={(n) => setP({ ...p, gift: n })} />
         <p className="pt-2 text-sm text-ink-2">Telefoni yozilgan va raqami yangi haydovchiga beriladi. Hozir borlariga ro‘yxatdagi «Hammasiga bir xil summa yuborish» orqali berasiz.</p>
       </section>
@@ -139,7 +139,7 @@ export function LinkSettings({ say }: { say: (t: string) => void }) {
   const box = (t: string, val: string, set: (s: string) => void, ph: string) => <label className="flex flex-col gap-1.5"><b className="text-[15px]">{t}</b><input type="url" inputMode="url" value={val} onChange={(e) => { set(e.target.value); setErr(''); }} placeholder={ph} className={input} /></label>;
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-      <div><h2 className="text-lg font-extrabold">Do‘stga beriladigan havola</h2><p className="text-sm text-ink-2">QR kodda ham, Telegramga yuborilganda ham shu ochiladi. Kim chaqirgani QR kodga o‘zi qo‘shiladi.</p></div>
+      <div><H icon="invite">Do‘stga beriladigan havola</H><p className="text-sm text-ink-2">QR kodda ham, Telegramga yuborilganda ham shu ochiladi. Kim chaqirgani QR kodga o‘zi qo‘shiladi.</p></div>
       {box('Sayt', link, setLink, SITE_URL)}
       <p className="-mt-1 text-sm text-ink-2">Bo‘sh qolsa, shu saytning o‘zi ochiladi. O‘z domeningizni olsangiz, shu yerga yozasiz.</p>
       {box('Play Market', play, setPlay, 'https://play.google.com/store/apps/details?id=…')}
@@ -164,14 +164,14 @@ export function CashReport() {
       {!p.cash && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Cashback hozir o‘chiq. «Sozlash» bo‘limida yoqasiz.</p>}
       <div role="tablist" aria-label="Davr" className="grid grid-cols-4 gap-1 rounded-[14px] bg-white p-1">{['Bugun', '7 kun', '30 kun', 'Hammasi'].map((t, i) => <button key={t} role="tab" aria-selected={span === i} onClick={() => setSpan(i)} className={`h-11 rounded-[11px] text-sm font-extrabold ${span === i ? 'bg-navy text-white' : 'text-ink-2'}`}>{t}</button>)}</div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl bg-white p-4"><h2 className="mb-2 text-lg font-extrabold">Haydovchilar</h2>
+        <section className="rounded-2xl bg-white p-4"><H icon="wheel" className="mb-2">Haydovchilar</H>
           {big(d.joined, 'do‘st orqali kelgan haydovchi', som(d.ref))}
           {row('Haydovchilar chaqirgan do‘stlar', `${d.called} ta`)}
           {row('Yo‘lovchilar cashbackdan to‘lagani', som(d.got))}
           {d.game > 0 && row('Yutuqli o‘yin chiptasiga', som(d.game))}
           {row('Do‘st cashbackidan qolgani', som(d.have), true)}
         </section>
-        <section className="rounded-2xl bg-white p-4"><h2 className="mb-2 text-lg font-extrabold">Yo‘lovchilar</h2>
+        <section className="rounded-2xl bg-white p-4"><H icon="user" className="mb-2">Yo‘lovchilar</H>
           {big(r.joined, 'do‘st orqali kelgan yo‘lovchi', som(r.ref + r.bonus))}
           {row('Yo‘lovchilar chaqirgan do‘stlar', `${r.called} ta`)}
           {row('Do‘st chaqirgani uchun berilgan', som(r.ref))}
@@ -183,7 +183,7 @@ export function CashReport() {
         </section>
       </div>
       <p className="rounded-2xl bg-white p-4 text-[15px]">Havola orqali boshidan beri <b>{live.friendsOf()} kishi</b> ro‘yxatdan o‘tgan.{live.invitesWait > 0 && <> Shundan <b>{live.invitesWait} tasi</b> birinchi safarini kutyapti, cashbacki safardan keyin beriladi.</>}</p>
-      {top.length > 0 && <section className="rounded-2xl bg-white p-4"><h2 className="mb-1 text-lg font-extrabold">Ko‘p do‘st chaqirgan haydovchilar</h2>{top.map(({ x, n }) => <div key={x.id} className="flex items-center justify-between gap-3 border-b border-hair py-2.5 last:border-0"><span className="min-w-0 leading-tight"><b className="block truncate text-[15px]">{x.plate}</b><span className="text-[13px] text-ink-2">{x.name}, {x.vehicle === 'damas' ? 'Damas' : 'yengil avto'}</span></span><b className="flex-none">{n} ta do‘st</b></div>)}</section>}
+      {top.length > 0 && <section className="rounded-2xl bg-white p-4"><H icon="users" className="mb-1">Ko‘p do‘st chaqirgan haydovchilar</H>{top.map(({ x, n }) => <div key={x.id} className="flex items-center justify-between gap-3 border-b border-hair py-2.5 last:border-0"><span className="min-w-0 leading-tight"><b className="block truncate text-[15px]">{x.plate}</b><span className="text-[13px] text-ink-2">{x.name}, {x.vehicle === 'damas' ? 'Damas' : 'yengil avto'}</span></span><b className="flex-none">{n} ta do‘st</b></div>)}</section>}
     </>
   );
 }
@@ -200,7 +200,7 @@ export function DriverWallets({ v, q, setQ, onOther, say }: { v: VehicleType; q:
   const name = v === 'damas' ? 'Damas haydovchilari' : 'Yengil avto haydovchilari';
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3"><h2 className="text-lg font-extrabold">{name}</h2><span className="text-sm text-ink-2">{mine.length} ta{minus ? <b className="text-red-700">, {minus} tasi qarzda</b> : ''}</span></div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3"><H icon={name.startsWith('Damas') ? 'van' : 'car'}>{name}</H><span className="text-sm text-ink-2">{mine.length} ta{minus ? <b className="text-red-700">, {minus} tasi qarzda</b> : ''}</span></div>
       {!on && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Hisob hali yoqilmagan: haydovchilar balansini ko‘rmaydi. «Tariflar» bo‘limida yoqasiz.</p>}
       <SendAll key={v} v={v} list={mine} say={say} />
       <label className="relative block"><Icon name="search" size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => { setQ(e.target.value); setOpen(null); }} aria-label="Haydovchini qidirish" placeholder="Telefon oxiri yoki avto raqami" className={`${input} !h-[52px] pl-11`} /></label>
@@ -337,7 +337,7 @@ export function InviteSheet({ me, phone: mine, onClose }: { me: string; phone?: 
 /** Menyudagi qator */
 export function InviteRow({ onClick }: { onClick: () => void }) {
   const p = pulOf(useLive().cfg.pul), paid = p.cash && p.ref > 0;
-  return <button onClick={onClick} className="flex min-h-16 w-full items-center gap-3 rounded-2xl bg-brand-soft px-4 text-left"><span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand text-ink"><Icon name="send" size={20} /></span><span className="min-w-0 flex-1 leading-tight"><b className="block text-base">{paid ? 'Do‘st chaqirish' : 'Do‘stlarni taklif qilish'}</b><span className="text-[13px] text-ink-2">{paid ? 'Cashback oling' : 'Ilovani do‘stingizga yuboring'}</span></span><Icon name="next" className="flex-none text-ink-3" /></button>;
+  return <button onClick={onClick} className="flex min-h-16 w-full items-center gap-3 rounded-2xl bg-brand-soft px-4 text-left"><span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand text-ink"><Icon name="invite" size={21} /></span><span className="min-w-0 flex-1 leading-tight"><b className="block text-base">{paid ? 'Do‘st chaqirish' : 'Do‘stlarni taklif qilish'}</b><span className="text-[13px] text-ink-2">{paid ? 'Cashback oling' : 'Ilovani do‘stingizga yuboring'}</span></span><Icon name="next" className="flex-none text-ink-3" /></button>;
 }
 /** Do'st cashbacki tushganda va haydovchi hisobi yoqilib, cashback unga qo'shilganda xabar */
 export function useCashNews(me: string | undefined, driver: boolean, flash: (t: string) => void) {

@@ -747,20 +747,20 @@ export default function Haydovchi() {
             {pul.on ? <button onClick={() => { setMenu(false); setWallet(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-sm font-bold text-ink-2">Hisobim</span><b className={`text-2xl ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}>{som(balance(live.walletOf(me.id))).replace('-', '−')}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button>
             : pul.ref > 0 || driverCash(live.walletOf(me.id)) > 0 ? <button onClick={() => { setMenu(false); setCashOpen(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4 text-left"><span className="leading-tight"><span className="block text-sm font-bold text-ink-2">Cashback</span><b className="text-2xl">{som(driverCash(live.walletOf(me.id)))}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button> : null}
             <div className="flex flex-col">
-              <MenuRow icon="list" t="Safarlar" s={`Bugun ${today.length} ta. Haftalik, oylik, yillik hisob`} onClick={() => { setMenu(false); setTrips(true); }} />
-              <MenuRow icon="clock" t="Rejali reyslarim" s={myPlans.length ? `${myPlans.length} ta reja` : 'Ketish vaqtini oldindan e’lon qilish'} onClick={() => { setMenu(false); setPlansOpen(true); }} />
-              <MenuRow icon="map" t="Yo‘nalishim" s={line ? lineTitle(line) : 'Tanlanmagan'} off={jobs.length > 0 || !myLines.length} onClick={() => { setMenu(false); setLineSheet(true); }} />
-              {line && <MenuRow icon="pin" t="Yo‘nalish bekatlari" s={`${boardStops(line).length + 1} ta bekat. Yangisini belgilash`} onClick={() => { setMenu(false); setStopsOpen(true); }} />}
-              {line && blk.on && <MenuRow icon="car" t="Chorniy" s="Begona mashinani belgilash yoki chiqarishni so‘rash" onClick={() => { setMenu(false); setBlackOpen(true); }} />}
+              <MenuRow icon="history" t="Safarlar" s={`Bugun ${today.length} ta. Haftalik, oylik, yillik hisob`} onClick={() => { setMenu(false); setTrips(true); }} />
+              <MenuRow icon="calendar" t="Rejali reyslarim" s={myPlans.length ? `${myPlans.length} ta reja` : 'Ketish vaqtini oldindan e’lon qilish'} onClick={() => { setMenu(false); setPlansOpen(true); }} />
+              <MenuRow icon="route" t="Yo‘nalishim" s={line ? lineTitle(line) : 'Tanlanmagan'} off={jobs.length > 0 || !myLines.length} onClick={() => { setMenu(false); setLineSheet(true); }} />
+              {line && <MenuRow icon="stop" t="Yo‘nalish bekatlari" s={`${boardStops(line).length + 1} ta bekat. Yangisini belgilash`} onClick={() => { setMenu(false); setStopsOpen(true); }} />}
+              {line && blk.on && <MenuRow icon="ban" t="Chorniy" s="Begona mashinani belgilash yoki chiqarishni so‘rash" onClick={() => { setMenu(false); setBlackOpen(true); }} />}
               <MenuRow icon="swap" t="Tomon o‘zi almashsin" s={autoDir ? 'Yoqilgan: yo‘l oxirida almashadi' : 'O‘chirilgan: o‘zingiz tanlaysiz'} onClick={() => { setAutoDir(!autoDir); kv.set('ug-driver-autodir', autoDir ? '0' : '1'); }} />
               <MenuRow icon="user" t="Ism, telefon va mashina" s="Ma’lumotlarni o‘zgartirish" off={jobs.length > 0} onClick={() => { goOffline(); nav('/kirish/driver'); }} />
               <MenuRow icon="locate" t="Joyimni qo‘lda ko‘rsatish" s="GPS ishlamasa yoki uydan sinash uchun" onClick={() => { setMenu(false); setPlacing('car'); }} />
-              <MenuRow icon="wheel" t="Sinov harakati" s={sim ? 'Yoqilgan: mashina marshrut bo‘ylab o‘zi yuradi' : 'O‘chirilgan: haqiqiy GPS ishlaydi'} onClick={() => { setSim(!sim); if (sim) setSimPos(null); }} />
+              <MenuRow icon="play" t="Sinov harakati" s={sim ? 'Yoqilgan: mashina marshrut bo‘ylab o‘zi yuradi' : 'O‘chirilgan: haqiqiy GPS ishlaydi'} onClick={() => { setSim(!sim); if (sim) setSimPos(null); }} />
             </div>
             {gameOn && <MenuRow icon="gift" t="Yutuqli o‘yin" s={titleOf(cfg.game!)} onClick={() => { setMenu(false); setGameOpen(true); }} />}
             <InviteRow onClick={() => { setMenu(false); setInviteOpen(true); }} />
             <div className="flex flex-col">
-              <MenuRow icon="phone" t="Yordam markazi" s="Savol yoki muammo bo‘lsa" onClick={() => { setMenu(false); setAbout('help'); }} />
+              <MenuRow icon="help" t="Yordam markazi" s="Savol yoki muammo bo‘lsa" onClick={() => { setMenu(false); setAbout('help'); }} />
               <MenuRow icon="info" t="Ilova haqida" s="Yangiliklar, qo‘llanma, maxfiylik" onClick={() => { setMenu(false); setAbout('about'); }} />
             </div>
             {jobs.length ? <p className="text-sm text-ink-3">Hisobdan chiqish uchun avval safarlarni tugating.</p>

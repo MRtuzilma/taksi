@@ -187,16 +187,16 @@ export function Row({ icon, t, s, v, onClick, off, open }: { icon: string; t: st
 }
 export function Prefs({ driver }: { driver?: boolean }) {
   const { voice, dark, tilt, guide } = useLook();
-  const row = (t: string, on: boolean, f: () => void) => <button role="switch" aria-checked={on} onClick={f} className="flex min-h-12 items-center justify-between gap-3 text-left text-[15px] font-bold">{t}<span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${on ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-[#fff] shadow" /></span></button>;
+  const row = (ic: string, t: string, on: boolean, f: () => void) => <button role="switch" aria-checked={on} onClick={f} className="flex min-h-12 items-center justify-between gap-3 text-left text-[15px] font-bold"><span className="flex min-w-0 items-center gap-3"><Icon name={ic} size={20} className="flex-none text-brand-ink" />{t}</span><span className={`flex h-7 w-12 flex-none items-center rounded-full px-0.5 ${on ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-[#fff] shadow" /></span></button>;
   return (
     <div className="flex flex-col gap-1 rounded-2xl bg-bg p-4">
-      <span className="text-[15px] font-bold">Kim gapirsin?</span>
+      <span className="flex items-center gap-3 text-[15px] font-bold"><Icon name="sound" size={20} className="flex-none text-brand-ink" />Kim gapirsin?</span>
       <div role="radiogroup" aria-label="Ovoz" className="mb-1 mt-1.5 grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1">
         {([['madina', 'Madina'], ['temur', 'Temur'], ['off', 'Ovozsiz']] as [Voice, string][]).map(([k, t]) => <button key={k} role="radio" aria-checked={voice === k} onClick={() => { setLook({ voice: k }); if (k !== 'off') say('hello', k); }} className={`h-11 rounded-[11px] text-[15px] font-extrabold ${voice === k ? 'bg-brand text-ink' : 'text-ink-2'}`}>{t}</button>)}
       </div>
-      {driver && row('Yo‘lni ovozda ko‘rsatish', guide, () => setLook({ guide: !guide }))}
-      {driver && row('Tungi rejim', dark, () => setLook({ dark: !dark }))}
-      {driver && row('Xarita 3D ko‘rinishda', tilt, () => setLook({ tilt: !tilt }))}
+      {driver && row('route', 'Yo‘lni ovozda ko‘rsatish', guide, () => setLook({ guide: !guide }))}
+      {driver && row('moon', 'Tungi rejim', dark, () => setLook({ dark: !dark }))}
+      {driver && row('cube', 'Xarita 3D ko‘rinishda', tilt, () => setLook({ tilt: !tilt }))}
     </div>
   );
 }
@@ -267,7 +267,39 @@ const PATHS: Record<string, ReactNode> = {
   send: <path d="M4 12l16-8-6 17-3-7-7-2z" />,
   moon: <path d="M20 14.5A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z" />,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400" /></>,
-  car: <><path d="M4 16v-4l2-5.500A2 2 0 0 1 8 5h8a2 2 0 0 1 2 1.500l2 5.500v4M4 12h16M3.500 16h17v2.500h-3V16M6.500 16v2.500h-3V16" /></>,
+  // Bitta uslub: ingichka chiziq, yumaloq uchlar, bo'yalmagan. Yangi belgi ham 24×24 katakda shunday chiziladi
+  car: <><path d="M5 17H3.500A1.500 1.500 0 0 1 2 15.500V13a2 2 0 0 1 1.600-2L6 10.500l2.200-3.600A2 2 0 0 1 9.900 6h4.400a2 2 0 0 1 1.500.700L19 10.500l1.700.400A1.700 1.700 0 0 1 22 12.600v2.900a1.500 1.500 0 0 1-1.500 1.500H19M9.500 17h5M6 10.500h13" /><circle cx="7.200" cy="17" r="2.200" /><circle cx="16.800" cy="17" r="2.200" /></>,
+  van: <><path d="M5 17H3.500A1.500 1.500 0 0 1 2 15.500V8a2 2 0 0 1 2-2h12a2 2 0 0 1 1.800 1.100l2.200 4.400 1.200.500a1.300 1.300 0 0 1 .800 1.200v2.300a1.500 1.500 0 0 1-1.500 1.500H19M9.500 17h5M2 11.500h18M8.500 6v5.500M14.500 6v5.500" /><circle cx="7.200" cy="17" r="2.200" /><circle cx="16.800" cy="17" r="2.200" /></>,
+  android: <><rect x="6" y="2.500" width="12" height="19" rx="3" /><path d="M12 5.500v.01M10.500 9.500v5l4-2.500z" /></>,
+  iphone: <><rect x="6" y="2.500" width="12" height="19" rx="3" /><path d="M10.800 5.500h2.400M12 9v5.500M9.700 12.300l2.300 2.200 2.300-2.200M10.500 18.500h3" /></>,
+  route: <><circle cx="6" cy="19" r="2.200" /><circle cx="18" cy="5" r="2.200" /><path d="M8.200 19H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6.800" /></>,
+  stop: <><rect x="5" y="3" width="14" height="10" rx="2.500" /><path d="M12 13v8M9 21h6M9 8h6" /></>,
+  ban: <><circle cx="12" cy="12" r="9" /><path d="M5.700 5.700l12.600 12.600" /></>,
+  calendar: <><rect x="3.500" y="5" width="17" height="15.500" rx="3" /><path d="M3.500 10h17M8 3v4M16 3v4M8 14h3" /></>,
+  history: <><path d="M4 5v4h4" /><path d="M4.500 9a8.500 8.500 0 1 1-.900 5" /><path d="M12 8v4.500l3 1.700" /></>,
+  tag: <><path d="M3.500 11.500V5a1.500 1.500 0 0 1 1.500-1.500h6.500a2 2 0 0 1 1.400.600l7 7a2 2 0 0 1 0 2.800l-6 6a2 2 0 0 1-2.800 0l-7-7a2 2 0 0 1-.600-1.400z" /><path d="M8 8v.01" /></>,
+  gear: <><circle cx="12" cy="12" r="3" /><path d="M10.300 3.500h3.400l.6 2.500 1.700 1 2.500-.700 1.700 2.900-1.900 1.800v2l1.900 1.800-1.700 2.900-2.500-.700-1.700 1-.6 2.500h-3.400l-.6-2.500-1.700-1-2.500.700-1.700-2.900L5.700 13v-2L3.800 9.200l1.700-2.900 2.500.700 1.700-1z" /></>,
+  users: <><circle cx="9" cy="8" r="3.500" /><path d="M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.600c2.100.800 3.500 2.700 3.500 5.400" /></>,
+  invite: <><circle cx="10" cy="8" r="3.500" /><path d="M3 20c0-3.600 3.100-6 7-6 1.500 0 2.900.400 4 1M18 14v6M15 17h6" /></>,
+  coins: <><ellipse cx="12" cy="6.500" rx="7.500" ry="3" /><path d="M4.500 6.500v5.500c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V6.500M4.500 12v5.500c0 1.700 3.400 3 7.500 3s7.500-1.300 7.500-3V12" /></>,
+  percent: <><path d="M18.500 5.500l-13 13" /><circle cx="7" cy="7" r="2.500" /><circle cx="17" cy="17" r="2.500" /></>,
+  chart: <path d="M4 4v14.500A1.500 1.500 0 0 0 5.500 20H20M9 16v-4M13.500 16V8M18 16v-6" />,
+  book: <path d="M12 6.500C10.500 5 8 4.500 4.500 4.500A1 1 0 0 0 3.500 5.500v12a1 1 0 0 0 1 1c3.500 0 6 .500 7.500 2 1.500-1.500 4-2 7.500-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1C16 4.500 13.500 5 12 6.500zM12 6.500v14" />,
+  shield: <path d="M12 3l7.500 2.800v5.700c0 4.500-3 7.800-7.500 9.500-4.500-1.700-7.500-5-7.500-9.500V5.800zM8.800 12l2.300 2.300 4.200-4.300" />,
+  help: <><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="2.500" y="13" width="4.500" height="6" rx="2" /><rect x="17" y="13" width="4.500" height="6" rx="2" /><path d="M19.500 19c0 1.500-1.500 2.500-4 2.500H13" /></>,
+  id: <><rect x="2.500" y="7" width="19" height="10" rx="2.500" /><path d="M6.500 7v10M10 12h8" /></>,
+  sparkle: <path d="M12 3.500l2 5.800a2 2 0 0 0 1.300 1.200l5.200 1.500-5.200 1.800a2 2 0 0 0-1.300 1.200l-2 5.500-2-5.500a2 2 0 0 0-1.300-1.200L3.500 12l5.200-1.500A2 2 0 0 0 10 9.300z" />,
+  weather: <path d="M7 15.500a4 4 0 0 1-.300-8 5.500 5.500 0 0 1 10.500 1.300A3.400 3.400 0 0 1 17 15.500M8.500 18.500l-.800 2M12.500 17.500l-1.200 3M16.500 18.500l-.800 2" />,
+  ticket: <path d="M3 9.500V7a1.500 1.500 0 0 1 1.500-1.500h15A1.500 1.500 0 0 1 21 7v2.500a2.500 2.500 0 0 0 0 5V17a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17v-2.500a2.500 2.500 0 0 0 0-5zM14.500 6v2.500M14.500 11v2M14.500 15.500V18" />,
+  trophy: <path d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0zM7.500 5.500H4V7a3.500 3.500 0 0 0 3.700 3.500M16.500 5.500H20V7a3.500 3.500 0 0 1-3.700 3.500M12 14v3.500M8.500 20.500h7M9.500 20.500c0-1.800 1-3 2.500-3s2.500 1.200 2.500 3" />,
+  sound: <path d="M4 10v4a1 1 0 0 0 1 1h3l4.500 3.800V5.200L8 9H5a1 1 0 0 0-1 1zM16 9a4.200 4.200 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11" />,
+  cube: <path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9" />,
+  play: <path d="M7.500 5.200v13.600a1 1 0 0 0 1.500.900l11-6.800a1 1 0 0 0 0-1.800L9 4.300a1 1 0 0 0-1.500.900z" />,
+  trunk: <><rect x="4" y="8" width="16" height="12" rx="2.500" /><path d="M9 8V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500V8M4 13.500h16" /></>,
+  drop: <path d="M12 3.500c3.500 4 6 7 6 10.300a6 6 0 0 1-12 0c0-3.300 2.500-6.300 6-10.300zM9.500 14.500a2.700 2.700 0 0 0 2.200 2.500" />,
+  smile: <><circle cx="12" cy="12" r="9" /><path d="M8.500 14.500a4.300 4.300 0 0 0 7 0M9 9.500v.01M15 9.500v.01" /></>,
+  seat: <path d="M7 4.500l1.500 9H16a2 2 0 0 1 2 2V17H8a3 3 0 0 1-3-2.500L3.800 6M8 17v3M16 17v3" />,
+  megaphone: <path d="M4 10v4a1 1 0 0 0 1 1h3l9 4.500v-15L8 9H5a1 1 0 0 0-1 1zM8 15l1.200 5M20 10v4" />,
   plus: <path d="M12 5v14M5 12h14" />,
   wheel: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" /><path d="M12 3v6.5M4.5 15.5l5.4-2.3M19.5 15.5l-5.4-2.3" /></>,
   image: <><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></>,
@@ -279,6 +311,11 @@ export function Icon({ name, size = 22, className = '' }: { name: keyof typeof P
       {PATHS[name]}
     </svg>
   );
+}
+
+/** Bo'lim sarlavhasi: oldida bitta kichik belgi. Har qatorga emas, faqat bo'lim boshiga */
+export function H({ icon, className = '', children }: { icon: string; className?: string; children: ReactNode }) {
+  return <h2 className={`flex items-center gap-2 text-lg font-extrabold leading-tight ${className}`}><Icon name={icon} size={21} className="flex-none text-brand-ink" /><span className="min-w-0">{children}</span></h2>;
 }
 
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'demo'; children: ReactNode }) {

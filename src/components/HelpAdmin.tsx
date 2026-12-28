@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { cleanPhone, showPhone } from '../live/contact';
 import { useLive } from '../live/LiveStore';
-import { Icon } from './ui';
+import { H, Icon } from './ui';
 
 export function HelpAdmin({ say }: { say: (t: string) => void }) {
   const live = useLive(), h = live.cfg.help, sig = JSON.stringify(h ?? null);
@@ -16,7 +16,7 @@ export function HelpAdmin({ say }: { say: (t: string) => void }) {
   const same = JSON.stringify([next.tels, next.mail, next.tg]) === JSON.stringify([h?.tels ?? [], h?.mail, h?.tg]);
   return (
     <section className="flex flex-col gap-4 rounded-2xl bg-white p-4">
-      <div><h2 className="text-lg font-extrabold">Yordam markazi</h2><p className="text-sm text-ink-2">Yo‘lovchi va haydovchi menyusidagi «Yordam markazi»da shular ko‘rinadi. Bo‘sh qolgani chiqmaydi.</p></div>
+      <div><H icon="help">Yordam markazi</H><p className="text-sm text-ink-2">Yo‘lovchi va haydovchi menyusidagi «Yordam markazi»da shular ko‘rinadi. Bo‘sh qolgani chiqmaydi.</p></div>
       <div className="flex flex-col gap-2"><b className="text-[15px]">Telefon raqamlari</b>
         {x.tels.map((t, i) => <div key={i} className="flex gap-2"><input type="tel" aria-label={`${i + 1}-telefon`} value={t} onChange={(e) => setX({ ...x, tels: x.tels.map((y, k) => (k === i ? e.target.value : y)) })} placeholder="+998 90 123 45 67" className={input} />{x.tels.length > 1 && <button aria-label="Raqamni olib tashlash" onClick={() => setX({ ...x, tels: x.tels.filter((_, k) => k !== i) })} className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-soft"><Icon name="close" size={18} /></button>}</div>)}
         {x.tels.length < 5 && <button onClick={() => setX({ ...x, tels: [...x.tels, ''] })} className="h-11 rounded-xl bg-brand-soft text-sm font-extrabold text-brand-ink">Yana raqam qo‘shish</button>}

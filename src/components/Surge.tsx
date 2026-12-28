@@ -1,4 +1,5 @@
 // ADMIN: qo'shimcha haq. Ob-havo qoidasi yoqib qo'yilsa, narx o'zi ko'tariladi va havo yaxshilansa o'zi tushadi.
+import { H } from './ui';
 import { useEffect, useState } from 'react';
 import { RULE0, SUR_NAME, WEATHER, active, fuelPct, surNow, weatherText, withSur, type WKind } from '../live/market';
 import { som } from '../live/geo';
@@ -57,7 +58,7 @@ export function Surge({ say }: { say: (t: string) => void }) {
   const fuel = on.find((x) => x.k === 'fuel'), gas = on.find((x) => x.k === 'gas');
   return (
     <section className="flex flex-col gap-1 rounded-2xl bg-white p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-lg font-extrabold">Qo‘shimcha haq</h2><span className="text-sm text-ink-2">{w ? `Urganchda hozir: ${weatherText(w)}` : 'Ob-havo hali kelmadi'}</span></div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><H icon="weather">Qo‘shimcha haq</H><span className="text-sm text-ink-2">{w ? `Urganchda hozir: ${weatherText(w)}` : 'Ob-havo hali kelmadi'}</span></div>
       <p className="rounded-xl bg-brand-soft px-3 py-2.5 text-[15px] font-bold text-brand-ink">{on.length ? `Narx hozir qimmat: masalan, ${som(cfg.damasSeat)} o‘rniga ${som(withSur(cfg.damasSeat, cfg))}` : 'Hozir qo‘shimcha haq yo‘q. Narxlar odatdagidek.'}</p>
       <h3 className="mt-2 text-[15px] font-extrabold">Ob-havo bo‘yicha o‘zi</h3>
       <p className="text-[13px] text-ink-2">Yoqib qo‘ysangiz, narx o‘zi ko‘tariladi va havo yaxshilansa o‘zi tushadi. O‘chirsangiz, darhol tushadi; qayta yoqsangiz, keyingi yog‘ingarchilikni kutadi.</p>

@@ -40,7 +40,8 @@ export default function Login() {
   const [brand, setBrand] = useState<string | null>(null);
   const [phone, setPhone] = useState(profile?.phone ? showPhone(profile.phone) : '+998 ');
   const [err, setErr] = useState<string | null>(null);
-  const input = 'h-[54px] w-full rounded-[14px] border-[1.5px] border-line px-4 text-base font-semibold outline-none focus:border-brand';
+  const lead = (n: string) => <Icon name={n} size={21} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-brand-ink" />;
+  const input = 'h-[54px] w-full rounded-[14px] border-[1.5px] border-line pl-12 pr-4 text-base font-semibold outline-none focus:border-brand';
 
   function go() {
     if (name.trim().length < 2) return setErr('Ismingizni yozing.');
@@ -66,26 +67,26 @@ export default function Login() {
     <div className="relative h-full">
     <Screen className="gap-4 p-5">
       <Header title={isDriver ? 'Haydovchi' : 'Yo‘lovchi'} back="/" />
-      {invite && <p className="rounded-2xl bg-brand-soft p-4 text-[15px] leading-snug"><b className="block text-base">Sizni do‘stingiz chaqirdi</b>Telefon raqamingizni yozib kiring. Birinchi {isDriver ? 'buyurtmangizdan' : 'safaringizdan'} keyin {som(pul.ref)} cashback olasiz.</p>}
+      {invite && <p className="rounded-2xl bg-brand-soft p-4 text-[15px] leading-snug"><b className="block text-base">Do‘stingiz sizni taklif qildi</b>Telefon raqamingizni yozib kiring. Birinchi {isDriver ? 'buyurtmangizdan' : 'safaringizdan'} keyin {som(pul.ref)} cashback olasiz.</p>}
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] font-bold">Ismingiz</span>
-        <input className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Masalan: Dilshod" autoComplete="name" />
+        <span className="relative block">{lead('user')}<input className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Masalan: Dilshod" autoComplete="name" /></span>
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] font-bold">Telefon raqamingiz{invite ? '' : ' (ixtiyoriy)'}</span>
-        <input className={input} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+998 90 123 45 67" autoComplete="tel" />
+        <span className="relative block">{lead('phone')}<input className={input} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+998 90 123 45 67" autoComplete="tel" /></span>
         <span className="text-[13px] text-ink-2">{isDriver ? 'Faqat siz olgan yo‘lovchi' : 'Faqat sizni olgan haydovchi'} ko‘radi va qo‘ng‘iroq qila oladi.{isDriver ? ' Admin faqat oxirgi 4 raqamini ko‘radi.' : ''} SMS kelmaydi.</span>
       </label>
       {isDriver && (
         <>
           <SectionLabel>AVTOMOBIL TURI</SectionLabel>
           <div className="grid grid-cols-2 gap-2">
-            <Chip active={vehicle === 'damas'} onClick={() => { setVehicle('damas'); setCap(CAPACITY.damas); }} className="h-14 text-base">Damas</Chip>
-            <Chip active={vehicle === 'yengil'} onClick={() => { setVehicle('yengil'); setCap(CAPACITY.yengil); }} className="h-14 text-base">Yengil avto</Chip>
+            <Chip active={vehicle === 'damas'} onClick={() => { setVehicle('damas'); setCap(CAPACITY.damas); }} className="h-14 text-base"><span className="flex items-center justify-center gap-2.5"><Icon name="van" size={26} />Damas</span></Chip>
+            <Chip active={vehicle === 'yengil'} onClick={() => { setVehicle('yengil'); setCap(CAPACITY.yengil); }} className="h-14 text-base"><span className="flex items-center justify-center gap-2.5"><Icon name="car" size={26} />Yengil avto</span></Chip>
           </div>
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-bold">Davlat raqami</span>
-            <input className={input} value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="90 A 123 BC" />
+            <span className="relative block">{lead('id')}<input className={input} value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="90 A 123 BC" /></span>
           </label>
           {vehicle === 'yengil' && (
             <>
@@ -116,7 +117,7 @@ export default function Login() {
           <p className="-mt-2 text-[13px] text-ink-2">Shu mahalladan yoki yonidan o‘tadigan yo‘nalishlar taklif qilinadi.</p>
           <SectionLabel>YO‘NALISH</SectionLabel>
           <button onClick={() => setPicking(true)} className="flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] border-line px-3 py-2 text-left">
-            {line && <LineNo no={line.no} color={lineColor(line)} />}
+            {line ? <LineNo no={line.no} color={lineColor(line)} /> : <Icon name="route" className="flex-none text-brand-ink" />}
             <span className="min-w-0 flex-1 text-[15px] font-extrabold">{line ? line.name : cfg.lines.length ? 'Yo‘nalish raqamini tanlang' : 'Admin hali yo‘nalish tuzmagan'}</span>
             <span className="flex-none text-sm font-extrabold text-brand-ink">{line ? 'Almashtirish' : 'Tanlash'}</span>
           </button>

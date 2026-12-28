@@ -1034,8 +1034,8 @@ export default function Yolovchi() {
               <span className="flex-none text-sm font-extrabold text-brand-ink">O‘zgartirish</span>
             </button>
             <div className="flex flex-col">
-              <Row icon="list" t="Safarlarim" s="Bugungi, haftalik, oylik, yillik" onClick={() => { setMenu(false); setTrips(true); }} />
-              {cashSeen(pul, cashback(wallet)) && <Row icon="wallet" t="Cashback" s="Yig‘ilgani va tarixi" v={som(cashback(wallet))} onClick={() => { setMenu(false); setCashOpen(true); }} />}
+              <Row icon="history" t="Safarlarim" s="Bugungi, haftalik, oylik, yillik" onClick={() => { setMenu(false); setTrips(true); }} />
+              {cashSeen(pul, cashback(wallet)) && <Row icon="coins" t="Cashback" s="Yig‘ilgani va tarixi" v={som(cashback(wallet))} onClick={() => { setMenu(false); setCashOpen(true); }} />}
               {gameOn && <Row icon="gift" t="Yutuqli o‘yin" s={titleOf(cfg.game!)} onClick={() => { setMenu(false); setGameOpen(true); }} />}
             </div>
             <div><SectionLabel>MANZILLARIM</SectionLabel><div className="flex flex-col">
@@ -1051,7 +1051,7 @@ export default function Yolovchi() {
             <Prefs />
             <InviteRow onClick={() => { setMenu(false); setInviteOpen(true); }} />
             <div className="flex flex-col">
-              <Row icon="phone" t="Yordam markazi" s="Savol yoki muammo bo‘lsa" onClick={() => { setMenu(false); setAbout('help'); }} />
+              <Row icon="help" t="Yordam markazi" s="Savol yoki muammo bo‘lsa" onClick={() => { setMenu(false); setAbout('help'); }} />
               <Row icon="info" t="Ilova haqida" s="Yangiliklar, qo‘llanma, maxfiylik" onClick={() => { setMenu(false); setAbout('about'); }} />
             </div>
             {active ? <p className="mt-4 text-sm text-ink-3">Hisobdan chiqish uchun avval buyurtmani yakunlang yoki bekor qiling.</p>

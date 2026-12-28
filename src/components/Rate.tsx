@@ -4,10 +4,10 @@ import type { Act, RatePart, Star, VehicleType } from '../live/types';
 import { Icon, Overlay, Stars } from './ui';
 
 const PART: Record<RatePart, { t: string; ic: string; w: [string, string, string, string, string] }> = {
-  clean: { t: 'Mashina ozodaligi', ic: 'check', w: ['Juda iflos', 'Iflos', 'O‘rtacha', 'Toza', 'Juda toza'] },
-  manner: { t: 'Haydovchi muomalasi', ic: 'user', w: ['Juda qo‘pol', 'Qo‘pol', 'O‘rtacha', 'Yaxshi', 'Juda yaxshi'] },
-  comfort: { t: 'Komfortga mosligi', ic: 'wheel', w: ['Umuman mos emas', 'Mos emas', 'O‘rtacha', 'Mos', 'To‘liq mos'] },
-  trunk: { t: 'Yukxonasi bo‘shligi', ic: 'list', w: ['To‘la edi', 'Joy kam edi', 'Yarmi bo‘sh', 'Deyarli bo‘sh', 'Butunlay bo‘sh'] },
+  clean: { t: 'Mashina ozodaligi', ic: 'drop', w: ['Juda iflos', 'Iflos', 'O‘rtacha', 'Toza', 'Juda toza'] },
+  manner: { t: 'Haydovchi muomalasi', ic: 'smile', w: ['Juda qo‘pol', 'Qo‘pol', 'O‘rtacha', 'Yaxshi', 'Juda yaxshi'] },
+  comfort: { t: 'Komfortga mosligi', ic: 'sparkle', w: ['Umuman mos emas', 'Mos emas', 'O‘rtacha', 'Mos', 'To‘liq mos'] },
+  trunk: { t: 'Yukxonasi bo‘shligi', ic: 'trunk', w: ['To‘la edi', 'Joy kam edi', 'Yarmi bo‘sh', 'Deyarli bo‘sh', 'Butunlay bo‘sh'] },
 };
 export const partsOf = (v: VehicleType, comfort?: boolean): RatePart[] => ['clean', 'manner', ...(comfort ? ['comfort' as const] : []), ...(v === 'yengil' ? ['trunk' as const] : [])];
 export const average = (p: Star['p']) => { const l = Object.values(p ?? {}); return l.length ? Math.round((l.reduce((a, b) => a + b, 0) / l.length) * 10) / 10 : 0; };

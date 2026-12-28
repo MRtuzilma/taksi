@@ -10,7 +10,7 @@ import { say } from '../live/voice';
 import { download, makeXlsx } from '../live/xlsx';
 import { PrizeEditor, PrizeList } from './Prizes';
 import { Stage } from './Stage';
-import { ConfirmButton, Icon, Overlay } from './ui';
+import { H, ConfirmButton, Icon, Overlay } from './ui';
 
 const dmy = (t: number) => { const d = new Date(t); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
 const input = 'w-full min-w-0 rounded-xl border-[1.5px] border-line px-3 text-base font-bold outline-none focus:border-brand';
@@ -158,7 +158,7 @@ export function GameAdmin({ say: tell, auto, onAuto }: { say: (t: string) => voi
         </button>
       </section>
       <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-        <h2 className="text-lg font-extrabold">Yutuq va shartlar</h2>
+        <H icon="gift">Yutuq va shartlar</H>
         <PrizeEditor key={d.id} value={d.prizes ?? []} onChange={(prizes) => setD({ ...d, prizes })} />
         <label className="flex flex-col gap-1.5"><b className="text-[15px]">O‘yin nomi (ixtiyoriy)</b><input value={d.title} maxLength={80} onChange={(e) => setD({ ...d, title: e.target.value })} placeholder="Masalan: Yangi yil o‘yini" className={`${input} h-12`} /></label>
         <label className="flex flex-col gap-1.5"><b className="text-[15px]">Shartlari</b><textarea value={d.terms} maxLength={2000} rows={5} onChange={(e) => setD({ ...d, terms: e.target.value })} placeholder={'Masalan:\nBir oyda kamida 10 marta taksidan foydalaning.\nG‘olib 1-fevral kuni aniqlanadi.\nSovg‘a Urganchdagi ofisdan olib ketiladi.'} className={`${input} py-2.5 !font-medium leading-relaxed`} /></label>
@@ -178,7 +178,7 @@ export function GameAdmin({ say: tell, auto, onAuto }: { say: (t: string) => voi
         <button disabled={same || !!bad || !ready} onClick={() => save({}, 'Saqlandi.')} className="h-14 rounded-xl bg-brand text-base font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{bad ?? (same ? 'Saqlangan' : 'Saqlash')}</button>
       </section>
       {g && <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-        <h2 className="text-lg font-extrabold">Lototron</h2>
+        <H icon="trophy">Lototron</H>
         <button onClick={() => setStage(true)} className="ug-stage relative flex min-h-[132px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl p-4 text-center text-[#fff]"><b className="relative text-xl">Lototron oynasini ochish</b><span className="relative text-sm text-[#BFEFE9]">{waiting(g, now) ? `Boshlanishiga ${leftText(g.at! - now)} qoldi` : left.length ? `${left.length} ta chipta tayyor` : 'Hali qatnashchi yo‘q, lekin sinab ko‘rsa bo‘ladi'}</span></button>
         <p className="text-sm text-ink-2">Alohida to‘liq oyna ochiladi, foydalanuvchilar aynan shu ekranni ko‘radi: mikrofon va kamerani yoqib, hammaga jonli gapirasiz, keyin «Aylantirish»ni bosasiz. Uni ekrandan videoga olib, guruhlarga tashlashingiz mumkin. Telefon raqamlari u yerda ko‘rinmaydi.</p>
         {left.length > 0 && now < g.to && !wins.length && <p className="text-sm text-ink-2">O‘yin muddati {dmy(g.to)} da tugaydi. G‘olib undan oldin tanlansa, keyin yangi qatnashchi qo‘shilmaydi.</p>}
@@ -186,7 +186,7 @@ export function GameAdmin({ say: tell, auto, onAuto }: { say: (t: string) => voi
         <p className="text-[13px] text-ink-2">Natija darhol yoziladi, uni o‘chirib yoki o‘zgartirib bo‘lmaydi. G‘olibning o‘ziga ham xabar chiqadi.</p>
       </section>}
       {g && <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-extrabold">Qatnashchilar ({list.length})</h2><button disabled={!list.length} onClick={excel} className="flex h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-extrabold text-ink disabled:bg-hair disabled:text-ink-2"><Icon name="download" size={18} />Excel yuklab olish</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><H icon="ticket">Qatnashchilar ({list.length})</H><button disabled={!list.length} onClick={excel} className="flex h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-extrabold text-ink disabled:bg-hair disabled:text-ink-2"><Icon name="download" size={18} />Excel yuklab olish</button></div>
         {!mineKey && list.length > 0 && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Telefon raqamlari shifrlangan, ular faqat o‘yin yaratilgan qurilma va brauzerda ko‘rinadi.</p>}
         {list.length > 6 && <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Qatnashchini qidirish" placeholder="Ism, chipta yoki telefon" className={`${input} h-12`} />}
         {!list.length && <p className="text-[15px] text-ink-2">Shartni bajarganlar shu yerda o‘zi chiqadi.</p>}

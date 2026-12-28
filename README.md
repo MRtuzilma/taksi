@@ -7,6 +7,7 @@
 - Do‘st chaqirish: QR kod darrov ko‘rinadi, do‘st skanerlab o‘z raqami bilan kiradi.
 - «Telegramdan yuborish»: logoli reklama havolasi ketadi. Unda kim yuborgani yo‘q, faqat raqami yozib qo‘yilgan do‘st hisoblanadi (30 kun).
 - Admin sayt, Play Market va App Store havolalarini yozadi. Begona sayt saqlanmaydi. Do‘kon yozilsa, do‘st qayerdan ochishini tanlaydi.
+- Butun ilovada bir xil ingichka belgilar (Icon, `src/components/ui.tsx`): menyu, admin bo‘limlari, kirish maydonlari.
 
 ## v0.33 da nima yangi
 

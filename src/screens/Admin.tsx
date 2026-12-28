@@ -18,7 +18,7 @@ import { MahallaList } from '../components/MahallaList';
 import { MAHALLAS, coordOf } from '../live/mahallas';
 import { lineColor } from '../live/lines';
 import { LineNo } from '../components/LinePicker';
-import { ConfirmButton, Icon, NightButton, Logo, Overlay, Row, Wordmark } from '../components/ui';
+import { H, ConfirmButton, Icon, NightButton, Logo, Overlay, Row, Wordmark } from '../components/ui';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../live/config';
 import { ADV0, carsOn, isLive, doorFee, tierCfg, wholePrice } from '../live/dispatch';
 import { som } from '../live/geo';
@@ -48,12 +48,12 @@ function shrink(file: File, maxW: number, q: number): Promise<string> {
 const GROUPS = [
   { t: 'Xarita', ic: 'map', d: 'Mashinalar va buyurtmalar jonli', subs: [['map', 'Xarita']] },
   { t: 'Haydovchilar', ic: 'wheel', d: 'Ro‘yxat, balans va tariflar', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['fee', 'Tariflar']] },
-  { t: 'Chorniy', ic: 'car', d: 'Begona mashinalar va odam olish foizi', subs: [['blk', 'Chorniy']] },
-  { t: 'Yo‘nalishlar', ic: 'swap', d: 'Yo‘nalish, mahalla va yo‘llar', subs: [['lines', 'Yo‘nalishlar'], ['mfy', 'Mahallalar'], ['road', 'Mashina yo‘li'], ['foot', 'Piyoda yo‘lak']] },
-  { t: 'Narxlar', ic: 'list', d: 'Tariflar, qor va yomg‘ir, Komfort', subs: [['price', 'Asosiy narxlar'], ['surge', 'Qo‘shimcha haq'], ['comfort', 'Komfort modellar']] },
-  { t: 'Cashback', ic: 'wallet', d: 'Safar va do‘st uchun, hisobot', subs: [['cash', 'Sozlash'], ['pulC', 'Hisobot'], ['link', 'Do‘st havolasi']] },
+  { t: 'Chorniy', ic: 'ban', d: 'Begona mashinalar va odam olish foizi', subs: [['blk', 'Chorniy']] },
+  { t: 'Yo‘nalishlar', ic: 'route', d: 'Yo‘nalish, mahalla va yo‘llar', subs: [['lines', 'Yo‘nalishlar'], ['mfy', 'Mahallalar'], ['road', 'Mashina yo‘li'], ['foot', 'Piyoda yo‘lak']] },
+  { t: 'Narxlar', ic: 'tag', d: 'Tariflar, qor va yomg‘ir, Komfort', subs: [['price', 'Asosiy narxlar'], ['surge', 'Qo‘shimcha haq'], ['comfort', 'Komfort modellar']] },
+  { t: 'Cashback', ic: 'coins', d: 'Safar va do‘st uchun, hisobot', subs: [['cash', 'Sozlash'], ['pulC', 'Hisobot'], ['link', 'Do‘st havolasi']] },
   { t: 'Yutuqli o‘yin', ic: 'gift', d: 'Shartlar, chiptalar, lototron', subs: [['game', 'Yutuqli o‘yin']] },
-  { t: 'Sozlama', ic: 'info', d: 'Yordam raqamlari, rasm, xarita', subs: [['help', 'Yordam va aloqa'], ['more', 'Umumiy']] },
+  { t: 'Sozlama', ic: 'gear', d: 'Yordam raqamlari, rasm, xarita', subs: [['help', 'Yordam va aloqa'], ['more', 'Umumiy']] },
 ] as const;
 type Tab = (typeof GROUPS)[number]['subs'][number][0];
 
@@ -146,7 +146,7 @@ export default function Admin() {
         
         {tab === 'lines' && <>
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-          <h2 className="text-lg font-extrabold">Yo‘nalishlar va bekatlar</h2>
+          <H icon="route">Yo‘nalishlar va bekatlar</H>
           <p className="text-sm text-ink-2">Narxni bosib o‘zgartiring. «Yengil» o‘chiq bo‘lsa, yengil avtolar shu yo‘nalishda faqat butun mashina bo‘lib ishlaydi.</p>
           {cfg.lines.length > 0 && <div className="overflow-hidden rounded-xl border border-line">
             <div className="hidden items-center gap-3 border-b border-line bg-soft px-3 py-2 text-[13px] font-bold text-ink-2 md:flex"><span className="w-8">№</span><span className="flex-1">Yo‘nalish</span><span className="w-[132px]">Damas narxi</span><span className="w-[132px]">Yengil narxi</span><span className="w-[58px]">Yengil</span><span className="w-[96px]">Ustunlik</span><span className="w-[76px]" /></div>
@@ -179,7 +179,7 @@ export default function Admin() {
 
         {tab === 'mfy' && <>
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-          <h2 className="text-lg font-extrabold">Mahallalar</h2>
+          <H icon="home">Mahallalar</H>
           <p className="text-sm text-ink-2">Ro‘yxatda {MAHALLAS.length} ta mahalla va qishloq bor, {MAHALLAS.filter((m) => coordOf(m, live.mfyCoords)).length} tasining xaritadagi joyi ma’lum. Qolganini va har bir mahallaning asosiy bekatini shu yerda belgilaysiz.</p>
           <button onClick={() => setMfy(true)} className="h-12 rounded-xl bg-navy font-extrabold text-white">Mahallalar joyi va asosiy bekati</button>
         </section>
@@ -187,7 +187,7 @@ export default function Admin() {
 
         {tab === 'price' && <>
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-          <h2 className="text-lg font-extrabold">Asosiy narxlar</h2>
+          <H icon="tag">Asosiy narxlar</H>
           <p className="text-sm text-ink-2">Standart narx o‘z narxi yozilmagan yo‘nalishlarda ishlaydi. Har yo‘nalishniki «Yo‘nalishlar» ro‘yxatida yoziladi.</p>
           <div className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-3">
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Damas: 1 kishi (standart)</span><input type="number" step={500} value={c.damasSeat} onChange={num('damasSeat')} className={input} /></label>
@@ -228,7 +228,7 @@ export default function Admin() {
           const all = brands(cfg.models), list = all.find(([b]) => b === brand)?.[1] ?? [];
           return (
             <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-              <h2 className="text-lg font-extrabold">Komfort mashinalar</h2>
+              <H icon="sparkle">Komfort mashinalar</H>
               <p className="text-sm text-ink-2">Brendni tanlang va komfort modellarni belgilang. Hozir {cfg.comfort.length} ta model komfort. Darhol saqlanadi, haydovchi model tanlaganda shuni ko‘radi.</p>
               <div className="flex flex-wrap gap-2">{all.map(([b]) => { const k = cfg.comfort.filter((x) => x.startsWith(b + ' ')).length; return <button key={b} aria-pressed={brand === b} onClick={() => setBrand(b)} className={`h-11 rounded-full px-4 text-[15px] font-bold ${brand === b ? 'bg-navy text-white' : 'bg-soft'}`}>{b}{k ? ` (${k})` : ''}</button>; })}</div>
               <div className="grid gap-x-6 sm:grid-cols-2">{list.map((n) => { const id = `${brand} ${n}`, on = cfg.comfort.includes(id); return (
@@ -240,7 +240,7 @@ export default function Admin() {
 
         {tab === 'more' && <>
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-          <h2 className="text-lg font-extrabold">Xarita</h2>
+          <H icon="map">Xarita</H>
           <p className="text-[15px]">Oxirgi yangilanish: <b>{info.date.split('-').reverse().join('.')}</b>. Xaritada {(info.osm + info.ms).toLocaleString('ru-RU')} ta bino bor.</p>
           <p className="text-sm text-ink-2">Yangilanganda ko‘chalar, nomlar va binolar yangi xaritadan olinadi. Siz chizgan yo‘nalish, bekat, mashina yo‘li va piyoda yo‘laklar alohida saqlanadi, ular o‘chmaydi.</p>
           <a href="https://github.com/MRtuzilma/taksi/actions/workflows/xarita.yml" target="_blank" rel="noopener noreferrer" className="flex h-12 w-fit items-center gap-2 rounded-xl bg-brand px-5 font-extrabold text-ink"><Icon name="map" size={20} />Xaritani yangilash</a>
@@ -248,7 +248,7 @@ export default function Admin() {
           <p className="text-[13px] text-ink-3">Dastur versiyasi {VERSION}</p>
         </section>
         <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-          <h2 className="text-lg font-extrabold">Kirish ekrani rasmi</h2>
+          <H icon="image">Kirish ekrani rasmi</H>
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex h-[110px] w-[180px] items-center justify-center overflow-hidden rounded-xl bg-navy-2 text-xs font-bold text-ink-3">
               {cfg.splash ? <img src={cfg.splash} alt="Joriy rasm" className="h-full w-full object-cover" /> : 'Standart rasm'}
@@ -263,7 +263,7 @@ export default function Admin() {
 
         <p className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">Sinov versiyasi: admin paneli parolsiz. Ishga tushirishdan oldin parol bilan himoyalanadi.</p>
         <section className="flex flex-col gap-2 rounded-2xl bg-white p-4">
-          <h2 className="text-lg font-extrabold">Sinov ma’lumotlari</h2>
+          <H icon="info">Sinov ma’lumotlari</H>
           <p className="text-sm text-ink-2">Barcha sinov buyurtmalari va haydovchi belgilarini serverdan o‘chiradi.</p>
           <ConfirmButton confirmText="Ha, hammasini o‘chirish" onConfirm={() => { orders.forEach((o) => live.clearOrder(o.id)); drivers.forEach((d) => live.clearDriver(d.id)); say('Tozalandi.'); }} className="h-11 w-fit rounded-xl border-[1.5px] border-red-300 px-4 font-extrabold text-red-700">Hammasini tozalash</ConfirmButton>
         </section>

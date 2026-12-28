@@ -4,7 +4,7 @@ import { useLive } from '../live/LiveStore';
 import { lineTitle } from '../live/lines';
 import { blackCfg, blackKey, carried, plateMid, whyNot, queueOf, shareBy, type End } from '../live/queue';
 import type { DriverPresence, Line, Reg } from '../live/types';
-import { ConfirmButton, Icon, Overlay, Stepper } from './ui';
+import { H, ConfirmButton, Icon, Overlay, Stepper } from './ui';
 
 type Car = Pick<Reg, 'id' | 'name' | 'plate' | 'vehicle' | 'model' | 'lineId'>;
 const kind = (c: Car) => (c.vehicle === 'damas' ? 'Damas' : c.model || 'Yengil avto');
@@ -110,9 +110,9 @@ export function BlackAdmin({ say }: { say: (t: string) => void }) {
   };
   return (
     <>
-      {ask.length > 0 && !c.auto && <section className="flex flex-col gap-2 rounded-2xl border-2 border-brand bg-white p-4"><h2 className="text-lg font-extrabold">Chorniydan chiqarish so‘rovi</h2>{ask.map((x) => <div key={x.id} className="flex flex-wrap items-center gap-3 border-b border-hair py-2 last:border-0"><span className="min-w-[180px] flex-1 leading-tight"><b className="block text-base">{x.car?.plate}, {x.l.length} ta chorniy</b><span className="text-[13px] text-ink-2">So‘ragan: {x.v.map((y) => y.n).join(', ')}</span></span><button onClick={() => out(x.id, x.car?.plate)} className="h-11 flex-none rounded-xl bg-brand px-4 text-sm font-extrabold text-ink">Chiqarish</button></div>)}</section>}
+      {ask.length > 0 && !c.auto && <section className="flex flex-col gap-2 rounded-2xl border-2 border-brand bg-white p-4"><H icon="users">Chorniydan chiqarish so‘rovi</H>{ask.map((x) => <div key={x.id} className="flex flex-wrap items-center gap-3 border-b border-hair py-2 last:border-0"><span className="min-w-[180px] flex-1 leading-tight"><b className="block text-base">{x.car?.plate}, {x.l.length} ta chorniy</b><span className="text-[13px] text-ink-2">So‘ragan: {x.v.map((y) => y.n).join(', ')}</span></span><button onClick={() => out(x.id, x.car?.plate)} className="h-11 flex-none rounded-xl bg-brand px-4 text-sm font-extrabold text-ink">Chiqarish</button></div>)}</section>}
       <section className="flex flex-col gap-2 rounded-2xl bg-white p-4">
-        <h2 className="text-lg font-extrabold">Chorniy ro‘yxati{list.length ? `: ${list.length} ta mashina` : ''}</h2>
+        <H icon="ban">Chorniy ro‘yxati{list.length ? `: ${list.length} ta mashina` : ''}</H>
         <label className="relative block"><Icon name="search" size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => { setQ(e.target.value); setOpen(null); }} aria-label="Haydovchini qidirish" placeholder="Har qanday mashina: raqami yoki ismi" className="h-[52px] w-full rounded-xl border-[1.5px] border-line pl-11 pr-3 text-base font-bold outline-none focus:border-brand" /></label>
         {found ? (found.length ? found.map(card) : <p className="text-[15px] text-ink-2">Topilmadi.</p>) : list.length ? list.map(card) : <p className="text-[15px] text-ink-2">Bu hafta hech kim chorniy olmagan. Boshqa mashinani ko‘rish yoki o‘zingiz chorniy qo‘shish uchun raqamini qidiring.</p>}
       </section>

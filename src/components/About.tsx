@@ -27,15 +27,15 @@ export function AboutSheet({ page, setPage, driver }: { page: AboutPage; setPage
         {h?.tg && <a href={`https://t.me/${h.tg}`} target="_blank" rel="noopener noreferrer" className={link}>{item('send', `@${h.tg}`, 'Telegram orqali yozish')}</a>}
         {h?.mail && <a href={`mailto:${h.mail}?subject=${encodeURIComponent(`Shaharga ${VERSION}`)}`} className={link}>{item('mail', h.mail, 'Elektron pochta')}</a>}
         {!any && <p className="rounded-2xl bg-bg p-4 text-[15px]">Aloqa raqamlari hozircha kiritilmagan. Tez orada shu yerda chiqadi.</p>}
-        <Row icon="list" t="Foydalanish qo‘llanmasi" s="Eng ko‘p so‘raladigan narsalar" onClick={() => setPage('guide')} />
+        <Row icon="book" t="Foydalanish qo‘llanmasi" s="Eng ko‘p so‘raladigan narsalar" onClick={() => setPage('guide')} />
       </div>}
       {page === 'about' && <div className="flex flex-col">
         <div className="mb-3 flex items-center gap-4 rounded-2xl bg-brand-soft p-4"><Logo size={52} /><div><div className="text-2xl leading-none"><Wordmark /></div><p className="mt-1.5 text-[15px] text-ink-2">Versiya {VERSION}</p></div></div>
         <p className="mb-2 text-[15px] leading-relaxed">Shaharga mahalladan shaharga va shahardan mahallaga ketadigan yo‘lovchini Damas va taksi haydovchisi bilan bog‘laydi.</p>
-        <Row icon="bell" t="Yangiliklar" s={`Oxirgisi: ${NEWS[0].v} versiya, ${NEWS[0].d}`} onClick={() => setPage('news')} />
-        <Row icon="list" t="Foydalanish qo‘llanmasi" s="Ilovadan qanday foydalaniladi" onClick={() => setPage('guide')} />
-        <Row icon="lock" t="Maxfiylik siyosati" s="Ma’lumotlaringiz qanday ishlatiladi" onClick={() => setPage('privacy')} />
-        <Row icon="phone" t="Yordam markazi" s="Telefon, Telegram, pochta" onClick={() => setPage('help')} />
+        <Row icon="megaphone" t="Yangiliklar" s={`Oxirgisi: ${NEWS[0].v} versiya, ${NEWS[0].d}`} onClick={() => setPage('news')} />
+        <Row icon="book" t="Foydalanish qo‘llanmasi" s="Ilovadan qanday foydalaniladi" onClick={() => setPage('guide')} />
+        <Row icon="shield" t="Maxfiylik siyosati" s="Ma’lumotlaringiz qanday ishlatiladi" onClick={() => setPage('privacy')} />
+        <Row icon="help" t="Yordam markazi" s="Telefon, Telegram, pochta" onClick={() => setPage('help')} />
       </div>}
       {page === 'news' && <div className="flex flex-col gap-5">{NEWS.map((n) => ({ n, l: [...(n.all ?? []), ...((driver ? n.dr : n.p) ?? [])] })).filter((x) => x.l.length).map(({ n, l }) => <section key={n.v}><div className="mb-1.5 flex items-baseline gap-2"><h2 className="text-[17px] font-extrabold">{n.v} versiya</h2><span className="text-[13px] text-ink-2">{n.d}</span></div><ul className="flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-snug">{l.map((t) => <li key={t}>{t}</li>)}</ul></section>)}</div>}
       {page === 'guide' && <Parts num l={driver ? GUIDE_D : GUIDE_P} />}

@@ -14,7 +14,7 @@ import { LineNo, LinePicker } from './LinePicker';
 import { LiveMap, type Mark } from './LiveMap';
 import { StopSheet } from './Stops';
 import { SeatLegend, SeatMap } from './SeatMap';
-import { ConfirmButton, Icon, Overlay, Stepper, stars } from './ui';
+import { H, ConfirmButton, Icon, Overlay, Stepper, stars } from './ui';
 
 const Pic = ({ v, c }: { v: Plan['vehicle']; c?: string }) => <span aria-hidden="true" className="block flex-none" style={{ width: 58, height: 34 }} dangerouslySetInnerHTML={{ __html: sideView(v, c) }} />;
 const dirText = (d: Direction) => (d === 'toCity' ? 'Shaharga' : 'Mahallaga');
@@ -194,7 +194,7 @@ const closeTo = (t: number, l: string | undefined, d: Direction, v?: VehicleType
       }} className="h-14 w-full rounded-xl2 bg-brand text-base font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{bad ?? `Haydovchidan so‘rash, ${som(one * n)}`}</button>}>
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3 rounded-2xl bg-bg p-3"><Pic v={car.vehicle} c={car.color} /><span className="min-w-0 flex-1 leading-tight"><b className="block text-lg">{car.plate}</b><span className="text-[13px] text-ink-2">{car.name}{live.driverOf(car.id) ? `, ${stars(live.driverOf(car.id))}` : ''}. {line.no}-yo‘nalish, {dirText(dir).toLowerCase()}</span></span></div>
-          <h2 className="text-lg font-extrabold">Qachon ketasiz?</h2>
+          <H icon="clock">Qachon ketasiz?</H>
           <When now={now} day={day} time={time} onDay={setDay} onTime={setTime} />
           <div className="flex items-center justify-between"><span className="text-[15px] font-bold">Necha kishi</span><Stepper label="Necha kishi" value={n} min={1} max={cap} onChange={setN} /></div>
           {points}
@@ -230,16 +230,16 @@ const closeTo = (t: number, l: string | undefined, d: Direction, v?: VehicleType
           : <p className="rounded-2xl bg-gold-soft px-3.5 py-3 text-[15px] font-semibold text-gold-ink">{cfg.lines.length ? 'Bu joydan 1 km atrofda yo‘nalish o‘tmaydi. Xaritadan yo‘lga yaqinroq joyni belgilang.' : 'Admin hali yo‘nalish tuzmagan.'}</p>}
         {line && tab === 'vaqt' && (
           <section className="flex flex-col gap-3">
-            <h2 className="mt-1 text-lg font-extrabold">1. Qaysi kuni?</h2>
+            <H icon="calendar" className="mt-1">1. Qaysi kuni?</H>
             <div className="grid grid-cols-2 gap-2">{['Bugun', 'Ertaga'].map((t, k) => <button key={t} disabled={!slots(now, k).length} aria-pressed={wDay === k} onClick={() => { setWDay(k); setSlot(null); }} className={pickBtn(wDay === k)}>{t}</button>)}</div>
-            <h2 className="mt-1 text-lg font-extrabold">2. Soat nechada?</h2>
+            <H icon="clock" className="mt-1">2. Soat nechada?</H>
             <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-soft p-1">{PARTS.map(([t, h0, h1], k) => <button key={t} disabled={!inPart(k).length} aria-pressed={partNow === k} onClick={() => { setPart(k); setSlot(null); }} className={`flex min-h-12 flex-col items-center justify-center rounded-[11px] leading-tight disabled:opacity-40 ${partNow === k ? 'bg-white shadow-sm' : 'text-ink-2'}`}><b className="text-[15px]">{t}</b><span className="text-[12px]">{h0}:00 – {h1}:30</span></button>)}</div>
             <div role="radiogroup" aria-label="Ketish vaqti" className="grid grid-cols-4 gap-2">
               {inPart(partNow).map((t) => { const h = heads(t); return <button key={t} role="radio" aria-checked={slot === t} onClick={() => setSlot(slot === t ? null : t)} className={`flex h-14 flex-col items-center justify-center rounded-xl border-2 leading-tight ${slot === t ? 'border-brand bg-brand text-ink' : 'border-line'}`}><b className="text-[17px]">{clock(t)}</b>{closeTo(t, line.id, dir).some((x) => Math.abs(x.p.at - t) < 15 * 60_000) ? <span className={`text-[12px] font-extrabold ${slot === t ? '' : 'text-brand-ink'}`}>reys bor</span> : h > 0 && <span className={`text-[12px] font-bold ${slot === t ? '' : 'text-brand-ink'}`}>{h} kishi</span>}</button>; })}
             </div>
             {!slot ? <p className="text-[15px] text-ink-2">Vaqtni bosing. «reys bor» — shu vaqtda ketadigan mashina bor, son esa shu vaqtga yozilgan odamlar.</p> : <>
               {rides.length > 0 && <><b className="mt-1 text-[15px]">Shu vaqtda tayyor mashina bor:</b><div id="ug-taklif" className="flex flex-col gap-2.5">{rides.map((x) => offer(x, n))}</div><p className="text-[15px] font-bold">Yoki boshqa mashina kutib, o‘zingiz yoziling:</p></>}
-              <h2 className="mt-1 text-lg font-extrabold">3. Qaysi mashinada?</h2>
+              <H icon="car" className="mt-1">3. Qaysi mashinada?</H>
               <div role="radiogroup" aria-label="Qaysi mashinada" className="grid grid-cols-3 gap-2">{([[null, 'Farqi yo‘q', 'tezroq topiladi'], ['damas', 'Damas', som(seatPrice(noWeather(cfg), 'damas', line))], ['yengil', 'Yengil', som(seatPrice(noWeather(cfg), 'yengil', line))]] as [VehicleType | null, string, string][]).filter(([v]) => carsOn(line) || v === 'damas').map(([v, t, x]) => <button key={t} role="radio" aria-checked={kindW === v} onClick={() => setKindW(v)} className={`flex min-h-[56px] flex-col items-center justify-center rounded-2xl border-2 leading-tight ${kindW === v ? 'border-brand bg-brand-soft' : 'border-line'}`}><b className="text-[15px]">{t}</b><span className="text-[13px] text-ink-2">{x}</span></button>)}</div>
               <div className="flex items-center justify-between"><span className="text-lg font-extrabold">4. Necha kishi?</span><Stepper label="Necha kishi" value={n} min={1} max={kindW === 'damas' ? 6 : 4} onChange={setN} /></div>
               {board && <div className="-mt-3">{board}</div>}
@@ -250,10 +250,10 @@ const closeTo = (t: number, l: string | undefined, d: Direction, v?: VehicleType
         )}
         {tab === 'reys' && <>
         {line && <>
-          <h2 className="mt-1 text-lg font-extrabold">Haydovchilar tuzgan reyslar</h2>
+          <H icon="calendar" className="mt-1">Haydovchilar tuzgan reyslar</H>
           {free.map(card)}
           {!free.length && <div className="flex flex-col gap-2.5 rounded-2xl bg-soft p-3.5"><p className="text-[15px] font-semibold">Hozircha {dirText(dir).toLowerCase()} reys e’lon qilinmagan.</p><button onClick={() => setTab('vaqt')} className="h-12 rounded-xl bg-brand text-[15px] font-extrabold text-ink">O‘zingiz vaqt belgilang</button></div>}
-          <h2 className="mt-1 text-lg font-extrabold">Hozir ishlayotgan mashinalar</h2>
+          <H icon="car" className="mt-1">Hozir ishlayotgan mashinalar</H>
         <div role="radiogroup" aria-label="Mashina turi" className="grid grid-cols-2 gap-2">
           {(['damas', 'yengil'] as const).filter((v) => v === 'damas' || carsOn(line)).map((v) => <button key={v} role="radio" aria-checked={vehicle === v} onClick={() => setVehicle(v)} className={`flex min-h-[56px] items-center gap-2 rounded-2xl border-2 px-2.5 text-left ${vehicle === v ? 'border-brand bg-brand-soft' : 'border-line'}`}><Pic v={v} /><b className="text-[15px]">{v === 'damas' ? 'Damas' : 'Yengil'}</b></button>)}
         </div>
@@ -279,7 +279,7 @@ function Crew({ plan, list, onCall }: { plan: Plan; list: ReturnType<typeof plan
   const send = (t: string) => { const x = t.trim().slice(0, 160); if (x) { live.publishPlan({ ...plan, note: { text: x, ts: Date.now() } }); setText(''); } };
   return (
     <>
-      <h2 className="mt-4 text-lg font-extrabold">Yozilganlar</h2>
+      <H icon="users" className="mt-4">Yozilganlar</H>
       {!list.length && <p className="text-[15px] text-ink-3">Hali hech kim yozilmadi.</p>}
       {list.some((b) => b.want) && !shown && <p className="mt-1 rounded-xl bg-soft px-3 py-2.5 text-sm font-semibold">Joyi va telefoni {clock(plan.at - REVEAL)} da ochiladi.</p>}
       {list.map((b) => (
@@ -361,7 +361,7 @@ export function DriverPlans({ me, line, dir: dir0, busy, onStart, onCall, onClos
         <p className="text-[15px] text-ink-2">{l ? lineTitle(l) : ''}, {dirText(open.dir).toLowerCase()}. {i.free ? `${i.free} joy bo‘sh.` : 'Hamma joy band.'}</p>
         {fresh === open.id && <p role="status" className="mt-3 rounded-2xl bg-brand-soft p-3.5 text-[15px] font-bold">Rejangizga qo‘shildi: {whenText(open.at, now)}. {i.free ? `Qolgan ${i.free} joy boshqa yo‘lovchilarga ochiq, ular o‘zlari yozila oladi.` : 'Hamma joy to‘ldi.'}</p>}
         <Crew plan={open} list={i.list} onCall={(b) => onCall(open, b)} />
-        <h2 className="mt-4 text-lg font-extrabold">Joylar</h2>
+        <H icon="seat" className="mt-4">Joylar</H>
         <p className="text-[15px] text-ink-2">Band joyni bossangiz, kim va qaysi bekatda minishi ko‘rinadi. Telefon qilganlarga bo‘sh joyni o‘zingiz bosib band qiling.</p>
         <div className="my-3"><SeatLegend mine="O‘zim band qilganim" /></div>
         <SeatMap vehicle={open.vehicle} color={open.color} capacity={open.capacity} taken={i.taken.filter((s) => !open.block?.includes(s))} mine={open.block ?? []} onBusy={setSeat} onTap={(n) => { const b = open.block ?? []; live.publishPlan({ ...open, block: b.includes(n) ? b.filter((x) => x !== n) : [...b, n].sort((x, y) => x - y) }); }} />
@@ -373,21 +373,21 @@ export function DriverPlans({ me, line, dir: dir0, busy, onStart, onCall, onClos
   return (
     <Overlay title="Rejali reyslarim" onClose={onClose}>
       <div className="flex flex-col gap-3">
-        {groups.length > 0 && <h2 className="text-lg font-extrabold">Yo‘lovchilar belgilagan vaqtlar</h2>}
+        {groups.length > 0 && <H icon="clock">Yo‘lovchilar belgilagan vaqtlar</H>}
         {groups.map((g) => { const n = g.reduce((x, w) => x + w.seats, 0), p = mine.find((x) => Math.abs(x.at - g[0].at) < 20 * 60_000), same = p && p.at === g[0].at && p.dir === g[0].dir, room = same ? planSeats(p, live.bookings(p.id)).free : p ? 0 : cap; return (
           <div key={g[0].id} className="flex items-center gap-3 rounded-2xl bg-brand-soft p-3">
             <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-brand text-xl font-extrabold text-ink">{n}</span>
             <span className="min-w-0 flex-1 leading-tight"><b className="block text-[19px]">{whenText(g[0].at, now)}</b><span className="block text-[13px] text-ink-2">{n} yo‘lovchi, {dirText(g[0].dir).toLowerCase()}{n > room && room > 0 ? `. Sizga ${room} tasi sig‘adi` : ''}</span></span>
             <button disabled={!room || !g.some((w) => w.seats <= room) || live.status !== 'ulandi'} onClick={() => take(g)} className="h-12 flex-none rounded-xl bg-brand px-3.5 text-[15px] font-extrabold text-ink disabled:opacity-40">{room ? 'Qabul qilish' : 'Bandsiz'}</button>
           </div>); })}
-        {mine.length > 0 && <h2 className="mt-1 text-lg font-extrabold">Mening reyslarim</h2>}
+        {mine.length > 0 && <H icon="calendar" className="mt-1">Mening reyslarim</H>}
         {mine.map((p) => { const i = planSeats(p, live.bookings(p.id)); return (
           <button key={p.id} onClick={() => setOpen(p.id)} className="flex items-center gap-3 rounded-2xl border-2 border-line p-3 text-left">
             <span className="min-w-0 flex-1 leading-tight"><span className="block text-[19px] font-extrabold">{whenText(p.at, now)}</span><span className="block text-[15px] text-ink-2">{dirText(p.dir)}. {i.taken.length} joy band, {i.free ? `${i.free} bo‘sh` : 'to‘ldi'}</span></span><Icon name="next" className="flex-none text-ink-3" />
           </button>); })}
         {!form ? <button onClick={() => setForm(true)} className="h-14 rounded-xl2 bg-navy text-base font-extrabold text-white">Yangi reys belgilash</button> : !line ? <p className="rounded-xl bg-gold-soft px-3 py-3 text-[15px] font-semibold text-gold-ink">Avval yo‘nalish raqamini tanlang.</p> : (
           <div className="flex flex-col gap-3 rounded-2xl bg-bg p-3.5">
-            <h2 className="text-lg font-extrabold">Qachon ketasiz?</h2>
+            <H icon="clock">Qachon ketasiz?</H>
             <span className="flex items-center gap-2.5"><LineNo no={line.no} color={lineColor(line)} /><b className="min-w-0 truncate">{line.name}</b></span>
             <DirTabs dir={dir} onChange={setDir} />
             <When now={now} day={day} time={time} onDay={setDay} onTime={setTime} />
