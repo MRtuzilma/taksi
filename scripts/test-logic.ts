@@ -4,7 +4,7 @@ import { fromInput, dayInput, alarmStage, gameFor, gameIcs, leftText, maskPhone,
 import { pack, toRate, unpack } from '../src/live/cast';
 import { makeXlsx } from '../src/live/xlsx';
 import { writeFileSync } from 'node:fs';
-import { addRow, heatOf, histOf, hours, sideOf, usual as usualDem, verdict, type History, type Row } from '../src/live/forecast';
+import { addRow, balance as scaleOf, heatOf, histOf, hours, sideOf, usual as usualDem, verdict, type History, type Row } from '../src/live/forecast';
 import { activeBlacks, BLACK0, blackCfg, byQueue, carried, endAt, canReturn, plateMid, queueOf, shareBy, stepQueue, takeBack, type QState, votersOf, whyNot } from '../src/live/queue';
 import { bend, makeLoop, sidesAt, canWork, moveOn, type Move, passedBy } from '../src/live/lines';
 import type { Black, BlackVote, Money, OrderView, Want, DriverPresence } from '../src/live/types';
@@ -418,6 +418,7 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Mahalla yarim soatdan keyin: 3 + 5 + 2 kishi; navbat 4 + kelayotgan 6 + yetib kelgan 5 joy', S.next.p === 10 && S.next.s === 15 && S.cars === 2);
   check('Shahar tomoni alohida', (() => { const c = sideOf(L, 'c', ctx); return c.now.s === 6 && c.next.p === 2 && c.wait === 0; })());
   check('Xulosa', verdict({ p: 9, s: 4 }).k === 'odam' && verdict({ p: 9, s: 4 }).n === 5 && verdict({ p: 1, s: 6 }).n === 5 && verdict({ p: 2, s: 2 }).k === 'teng');
+  check('Tarozi: teng — o‘rtada, odam ko‘p — qizil, joy ko‘p — yashil tomonga', scaleOf({ p: 4, s: 4 }) === 0.5 && scaleOf({ p: 0, s: 0 }) === 0.5 && scaleOf({ p: 6, s: 2 }) === 0.75 && scaleOf({ p: 2, s: 6 }) === 0.25 && scaleOf({ p: 5, s: 0 }) === 1);
   check('Soatma-soat o‘rtacha kun', (() => { const d = hours(H, 'l', 'a').find((x) => x.h === 8)!; return d.p === 6 && d.s === 3; })());
   check('Pushti xarita: eng gavjum joy 1, qolgani kamroq, og‘irlik 0–1', (() => { const w = heatOf({ ...ctx, wants: [], orders: [{ ...o, pickup: { ...o.pickup, lat: 41.6, lng: 60.6 } }] }, false); return w.length === 2 && Math.max(...w.map((x) => x.w)) <= 1 && w.every((x) => x.w > 0); })());
   const d1 = addRow(null, p(16, 1), n)!, k = p(16, 1).slice(1).join('|');

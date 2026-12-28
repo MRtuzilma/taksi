@@ -6,6 +6,7 @@
 
 - Admin → Xarita: yo'nalish tanlansa, shahar va mahalladagi talab va taklif diagrammalari (hozir, yarim soatdan keyin, soatma-soat o'rtacha kun). «Talab xaritasi» tugmasi: hozir yoki yarim soatdan keyin.
 - Yo'nalishdagi haydovchida xarita ustida «Prognoz» tugmasi: ikki uchdagi odam va bo'sh joy.
+- Talab va taklif bitta chiziqda: chapdan qizil — odam, o'ngdan yashil — bo'sh joy, o'rtadagi nuqta — teng.
 - Yo'nalishsiz yengil avtoda pushti talab xaritasi (4 yulduzdan), prognoz tugmasi 4,5 yulduzdan.
 - Prognoz = kutayotganlar + oxirgi 14 kunda shu vaqtda chiqqan odamning o'rtachasi + vaqt belgilaganlar; joy = navbatdagi + yarim soatda yetib keladigan mashinalar. Har daqiqada yangilanadi. Qoidalar: `src/live/forecast.ts`.
 - Tarix `dmd` yozuvlarida: ism va raqam yozilmaydi, joyi ~500 m gacha yaxlitlanadi, kalit har kuni yangi, 14 kundan keyin o'chadi.

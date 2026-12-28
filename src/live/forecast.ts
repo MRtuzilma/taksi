@@ -82,6 +82,8 @@ export function verdict(x: { p: number; s: number }): { k: 'odam' | 'mashina' | 
   const n = x.p - x.s;
   return n > 0 ? { k: 'odam', n } : n < 0 ? { k: 'mashina', n: -n } : { k: 'teng', n: 0 };
 }
+/** Tarozi: talabning ulushi, 0 dan 1 gacha. 0,5 — teng. Hech narsa bo'lmasa ham 0,5 */
+export const balance = (x: { p: number; s: number }) => (x.p + x.s > 0 ? x.p / (x.p + x.s) : 0.5);
 /** Kun bo'yi soatma-soat: odam va bekatga kelgan bo'sh joy. Tarix bo'lsa — o'rtacha kun, bo'lmasa — bugun */
 export function hours(h: Hist, line: string, e: End): { h: number; p: number; s: number }[] {
   const l = h.days ? h.past : h.today, k = h.days || 1;
