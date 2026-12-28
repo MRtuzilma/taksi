@@ -4,6 +4,7 @@ import { fromInput, dayInput, alarmStage, gameFor, gameIcs, leftText, maskPhone,
 import { pack, toRate, unpack } from '../src/live/cast';
 import { makeXlsx } from '../src/live/xlsx';
 import { writeFileSync } from 'node:fs';
+import { goodPass, leftText as passLeft, lockCfg, lockState, passHash, shareWith } from '../src/live/lock';
 import { addRow, balance as scaleOf, basis, compact, dayWeight, isHoliday, heatOf, histOf, hours, sideOf, usual as usualDem, verdict, type History, type Row } from '../src/live/forecast';
 import { activeBlacks, BLACK0, blackCfg, byQueue, carried, endAt, canReturn, plateMid, queueOf, shareBy, stepQueue, takeBack, type QState, votersOf, whyNot } from '../src/live/queue';
 import { bend, makeLoop, sidesAt, canWork, moveOn, type Move, passedBy } from '../src/live/lines';
@@ -429,6 +430,17 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Pushti xarita: eng gavjum joy 1, qolgani kamroq, og‘irlik 0–1', (() => { const w = heatOf({ ...ctx, wants: [], orders: [{ ...o, pickup: { ...o.pickup, lat: 41.6, lng: 60.6 } }] }, false); return w.length === 2 && Math.max(...w.map((x) => x.w)) <= 1 && w.every((x) => x.w > 0); })());
   const d1 = addRow(null, p(16, 1), n)!, k = p(16, 1).slice(1).join('|');
   check('20 daqiqada qayta chaqirgan ikki marta sanalmaydi, yangi kunda yangidan', d1.r.length === 1 && addRow(d1, p(16, 1), n, { k, t: n - 60_000 }) === null && addRow(d1, p(16, 1), n, { k, t: n - 25 * 60_000 })!.r.length === 2 && addRow(d1, p(1, 1), n + 86400_000)!.r.length === 1);
+}
+
+{ // YO'NALISH PAROLI
+  const D = 86400_000, t = 1_800_000_000_000, c = { days: 2, n: 5, l: { l1: { s: 'x', h: 'h', v: t - 10 * D } } }, b = blackCfg(), st = (p: { f: number; v?: number } | undefined, x = c) => lockState(x, 'l1', p, t);
+  check('Parolsiz yo‘nalish va yo‘nalishsiz haydovchidan so‘ralmaydi', lockState(c, 'l2', { f: 0 }, t).k === 'none' && lockState(c, undefined, undefined, t).k === 'none' && lockCfg({}).days === 2);
+  check('2 kun muhlat, keyin muddati o‘tadi, kiritsa — to‘g‘ri', st({ f: t - D }).k === 'wait' && st({ f: t - D }).left === D && st({ f: t - 2 * D }).k === 'late' && st({ f: t - 5 * D, v: t - 10 * D }).k === 'ok');
+  check('Admin muhlatni ko‘paytirsa, yana vaqt beriladi', st({ f: t - 3 * D }, { ...c, days: 5 }).k === 'wait');
+  check('Parol yangi qo‘yilsa yoki almashsa, muhlat o‘sha kundan', st({ f: t - 50 * D, v: t - 10 * D }, { ...c, l: { l1: { s: 'x', h: 'h', v: t - D } } }).left === D);
+  check('Jarima: 5 ta chorniydek — 50%, haqiqiy chorniy bilan qo‘shiladi, chorniy o‘chiq bo‘lsa ham ishlaydi', shareWith(b, 0, true, 5) === 50 && shareWith(b, 0, true, 4) === 60 && shareWith(b, 7, true, 5) === 30 && shareWith(b, 0, false, 5) === 100 && shareWith({ ...b, on: false }, 9, true, 5) === 50 && shareWith(b, 12, true, 9) === 0);
+  check('Parol izi: katta-kichik harf va bo‘sh joy farqsiz, boshqa parol va boshqa yo‘nalish — boshqa', await passHash(' Xonqa 24 ', 'a') === await passHash('xonqa 24', 'a') && await passHash('xonqa 25', 'a') !== await passHash('xonqa 24', 'a') && await passHash('xonqa 24', 'b') !== await passHash('xonqa 24', 'a') && !goodPass(' 12 ') && goodPass('1234'));
+  check('Qolgan vaqt matni', passLeft(29 * 3600_000) === '1 kun 5 soat' && passLeft(90 * 60_000) === '1 soat 30 daqiqa' && passLeft(1000) === '1 daqiqa');
 }
 
 { // HISOB va cashback

@@ -37,6 +37,7 @@
 //   ROOT/blv/<haydovchiId>/<kim-kun>  chorniydan chiqarishni so'ragan haydovchi
 //   ROOT/dmd/<tasodifiy>            bir telefonning bir kunlik talab yozuvlari: kimligi yo'q, joyi 500 m gacha yaxlitlangan. D<kun> — admin jamlagani (62 kun)
 //   ROOT/cnt/<haydovchiId>          kuniga nechta safar va odam (oxirgi 35 kun)
+//   ROOT/pas/<haydovchiId>/<yo'nalish>  yo'nalishga birinchi qo'shilgan vaqti va parol kiritgani
 //   ROOT/reg/<haydovchiId>          haydovchilar ro'yxati (telefonning faqat oxirgi 4 raqami bilan)
 //   ROOT/cfg                        admin sozlamalari
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -52,8 +53,9 @@ import { planAlive } from './plans';
 import { dayKey, giftRow, INV_MAX, inviterOf, invLive, phoneTag, pulOf, refRows } from './pul';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
 import { addRow, compact, DAYS, type Dmd, type History, type Row } from './forecast';
-import { activeBlacks, blackCfg, blackKey, shareBy, votersOf } from './queue';
-import type { Ask, Black, BlackVote, Carried, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, GameEntry, GameWin, Invite, LatLng, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
+import { lockCfg, lockState, shareWith } from './lock';
+import { activeBlacks, blackCfg, blackKey, votersOf } from './queue';
+import type { Ask, Black, BlackVote, Carried, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, GameEntry, GameWin, Invite, LatLng, LinePass, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
@@ -85,6 +87,7 @@ interface Raw {
   blv: Record<string, Record<string, BlackVote>>;
   cnt: Record<string, Carried>;
   dmd: History;
+  pas: Record<string, Record<string, LinePass>>;
   phn: Record<string, { ts: number }>;
   ref: Record<string, Invite>;
   inv: Record<string, Invite>;
@@ -94,7 +97,7 @@ interface Raw {
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, blk: {}, blv: {}, cnt: {}, dmd: {}, phn: {}, ref: {}, inv: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, blk: {}, blv: {}, cnt: {}, dmd: {}, pas: {}, phn: {}, ref: {}, inv: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -256,6 +259,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     const since = !profile.lineId ? undefined : old?.lineId === profile.lineId && old.since ? old.since : mine.l === profile.lineId && mine.t ? mine.t : Date.now();
     if (since) kv.set('ug-line-since-' + profile.id, JSON.stringify({ l: profile.lineId, t: since }));
     const r: Reg = { since, id: profile.id, name: profile.name, plate: profile.plate ?? '', vehicle: profile.vehicle!, model: profile.model, color: profile.color, p4: profile.phone?.slice(-4), lineId: profile.lineId, ts: Date.now() }, was = rawRef.current.reg[profile.id];
+    if (r.lineId && !rawRef.current.pas[r.id]?.[r.lineId]) { const k = `ug-pas-${r.id}-${r.lineId}`, p = readJson<LinePass>(kv, k, { f: since ?? Date.now() }); kv.set(k, JSON.stringify(p)); publish(`pas/${r.id}/${r.lineId}`, p); } // telefondagi nusxa: server kech javob bersa, kiritilgan parol o'chib ketmaydi
     if (!was || r.ts - was.ts > 12 * 3600_000 || (Object.keys({ ...was, ...r }) as (keyof Reg)[]).some((k) => k !== 'ts' && r[k] !== was[k])) publish(`reg/${r.id}`, r);
   }, [ready, profile]); // eslint-disable-line react-hooks/exhaustive-deps
   /** ADMIN ochilganda: serverda yo'qolgan yoki eskirgan yo'nalishlar shu nusxadan tiklanadi, eski ko'rinishdagilari yangisiga o'tkaziladi */
@@ -415,7 +419,14 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     /** CHORNIY yozuvlari va odam olish foizi (100 — kamaymagan) */
     blacks: raw.blk,
     blackList: (id?: string) => activeBlacks(blackCfg(raw.cfg.blk), raw.blk[id ?? ''], raw.blv[id ?? ''], now),
-    shareOf: (id: string) => { const c = blackCfg(raw.cfg.blk); return raw.blk[id] ? shareBy(c, activeBlacks(c, raw.blk[id], raw.blv[id], now).length) : 100; },
+    /** Odam olish foizi: chorniylar va muddati o'tgan yo'nalish paroli birga. Yo'nalishdan chiqqan haydovchida parol so'ralmaydi */
+    shareOf: (id: string) => {
+      const c = blackCfg(raw.cfg.blk), k = lockCfg(raw.cfg), d = raw.drivers[id], l = d ? d.lineId : raw.reg[id]?.lineId, late = lockState(k, l, raw.pas[id]?.[l ?? ''], now).k === 'late';
+      return raw.blk[id] || late ? shareWith(c, raw.blk[id] ? activeBlacks(c, raw.blk[id], raw.blv[id], now).length : 0, late, k.n) : 100;
+    },
+    passOf: (id: string, line: string) => raw.pas[id]?.[line] as LinePass | undefined,
+    passes: raw.pas,
+    passLine: (id: string, line: string, v: number) => { const p: LinePass = { f: rawRef.current.pas[id]?.[line]?.f ?? Date.now(), v }; kv.set(`ug-pas-${id}-${line}`, JSON.stringify(p)); publish(`pas/${id}/${line}`, p); },
     votersOf: (id: string) => votersOf(raw.blk[id], raw.blv[id], now),
     voteOut: (target: string, by: { id: string; plate: string }) => publish(`blv/${target}/${blackKey(by.id, Date.now())}`, { by: by.id, n: by.plate, ts: Date.now() } satisfies BlackVote),
     /** Admin: o'zi chorniy qo'shadi yoki hammasini bekor qiladi */
@@ -492,9 +503,9 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     if (v == null) delete n[id]; else n[id] = v as T;
     return n;
   };
-  const put2 = <T,>(m: Record<string, Record<string, T>>) => {
+  const put2 = <T,>(m: Record<string, Record<string, T>>, v: unknown = val) => {
     const n = { ...(m[id] ?? {}) };
-    if (val == null) delete n[sub]; else n[sub] = val as T;
+    if (v == null) delete n[sub]; else n[sub] = v as T;
     return { ...m, [id]: n };
   };
   switch (kind) {
@@ -542,6 +553,8 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     // Birinchi yozuv qoladi, faqat admin bekor qilgani o'tadi
     case 'blk': return val && r.blk[id]?.[sub] && !(val as Black).off ? r : { ...r, blk: put2(r.blk) };
     case 'blv': return { ...r, blv: put2(r.blv) };
+    // Birinchi qo'shilgan vaqti orqaga surilmaydi: eng eskisi qoladi
+    case 'pas': { const was = r.pas[id]?.[sub], x = val as LinePass | null; return !x || !Number.isFinite(x.f) ? r : { ...r, pas: put2(r.pas, { ...x, f: Math.min(x.f, was?.f ?? x.f) }) }; }
     case 'dmd': return { ...r, dmd: put(r.dmd) };
     case 'cnt': return { ...r, cnt: put(r.cnt) };
     case 'lst': return { ...r, losts: put2(r.losts) };

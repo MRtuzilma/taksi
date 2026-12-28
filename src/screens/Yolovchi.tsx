@@ -99,7 +99,7 @@ export default function Yolovchi() {
   const [homeEdit, setHomeEdit] = useState(false);
   const gameOn = gameFor(cfg.game, 'p');
   // Chorniysi ko'pligidan foizi 0 bo'lgan mashina yo'lovchiga ko'rinmaydi (o'zini olib ketayotgani bundan mustasno)
-  const drivers = useMemo(() => live.drivers.filter((d) => live.shareOf(d.id) > 0 || orders.some((o) => o.pid === profile?.id && o.assign?.driverId === d.id)), [live.drivers, live.blacks, cfg.blk, orders, profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const drivers = useMemo(() => live.drivers.filter((d) => live.shareOf(d.id) > 0 || orders.some((o) => o.pid === profile?.id && o.assign?.driverId === d.id)), [live.drivers, live.blacks, live.passes, cfg.lpw, cfg.blk, orders, profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const pul = pulOf(cfg.pul), wallet = live.walletOf(profile?.id);
   const [trips, setTrips] = useState(false);
   const [ride, setRide] = useState<string | null>(null); // tarixdan ochilgan safar

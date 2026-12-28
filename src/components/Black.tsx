@@ -66,7 +66,7 @@ export function QueueCard({ me, place, onBlack }: { me: DriverPresence & { q: { 
     <div role="status" className={`flex flex-none flex-col gap-2 rounded-2xl p-3.5 ${rank === 1 ? 'bg-brand-soft' : 'border-[1.5px] border-line'}`}>
       <div className="flex items-center gap-3"><span className={`flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-[28px] font-extrabold ${rank === 1 ? 'bg-brand text-ink' : 'bg-soft text-ink'}`}>{rank || '–'}</span>
         <span className="min-w-0 flex-1 leading-tight"><b className="block text-lg">{rank === 1 ? 'Siz birinchisiz' : rank ? `Siz ${rank}-navbatdasiz` : 'Mashina to‘ldi'}</b><span className="block text-[14px] text-ink-2">{!rank ? 'Yo‘lga chiqsangiz bo‘ladi' : rank === 1 ? 'Keyingi yo‘lovchi sizga beriladi' : `Sizdan oldin ${at} ta mashina`}. {place}</span></span></div>
-      {rank > 0 && over.length > 0 && <p className="rounded-xl bg-gold-soft px-3 py-2 text-[14px] font-semibold leading-snug text-gold-ink">{last ? `${last} keldi, siz ${rank}-navbatga o‘tdingiz. ` : ''}Yo‘nalishda chorniysi sizdan kam mashina yo‘lovchini oldin oladi. Sizda bu hafta {n} ta chorniy, odam olish foizingiz {share}%.</p>}
+      {rank > 0 && over.length > 0 && <p className="rounded-xl bg-gold-soft px-3 py-2 text-[14px] font-semibold leading-snug text-gold-ink">{last ? `${last} keldi, siz ${rank}-navbatga o‘tdingiz. ` : ''}Foizi sizdan baland mashina yo‘lovchini oldin oladi. {n ? `Sizda bu hafta ${n} ta chorniy. ` : ''}Odam olish foizingiz {share}%.</p>}
       {onBlack && <button onClick={onBlack} className="h-10 self-start text-sm font-extrabold text-brand-ink underline">Begona mashina odam olyaptimi?</button>}
     </div>
   );
@@ -74,7 +74,7 @@ export function QueueCard({ me, place, onBlack }: { me: DriverPresence & { q: { 
 /** HAYDOVCHI: foizi kamaygan bo'lsa */
 export function ShareNote({ id }: { id: string }) {
   const live = useLive(), s = live.shareOf(id), l = live.blackList(id);
-  if (s >= 100) return null;
+  if (s >= 100 || shareBy(blackCfg(live.cfg.blk), l.length) >= 100) return null; // parol uchun kamaygani o'z kartasida yoziladi
   const back = l[l.length - 1]?.[1].ts;
   return <div className="flex-none rounded-2xl bg-gold-soft p-3.5 text-[15px] leading-snug text-gold-ink"><b>{s ? `Odam olish foizingiz ${s}%` : 'Hozir sizga yo‘lovchi berilmaydi'}</b><br />Bu hafta {l.length} ta chorniy bosilgan.{s ? ' Yaqinda boshqa mashina bo‘lsa, yo‘lovchi avval unga beriladi.' : ''}{back ? ` Har biri 7 kundan keyin o‘chadi, eng yaqini ${when(back + 7 * 86400_000)}.` : ''} Noto‘g‘ri bo‘lsa, adminga yozing.</div>;
 }

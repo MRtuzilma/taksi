@@ -28,6 +28,7 @@ import { Trips } from '../components/Trips';
 import { VERSION } from '../live/version';
 import { DriverStops } from '../components/Stops';
 import { endOf, FUTURE_STAR, HEAT_STAR, heatOf, round, slotOf } from '../live/forecast';
+import { LockCard } from '../components/Lock';
 import { AiButton, LineForecast, RoamForecast, useForecast } from '../components/Forecast';
 import { boardStops, canWork, dirAtEnd, moveOn, type Move, linePath, lineNet, lineWay, sidesAt, lineColor, lineTitle, routeAlong, wayOf } from '../live/lines';
 import { planSeats, whenText } from '../live/plans';
@@ -438,7 +439,7 @@ export default function Haydovchi() {
   const far = (o: Pick<OrderView, 'lineId' | 'dir'>) => !!o.lineId && !!line && o.dir !== dir;
   function accept(o: OrderView) {
     if (far(o) && o.id !== offered?.id) return flash(`${o.dir === 'toMahalla' ? 'Shaharga' : 'Mahallaga'} yaqinlashganda olasiz`);
-    if (share <= 0) return flash('Chorniy ko‘pligi uchun hozir yo‘lovchi berilmaydi');
+    if (share <= 0) return flash('Odam olish foizingiz 0%, hozir yo‘lovchi berilmaydi');
     if (notMine(o)) return flash('Bu yo‘lovchi navbatda sizdan oldin turgan haydovchiga taklif qilindi. U olmasa, sizga o‘tadi.', 6000);
     if (o.seats > free) return flash(`Joy yetmaydi: ${o.seats} kishi, sizda ${free} bo‘sh o‘rin`);
     left0.current.delete(o.id); setWaitOpen(false);
@@ -648,6 +649,7 @@ export default function Haydovchi() {
                 </div>
               );
             })()}
+            {!offered && line && live.ready && <LockCard me={me.id} line={line} onDone={flash} />}
             {!offered && share < 100 && <ShareNote id={me.id} />}
             {comeBack && (
               <div role="alertdialog" aria-label="Navbat" className="flex flex-none flex-col gap-3 rounded-2xl border-2 border-brand bg-brand-soft p-3.5">
