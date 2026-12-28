@@ -3,6 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
+  { v: '0.37', d: '29.12.2026', all: [], dr: ['Xaritada «Prognoz» tugmasi: yarim soatdan keyin shaharda va mahallada nechta odam va nechta bo‘sh joy bo‘lishini ko‘rsatadi.', 'Yo‘nalishsiz yengil avtoda xarita pushti: qayer to‘qroq bo‘lsa, o‘sha yerda talab ko‘p. 4 yulduzdan ochiladi, prognozi 4,5 yulduzdan.'] },
   { v: '0.36', d: '29.12.2026', all: [], dr: ['Navbatda birinchi bo‘lsangiz, joyi bor mashina bilan bekatdan 1 km uzoqlashguncha birinchi bo‘lib turasiz.', 'To‘lmay qaytsangiz, bekatga yaqinlashganda 1-navbatingiz qaytariladi.', 'Mahallada turib shahardagi yo‘lovchilarni ko‘rasiz, ular yaqinlashganingizda beriladi. Shahardan mahallaga ham shunday.'] },
   { v: '0.35', d: '29.12.2026', all: ['Shahar va mahalla tugmalarida belgi bor: o‘qimasdan ham bilinadi.'], dr: ['Liniya tugmasi o‘chiqda qizil, yoqilganda yashil. Ilovani qayta ochsangiz, liniyani o‘zingiz yoqasiz.', 'Menyu ixchamlashdi, yulduzingiz bir qatorda ko‘rinadi.'] },
   { v: '0.34', d: '28.12.2026', all: ['Menyu va bo‘limlarga tushunarli belgilar qo‘yildi.', 'Do‘st chaqirish osonlashdi: QR kodni ko‘rsatasiz, u kamerasi bilan skanerlaydi.'] },

@@ -15,6 +15,7 @@ import { ConfirmButton, Icon, NightButton, Overlay, Prefs, Sheet, Stars, Stepper
 import { CAPACITY, OFFER_SECONDS } from '../live/config';
 import { ADV0, carsFor, carsOn, comeFee, damasPrice, doorFee, tierCfg, wholePrice, etaSeconds, giveSeats, isLive, nextOfferTarget, seatPrice, splitPlan } from '../live/dispatch';
 import { advanceAlong, fmtKm, fmtMin, meters, route, som, type RouteResult } from '../live/geo';
+import { endOf, round, slotOf } from '../live/forecast';
 import { LINES_MAX, REACH, boardStops, dirFor, passedBy, lineColor, lineDistance, lineNet, linePath, lineWay, lineTitle, linesHere, linesNear, routeAlong, wayOf } from '../live/lines';
 import { qOrder, queueOf } from '../live/queue';
 import { planSeats, usual, whenText } from '../live/plans';
@@ -305,6 +306,7 @@ export default function Yolovchi() {
       km: Math.round((preview?.meters ?? meters(effPickup, effDrop) * 1.3) / 100) / 10,
       price, status: 'open', ts: Date.now(),
     });
+    live.noteDemand([slotOf(Date.now()), whole ? '' : line?.id ?? '', whole ? '' : endOf(dir), seats, 0, ...round(effPickup)]);
     if (!whole && line && dir === 'toMahalla' && !drop && !wontOk && !home && !byDoor) setAskDrop(id);
     if (whole ? effDrop : drop) saveRecent((whole ? effDrop : drop)!);
     if (!whole) say(dir === 'toCity' ? 'go_city' : 'go_mfy');
@@ -350,6 +352,7 @@ export default function Yolovchi() {
       const r = await routeAlong(l, d.dir, d, e.drop), id = newId('o');
       live.publishOrder({ id, ref: live.refTag, pid: profile.id, pname: profile.name, prate: live.ratingOf(profile.id)?.weight, vehicle: d.vehicle, seats: k, seatIds: giveSeats(picked, k, d.taken ?? [], d.capacity), dir: d.dir, lineId: l.id, want: d.id,
         pickup: { lat: d.lat, lng: d.lng, label: d.park! }, drop: clean(e.drop), walk: { m: w.m, sec: w.sec }, forName: who.trim() || undefined, pk: live.pub, km: Math.round(r.meters / 100) / 10, price: k * seatPrice(cfg, d.vehicle, l), status: 'open', ts: Date.now() });
+      live.noteDemand([slotOf(Date.now()), l.id, endOf(d.dir), k, 0, ...round(d)]);
       if (who.trim() && cleanPhone(whoPhone)) kv.set('ug-for-phone', JSON.stringify({ [id]: cleanPhone(whoPhone) }));
       setWho(''); setWhoPhone(''); setExpired(false); setCarSel(null); setPicked([]); setStopSel(null); setSwap(null);
       say(d.dir === 'toCity' ? 'go_city' : 'go_mfy');

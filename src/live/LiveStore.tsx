@@ -35,6 +35,7 @@
 //   ROOT/gwn/<o'yin>/<belgi>        g'olib (o'chirilmaydi)
 //   ROOT/blk/<haydovchiId>/<kim-kun>  «chorniy»: yo'nalishdagi haydovchi begona mashinaga bosgan (bir kunda bir marta)
 //   ROOT/blv/<haydovchiId>/<kim-kun>  chorniydan chiqarishni so'ragan haydovchi
+//   ROOT/dmd/<tasodifiy>            bir telefonning bir kunlik talab yozuvlari: kimligi yo'q, joyi 500 m gacha yaxlitlangan (14 kun)
 //   ROOT/cnt/<haydovchiId>          kuniga nechta safar va odam (oxirgi 35 kun)
 //   ROOT/reg/<haydovchiId>          haydovchilar ro'yxati (telefonning faqat oxirgi 4 raqami bilan)
 //   ROOT/cfg                        admin sozlamalari
@@ -48,8 +49,9 @@ import { getKeys, type Keys } from './contact';
 import { autoSur, readWeather } from './market';
 import { lineDistance } from './lines';
 import { planAlive } from './plans';
-import { giftRow, INV_MAX, inviterOf, invLive, phoneTag, pulOf, refRows } from './pul';
+import { dayKey, giftRow, INV_MAX, inviterOf, invLive, phoneTag, pulOf, refRows } from './pul';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
+import { addRow, DAYS, type Dmd, type History, type Row } from './forecast';
 import { activeBlacks, blackCfg, blackKey, shareBy, votersOf } from './queue';
 import type { Ask, Black, BlackVote, Carried, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, GameEntry, GameWin, Invite, LatLng, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
 
@@ -82,6 +84,7 @@ interface Raw {
   blk: Record<string, Record<string, Black>>;
   blv: Record<string, Record<string, BlackVote>>;
   cnt: Record<string, Carried>;
+  dmd: History;
   phn: Record<string, { ts: number }>;
   ref: Record<string, Invite>;
   inv: Record<string, Invite>;
@@ -91,7 +94,7 @@ interface Raw {
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, blk: {}, blv: {}, cnt: {}, phn: {}, ref: {}, inv: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, blk: {}, blv: {}, cnt: {}, dmd: {}, phn: {}, ref: {}, inv: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -418,6 +421,19 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     /** Admin: o'zi chorniy qo'shadi yoki hammasini bekor qiladi */
     adminBlack: (target: string) => publish(`blk/${target}/admin-${Date.now().toString(36)}`, { by: 'admin', n: 'Admin', ts: Date.now() } satisfies Black),
     clearBlacks: (target: string) => { for (const [k, b] of Object.entries(rawRef.current.blk[target] ?? {})) if (!b.off) publish(`blk/${target}/${k}`, { ...b, off: true } satisfies Black); },
+    dmd: raw.dmd,
+    /** Talab (odam) yoki taklif (bekatga kelgan bo'sh joy) tarixga yoziladi. Prognoz shundan chiqadi */
+    noteDemand: (row: Row) => {
+      const t = Date.now(), s = readJson<{ k: string; day: Dmd | null; last?: { k: string; t: number }; old: { k: string; d: string }[] }>(kv, 'ug-dmd', { k: newId('t'), day: null, old: [] });
+      const day = addRow(s.day, row, t, row[4] ? undefined : s.last); if (!day) return;
+      if (s.day && s.day.d !== day.d) { s.old.push({ k: s.k, d: s.day.d }); s.k = newId('t'); }
+      const min = dayKey(t - (DAYS + 1) * 86400_000);
+      for (const o of s.old) if (o.d < min) publish(`dmd/${o.k}`, null);
+      kv.set('ug-dmd', JSON.stringify({ k: s.k, day, last: row[4] ? s.last : { k: row.slice(1).join('|'), t }, old: s.old.filter((o) => o.d >= min) }));
+      publish(`dmd/${s.k}`, day);
+    },
+    /** Admin oynasi eskirgan tarixni serverdan tozalaydi */
+    sweepDemand: () => { const min = dayKey(Date.now() - (DAYS + 1) * 86400_000); for (const [k, x] of Object.entries(rawRef.current.dmd)) if (!(x?.d >= min)) publish(`dmd/${k}`, null); },
     carriedOf: (id: string) => raw.cnt[id] as Carried | undefined,
     publishCarried: (id: string, c: Carried) => { if (JSON.stringify(rawRef.current.cnt[id]) !== JSON.stringify(c)) publish(`cnt/${id}`, c); },
     blackOut: (target: string, by: { id: string; plate: string; lineId?: string }) => publish(`blk/${target}/${blackKey(by.id, Date.now())}`, { by: by.id, n: by.plate, l: by.lineId, ts: Date.now() } satisfies Black),
@@ -526,6 +542,7 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     // Birinchi yozuv qoladi, faqat admin bekor qilgani o'tadi
     case 'blk': return val && r.blk[id]?.[sub] && !(val as Black).off ? r : { ...r, blk: put2(r.blk) };
     case 'blv': return { ...r, blv: put2(r.blv) };
+    case 'dmd': return { ...r, dmd: put(r.dmd) };
     case 'cnt': return { ...r, cnt: put(r.cnt) };
     case 'lst': return { ...r, losts: put2(r.losts) };
     case 'wnt': return { ...r, wants: put(r.wants) };

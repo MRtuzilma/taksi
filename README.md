@@ -1,6 +1,14 @@
-# SHAHARGA — sinov versiyasi (v0.36)
+# SHAHARGA — sinov versiyasi (v0.37)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.37 da nima yangi
+
+- Admin → Xarita: yo'nalish tanlansa, shahar va mahalladagi talab va taklif diagrammalari (hozir, yarim soatdan keyin, soatma-soat o'rtacha kun). «Talab xaritasi» tugmasi: hozir yoki yarim soatdan keyin.
+- Yo'nalishdagi haydovchida xarita ustida «Prognoz» tugmasi: ikki uchdagi odam va bo'sh joy.
+- Yo'nalishsiz yengil avtoda pushti talab xaritasi (4 yulduzdan), prognoz tugmasi 4,5 yulduzdan.
+- Prognoz = kutayotganlar + oxirgi 14 kunda shu vaqtda chiqqan odamning o'rtachasi + vaqt belgilaganlar; joy = navbatdagi + yarim soatda yetib keladigan mashinalar. Har daqiqada yangilanadi. Qoidalar: `src/live/forecast.ts`.
+- Tarix `dmd` yozuvlarida: ism va raqam yozilmaydi, joyi ~500 m gacha yaxlitlanadi, kalit har kuni yangi, 14 kundan keyin o'chadi.
 
 ## v0.36 da nima yangi
 

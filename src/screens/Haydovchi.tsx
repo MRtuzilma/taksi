@@ -27,6 +27,8 @@ import { blackCfg, queueOf, canReturn, stepQueue, takeBack, type QState } from '
 import { Trips } from '../components/Trips';
 import { VERSION } from '../live/version';
 import { DriverStops } from '../components/Stops';
+import { endOf, FUTURE_STAR, HEAT_STAR, heatOf, round, slotOf } from '../live/forecast';
+import { LineForecast, useForecast } from '../components/Forecast';
 import { boardStops, canWork, dirAtEnd, moveOn, type Move, linePath, lineNet, lineWay, sidesAt, lineColor, lineTitle, routeAlong, wayOf } from '../live/lines';
 import { planSeats, whenText } from '../live/plans';
 import { onRoadText } from '../live/ride';
@@ -186,12 +188,24 @@ export default function Haydovchi() {
   front.current = !!meQ && lead1 === me.id;
   /** Yo'lovchi hozir navbati oldinroq haydovchiga taklif qilinyapti: undan oldin olib bo'lmaydi */
   const notMine = (o: OrderView) => !!o.lineId && o.offer?.to !== me.id && (second || share < 100) && (o.offer?.to ? now < o.offer.until : now - o.ts < 5000);
+  // Tarix: yo'ldan o'tirganlar ham talab, bekatga bo'sh kelgan mashina — taklif
+  const street0 = useRef(streetAll.length);
+  useEffect(() => {
+    const n = streetAll.length; if (n <= street0.current) { street0.current = n; return; }
+    const t = setTimeout(() => { if (line && pos) live.noteDemand([slotOf(Date.now()), line.id, endOf(dir), n - street0.current, 0, ...round(pos)]); street0.current = n; }, 45_000); // adashib bosilgani hisobga kirmaydi
+    return () => clearTimeout(t);
+  }, [streetAll.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const qNoted = useRef(kv.get('ug-qnote') ?? '');
+  useEffect(() => { const k = `${line?.id}|${qe}|${qt}`; if (!line || !qe || free <= 0 || qNoted.current === k) return; const t = setTimeout(() => { qNoted.current = k; kv.set('ug-qnote', k); live.noteDemand([slotOf(Date.now()), line.id, qe, free, 1]); }, 60_000); return () => clearTimeout(t); }, [line?.id, qe, qt, free > 0]); // eslint-disable-line react-hooks/exhaustive-deps
   // Menga chorniy bosildi
   const blackN = live.blackList(me?.id).length, blackWas = useRef<number | null>(null);
   useEffect(() => { if (!live.ready) return; const was = blackWas.current; blackWas.current = blackN; if (blk.on && was != null && blackN > was) flash(`Sizga chorniy bosildi. Bu hafta ${blackN} ta${share < 100 ? `, odam olish foizingiz ${share}%` : ''}`, 8000); }, [live.ready, blackN]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const score = live.driverOf(me?.id), rating = score?.weight;
   const see = (o: Pick<OrderView, 'lineId'>) => seeOf(o, rating ?? 5); // yo'nalishsiz buyurtmada yulduziga qarab ko'rsatiladi
+  // PROGNOZ: yo'nalishdagi haydovchi o'z yo'nalishining ikki uchini, yo'nalishsiz taksi esa pushti talab xaritasini ko'radi
+  const [ahead, setAhead] = useState(false), fx = useForecast(), star = rating ?? 5, roam = !line && !isDamas && star >= HEAT_STAR, canAhead = !!line || (roam && star >= FUTURE_STAR);
+  const heat = useMemo(() => (roam ? heatOf(fx, ahead && canAhead) : null), [roam, fx, ahead, canAhead]);
   const comfort = !isDamas && !!me?.model && cfg.comfort.includes(me.model);
   // Joylashuvni serverga yuborish (har 3 soniyada)
   useEffect(() => {
@@ -555,7 +569,7 @@ export default function Haydovchi() {
 
   return (
     <div className="stage relative h-full w-full overflow-hidden bg-canvas">
-      <LiveMap panel gift={gameOn && !placing && !jobs.length ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true), onAir.on) : undefined} marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
+      <LiveMap heat={heat} panel gift={gameOn && !placing && !jobs.length ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true), onAir.on) : undefined} marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
         fitKey={placing ? null : target ? `${target.order.id}:${target.kind}${target.kind === 'pickup' && people[target.order.id] ? '|p' : ''}` : seeNew ? `of${offered!.id}|${seeNew.length}` : walks.some((w) => w.length > 1) ? 'w' + waitFor.map((j) => j.id).join() : line ? `line:${line.id}` : null} follow={!placing && !offered && pos ? pos : null} onLocate={!placing && pos ? () => setCenterKey(Date.now()) : undefined}
         onCenter={placing ? setCenter : undefined}
         centerOn={placing ? { ...(pos ?? cfg.lines[0]?.city ?? { lat: 41.55, lng: 60.63 }), key: 'pl' + placing, zoom: 15 } : pos && (centerKey || !line) ? { ...pos, key: centerKey || 'first', zoom: centerKey ? 16 : 13 } : null} />
@@ -587,7 +601,11 @@ export default function Haydovchi() {
               ))}
             </div>
           )}
-          {pul.on && !jobs.length && <button onClick={() => setWallet(true)} className={`hush flex h-11 items-center gap-2 self-start rounded-full bg-white px-4 text-[15px] font-extrabold shadow-md ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}><Icon name="wallet" size={20} className="flex-none text-brand-ink" /><span className="font-semibold text-ink-2">Hisob</span>{som(balance(live.walletOf(me.id))).replace('-', '−')}</button>}
+          {line && ahead && !offered && <LineForecast line={line} onClose={() => setAhead(false)} />}
+          {((pul.on && !jobs.length) || (canAhead && !(line && ahead))) && <div className="flex gap-2">
+            {pul.on && !jobs.length && <button onClick={() => setWallet(true)} className={`hush flex h-11 min-w-0 items-center gap-2 rounded-full bg-white px-4 text-[15px] font-extrabold shadow-md ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}><Icon name="wallet" size={20} className="flex-none text-brand-ink" /><span className="font-semibold text-ink-2">Hisob</span>{som(balance(live.walletOf(me.id))).replace('-', '−')}</button>}
+            {canAhead && !(line && ahead) && <button aria-pressed={ahead} onClick={() => setAhead(!ahead)} className={`flex h-11 flex-none items-center gap-2 rounded-full px-4 text-[15px] font-extrabold shadow-md ${ahead ? 'bg-[#C2185B] text-[#fff]' : 'bg-white'}`}><Icon name="chart" size={20} className={ahead ? '' : 'text-brand-ink'} />{ahead ? 'Yarim soatdan keyin' : 'Prognoz'}</button>}
+          </div>}
           {view !== dir && !jobs.length && <div role="status" className="rounded-xl bg-white px-3 py-2 text-sm font-bold leading-snug shadow-md">{view === 'toMahalla' ? 'Shahardagi' : 'Mahalladagi'} yo‘lovchilarni faqat ko‘ryapsiz. {view === 'toMahalla' ? 'Shaharga' : 'Mahallaga'} yaqinlashganda ular sizga beriladi.</div>}
           {lead != null && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yetib boryapsiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti, {free} joy.</div>}
           {!only && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">Siz boshqa oynada ham ishdasiz. Yo‘lovchilar o‘sha oynadagi joyingizni ko‘radi.<button onClick={() => { setSimPos(null); setBoot(Math.max(Date.now(), live.bootOf(me.id) + 1)); }} className="ml-2 h-9 rounded-lg bg-brand px-3 font-extrabold text-ink">Shu yerda ishlash</button></div>}

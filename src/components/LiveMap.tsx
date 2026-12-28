@@ -70,6 +70,8 @@ const SIZE: Record<MarkKind, [number, number]> = {
 };
 
 interface Props {
+  /** Pushti talab xaritasi: null — ko'rinmaydi */
+  heat?: (LatLng & { w: number })[] | null;
   marks: Mark[];
   route?: LatLng[] | null;
   /** Yo'nalish chizig'i (orqa fonda, och rangda) */
@@ -132,7 +134,7 @@ function badge(no: number, color: string): ImageData {
 /** 16-masshtabda to'liq, uzoqlashgan sari kichrayadi */
 export const carScale = (z: number) => Math.max(0.36, Math.min(0.86, 0.79 * 2 ** ((z - 15.6) * 0.42)));
 
-export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#4CCFC2', next = null, onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null, gift }: Props) {
+export function LiveMap({ heat = null, marks, route, base = null, net, onNet, routeColor = '#4CCFC2', next = null, onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null, gift }: Props) {
   const { mfyCoords, cfg } = useLive();
   const { dark, tilt } = useLook();
   const darkRef = useRef(dark);
@@ -295,6 +297,10 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
           m.addSource('bino', { type: 'vector', url: 'pmtiles://bino', attribution: '© Microsoft' });
           m.addLayer({ id: 'bino', type: 'fill-extrusion', source: 'bino', 'source-layer': 'bino', minzoom: 14.5, paint: { 'fill-extrusion-color': '#DDE3E1', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9 } }, 'road-name');
           m.setLight({ anchor: 'viewport', color: '#ffffff', intensity: 0.22 });
+          // PUSHTI XARITA: butun xarita och pushti, talab ko'p joy to'qroq. Yo'l nomlari ostida, yarim shaffof. Yaqinlashtirsa kengayadi
+          m.addSource('heat', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          m.addLayer({ id: 'heat', type: 'heatmap', source: 'heat', layout: { visibility: 'none' }, paint: { 'heatmap-weight': ['get', 'w'], 'heatmap-intensity': 2.5, 'heatmap-radius': ['interpolate', ['exponential', 2], ['zoom'], 8, 22, 11, 44, 14, 150, 15, 230],
+            'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255,120,175,0.10)', 0.15, 'rgba(255,110,170,0.20)', 0.4, 'rgba(248,80,150,0.33)', 0.7, 'rgba(228,45,125,0.45)', 1, 'rgba(195,15,95,0.56)'] } }, 'road-name');
           m.addSource('base', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'base', type: 'line', source: 'base', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#101817', 'line-width': 5, 'line-opacity': 0.35 } });
           m.addSource('net', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -419,6 +425,13 @@ export function LiveMap({ marks, route, base = null, net, onNet, routeColor = '#
     if (!loaded) return;
     (map.current?.getSource('walk') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: (walk ?? []).filter((w) => w.length > 1).map((w) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: w.map((p) => [p.lng, p.lat]) } })) });
   }, [walk, loaded]);
+  const heatKey = heat && heat.map((h) => `${h.lat},${h.lng},${h.w.toFixed(2)}`).join('|');
+  useEffect(() => {
+    const m = map.current; if (!m || !loaded) return;
+    m.setLayoutProperty('heat', 'visibility', heat ? 'visible' : 'none');
+    // Nuqta bo'lmasa ham xarita och pushti turishi uchun uzoqqa bitta og'irligi yo'q nuqta qo'yiladi
+    if (heat) (m.getSource('heat') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: [...heat, { ...MAP_CENTER, w: 0.0001 }].map((h) => ({ type: 'Feature', properties: { w: h.w }, geometry: { type: 'Point', coordinates: [h.lng, h.lat] } })) });
+  }, [heatKey, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!loaded) return;
     (map.current?.getSource('next') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: next && next.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: next.map((p) => [p.lng, p.lat]) } }] : [] });

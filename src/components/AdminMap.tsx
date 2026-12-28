@@ -12,6 +12,8 @@ import { LiveMap, type Mark } from './LiveMap';
 import { LineNo } from './LinePicker';
 import { colorName, sideView } from './cars';
 import { Icon } from './ui';
+import { AdminForecast, useForecast } from './Forecast';
+import { heatOf } from '../live/forecast';
 
 const STATE: Record<string, string> = { waiting: 'Mashina kutyapti', taken: 'Mashina yo‘lda', arrived: 'Mashina yetib keldi', riding: 'Mashinada ketyapti' };
 const ago = (ms: number) => (ms < 60_000 ? 'hozir' : `${Math.floor(ms / 60_000)} daqiqa oldin`);
@@ -33,6 +35,9 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
     return () => { off = true; };
   }, [cfg.lines]);
 
+  useEffect(() => { if (live.ready) live.sweepDemand(); }, [live.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Talab xaritasi: o'chiq → hozir → yarim soatdan keyin
+  const [hot, setHot] = useState<0 | 1 | 2>(0), fx = useForecast(), heat = useMemo(() => (hot ? heatOf(fx, hot === 2) : null), [hot, fx]);
   const cars = useMemo(() => drivers.filter((d) => isLive(d, now)), [drivers, now]);
   const active = useMemo(() => orders.filter((o) => o.state !== 'done' && o.state !== 'cancelled'), [orders]);
   const lineOfCar = (d: DriverPresence) => (cfg.lines.some((l) => l.id === d.lineId) ? d.lineId! : 'none');
@@ -83,7 +88,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
   return (
     <div className="flex h-full min-h-0 flex-col lg:flex-row">
       <div className="relative min-h-0 flex-1">
-        <LiveMap marks={marks} net={net} onNet={sel === 'all' ? choose : undefined} fitKey={net.length ? 'n' + sel : null} centerOn={go} follow={car ? { lat: car.lat, lng: car.lng } : null} followMoving topPad={50} />
+        <LiveMap heat={heat} marks={marks} net={net} onNet={sel === 'all' ? choose : undefined} fitKey={net.length ? 'n' + sel : null} centerOn={go} follow={car ? { lat: car.lat, lng: car.lng } : null} followMoving topPad={50} />
         <div className="absolute left-3 right-3 top-3 z-[500] flex gap-2 overflow-x-auto pb-2">
           <button aria-expanded={open} onClick={() => { setQ(''); setOpen(!open); }} className="flex h-11 flex-none items-center gap-2 rounded-xl bg-navy pl-3 pr-2.5 text-sm font-extrabold text-white shadow-md">
             {line && <span style={{ background: lineColor(line) }} className="flex h-7 min-w-7 items-center justify-center rounded-lg px-1 tabular-nums ring-2 ring-white">{line.no}</span>}<span className="max-w-[150px] truncate">{line ? line.name : sel === 'none' ? 'Yo‘nalishsiz' : 'Yo‘nalishlar'}</span><Icon name="next" size={16} className={open ? '-rotate-90' : 'rotate-90'} />
@@ -91,6 +96,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
           {chip('damas', 'Damas', cars.filter((d) => d.vehicle === 'damas' && inSel(lineOfCar(d))).length)}
           {chip('yengil', 'Yengil avto', cars.filter((d) => d.vehicle === 'yengil' && inSel(lineOfCar(d))).length)}
           {chip('pass', 'Yo‘lovchilar', active.filter((o) => inSel(lineOf(o))).length)}
+          <button aria-pressed={hot > 0} onClick={() => setHot(hot === 0 ? 1 : hot === 1 ? 2 : 0)} className={`flex h-11 flex-none items-center gap-2 rounded-xl px-3 text-sm font-bold shadow-md ${hot ? 'bg-[#C2185B] text-[#fff]' : 'bg-white'}`}><Icon name="chart" size={18} />{hot === 0 ? 'Talab xaritasi' : hot === 1 ? 'Talab: hozir' : 'Talab: yarim soatdan keyin'}</button>
         </div>
         {open && (
           <>
@@ -112,6 +118,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
       {/* Tafsilot va ro'yxat */}
       <aside aria-label="Mashinalar va yo‘lovchilar" className="flex max-h-[42%] flex-none flex-col gap-4 overflow-y-auto border-line bg-white p-4 max-lg:border-t lg:max-h-none lg:w-[330px] lg:border-l">
         {line && <div className="flex items-center gap-3"><LineNo no={line.no} color={lineColor(line)} /><span className="min-w-0 flex-1 leading-tight"><b className="block truncate">{line.name}</b><span className="text-[13px] text-ink-2">{line.stops.length + (line.extra?.length ?? 0) + 1} bekat</span></span><button onClick={() => onEdit(line)} className="h-11 flex-none rounded-xl bg-soft px-3 text-sm font-extrabold text-brand-ink">Tahrirlash</button></div>}
+        {line && <AdminForecast line={line} />}
         {car && (
           <div className="rounded-2xl bg-brand-soft p-3.5">
             <div className="flex items-center gap-3"><span aria-hidden="true" className="block h-[42px] w-[72px] flex-none" dangerouslySetInnerHTML={{ __html: sideView(car.vehicle, car.color) }} /><span className="min-w-0 leading-tight"><b className="block text-lg">{car.plate}</b><span className="text-sm text-ink-2">{car.name}. {[colorName(car.vehicle, car.color), car.vehicle === 'damas' ? 'Damas' : 'yengil avto'].filter(Boolean).join(' ')}</span></span></div>

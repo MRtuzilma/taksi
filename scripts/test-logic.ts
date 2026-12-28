@@ -4,9 +4,10 @@ import { fromInput, dayInput, alarmStage, gameFor, gameIcs, leftText, maskPhone,
 import { pack, toRate, unpack } from '../src/live/cast';
 import { makeXlsx } from '../src/live/xlsx';
 import { writeFileSync } from 'node:fs';
+import { addRow, heatOf, histOf, hours, sideOf, usual as usualDem, verdict, type History, type Row } from '../src/live/forecast';
 import { activeBlacks, BLACK0, blackCfg, byQueue, carried, endAt, canReturn, plateMid, queueOf, shareBy, stepQueue, takeBack, type QState, votersOf, whyNot } from '../src/live/queue';
 import { bend, makeLoop, sidesAt, canWork, moveOn, type Move, passedBy } from '../src/live/lines';
-import type { Black, BlackVote, Money } from '../src/live/types';
+import type { Black, BlackVote, Money, OrderView, Want, DriverPresence } from '../src/live/types';
 import { usual } from '../src/live/plans';
 import { autoPick, stopKey } from '../src/live/ride';
 import type { Act, Line } from '../src/live/types';
@@ -398,6 +399,29 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Yo‘l o‘rtasida rostdan orqaga burilgan bo‘lsa, oladi', canWork('toMahalla', 4500, 10000, 'toMahalla') && !canWork('toMahalla', 4500, 10000));
   const mv = [0, 300, 600, 900, 700, 500, 350].reduce<Move | null>((m, d) => moveOn(m, d), null), mv2 = [0, 600, 900, 700].reduce<Move | null>((m, d) => moveOn(m, d), null);
   check('Yurish tomoni 500 m dan keyin almashadi, sakrashda almashmaydi', mv?.dir === 'toMahalla' && mv2?.dir === 'toCity');
+}
+
+{ // TALAB, TAKLIF, PROGNOZ
+  const at = (h: number, m = 0, d = 0) => new Date(2026, 11, 29 - d, h, m).getTime(), n = at(8), dk = (d: number) => { const x = new Date(2026, 11, 29 - d); return `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}`; };
+  const p = (slot: number, k: number, e: 'a' | 'c' = 'a', l = 'l'): Row => [slot, l, e, k, 0, 41.5, 60.7];
+  const h: History = { a: { d: dk(1), r: [p(16, 4), p(17, 2), p(16, 3, 'c')] }, b: { d: dk(2), r: [p(16, 6), [16, 'l', 'a', 6, 1]] }, old: { d: dk(20), r: [p(16, 8)] }, bad: { d: dk(1), r: [[99, 'l', 'a', 5, 0], [16, 'l', 'a', 500, 0], 'x'] as unknown as Row[] }, now: { d: dk(0), r: [p(14, 2)] } }, H = histOf(h, n);
+  const f = (r: Row) => r[1] === 'l' && r[2] === 'a' && r[4] === 0;
+  check('Tarix: 14 kundan eskisi va buzuq yozuv hisobga olinmaydi', H.days === 2 && H.past.length === 5 && H.today.length === 1);
+  check('Odatdagi talab: 8:00 dan yarim soat — 5 kishi, 8:15 dan — yarmi keyingi bo‘lakdan', usualDem(H, f, n, n) === 5 && usualDem(H, f, at(8, 15), at(8, 15)) === 3);
+  check('Tarix yo‘q kunda bugungi oxirgi soatdan olinadi', usualDem(histOf({ now: { d: dk(0), r: [p(14, 2), p(15, 4), p(10, 8)] } }, n), f, n, n) === 3 && usualDem(histOf({}, n), f, n, n) === 0);
+  check('Bugun gavjum bo‘lsa, prognoz oshadi, lekin 2 baravardan ko‘p emas', usualDem(histOf({ a: { d: dk(1), r: [p(13, 4), p(16, 4)] }, b: { d: dk(0), r: Array.from({ length: 5 }, () => p(13, 6)) } }, n), f, n, n) === 8);
+  const L = { id: 'l', stops: [{ lat: 41.4746, lng: 60.7769, label: 'a' }], city: { lat: 41.5518, lng: 60.6313, label: 'c' } }, car = (id: string, x: Partial<DriverPresence>) => ({ ...drv(id, 41.5), lineId: 'l', capacity: 6, free: 6, ...x });
+  const o = { ...order, id: 'w', lineId: 'l', dir: 'toCity', seats: 3, state: 'waiting' } as unknown as OrderView;
+  const cars = [car('q', { dir: 'toCity', q: { e: 'a', t: 1 }, free: 4 }), car('keladi', { dir: 'toMahalla', lat: 41.5, lng: 60.72 }), car('uzoqda', { dir: 'toMahalla', lat: 41.9, lng: 60.2 }), car('ketyapti', { dir: 'toCity', lat: 41.49, lng: 60.75 }), car('boshqa', { lineId: 'x', dir: 'toMahalla', lat: 41.48, lng: 60.77 }), car('shaharda', { dir: 'toMahalla', q: { e: 'c', t: 1 } }), car('yetdi', { dir: 'toCity', lead: 300, free: 5, lat: 41.48, lng: 60.77 })];
+  const ctx = { orders: [o, { ...o, id: 'w2', state: 'taken' as const }], drivers: cars, wants: [{ lineId: 'l', dir: 'toCity', at: n + 600_000, seats: 2 }, { lineId: 'l', dir: 'toCity', at: n + 3 * 3600_000, seats: 5 }] as unknown as Want[], hist: H, now: n }, S = sideOf(L, 'a', ctx);
+  check('Mahalla hozir: 3 kishi, navbatdagi mashinada 4 joy', S.now.p === 3 && S.now.s === 4);
+  check('Mahalla yarim soatdan keyin: 3 + 5 + 2 kishi; navbat 4 + kelayotgan 6 + yetib kelgan 5 joy', S.next.p === 10 && S.next.s === 15 && S.cars === 2);
+  check('Shahar tomoni alohida', (() => { const c = sideOf(L, 'c', ctx); return c.now.s === 6 && c.next.p === 2 && c.wait === 0; })());
+  check('Xulosa', verdict({ p: 9, s: 4 }).k === 'odam' && verdict({ p: 9, s: 4 }).n === 5 && verdict({ p: 1, s: 6 }).n === 5 && verdict({ p: 2, s: 2 }).k === 'teng');
+  check('Soatma-soat o‘rtacha kun', (() => { const d = hours(H, 'l', 'a').find((x) => x.h === 8)!; return d.p === 6 && d.s === 3; })());
+  check('Pushti xarita: eng gavjum joy 1, qolgani kamroq, og‘irlik 0–1', (() => { const w = heatOf({ ...ctx, wants: [], orders: [{ ...o, pickup: { ...o.pickup, lat: 41.6, lng: 60.6 } }] }, false); return w.length === 2 && Math.max(...w.map((x) => x.w)) <= 1 && w.every((x) => x.w > 0); })());
+  const d1 = addRow(null, p(16, 1), n)!, k = p(16, 1).slice(1).join('|');
+  check('20 daqiqada qayta chaqirgan ikki marta sanalmaydi, yangi kunda yangidan', d1.r.length === 1 && addRow(d1, p(16, 1), n, { k, t: n - 60_000 }) === null && addRow(d1, p(16, 1), n, { k, t: n - 25 * 60_000 })!.r.length === 2 && addRow(d1, p(1, 1), n + 86400_000)!.r.length === 1);
 }
 
 { // HISOB va cashback
