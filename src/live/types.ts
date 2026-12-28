@@ -314,7 +314,8 @@ export interface Black { by: string; n: string; l?: string; ts: number; off?: bo
 export interface BlackCfg { on: boolean; from: number; step: number;
   /** Chorniy bosish uchun bitta yo'nalishda kamida necha kun ishlagan bo'lishi kerak */ days: number;
   /** Chiqarish uchun nechta haydovchi so'rashi kerak; auto — yetsa o'zi chiqadi, bo'lmasa admin tasdiqlaydi */ votes: number; auto: boolean;
-  /** Admin ishonchli deb belgilagan haydovchilar: muhlatni kutmaydi */ trust: string[] }
+  /** Admin ishonchli deb belgilagan haydovchilar: muhlatni kutmaydi */ trust: string[];
+  /** Mahalla chegarasi, km: birinchi bo'lib ketgan mashina bundan uzoqlashmay qaytsa, navbati qaytariladi */ edge: number }
 /** Chorniydan chiqarishni so'ragan haydovchi */
 export interface BlackVote { by: string; n: string; ts: number }
 /** Haydovchi kuniga nechta odam tashigani: 20261227 → [safar, odam] */

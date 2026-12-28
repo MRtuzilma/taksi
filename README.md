@@ -1,6 +1,14 @@
-# SHAHARGA — sinov versiyasi (v0.35)
+# SHAHARGA — sinov versiyasi (v0.36)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.36 da nima yangi
+
+- Narigi tomon faqat ko'rinadi: mahallada turgan haydovchi shahardagi yo'lovchilarni ko'radi, lekin ular berilmaydi. O'z navbati saqlanadi. Shaharga yaqinlashganda (yo'l oxiridan 1,5 km gacha) tomon almashadi va yo'lovchi beriladi. Shahardan mahallaga ham shunday.
+- Navbatda birinchi turgan, joyi bor mashina yo'lga chiqsa, bekatdan 1 km uzoqlashguncha birinchi bo'lib turadi.
+- To'lmay, mahalladan chiqmay, 1 soat ichida qaytsa, bekatga 200 m qolganda «Sizga 1-navbat berilsinmi?» deb so'raladi.
+- Mashina to'lsa, navbat darhol keyingisiga o'tadi.
+- Admin → Chorniy → «Bekat navbati»: mahalla chegarasi (standart 3 km).
 
 ## v0.35 da nima yangi
 

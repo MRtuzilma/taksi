@@ -4,8 +4,8 @@ import { fromInput, dayInput, alarmStage, gameFor, gameIcs, leftText, maskPhone,
 import { pack, toRate, unpack } from '../src/live/cast';
 import { makeXlsx } from '../src/live/xlsx';
 import { writeFileSync } from 'node:fs';
-import { activeBlacks, BLACK0, blackCfg, byQueue, carried, endAt, plateMid, queueOf, shareBy, votersOf, whyNot } from '../src/live/queue';
-import { bend, makeLoop, sidesAt } from '../src/live/lines';
+import { activeBlacks, BLACK0, blackCfg, byQueue, carried, endAt, canReturn, plateMid, queueOf, shareBy, stepQueue, takeBack, type QState, votersOf, whyNot } from '../src/live/queue';
+import { bend, makeLoop, sidesAt, canWork, moveOn, type Move, passedBy } from '../src/live/lines';
 import type { Black, BlackVote, Money } from '../src/live/types';
 import { usual } from '../src/live/plans';
 import { autoPick, stopKey } from '../src/live/ride';
@@ -383,6 +383,21 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Borishda asosiy yo‘l, qaytishda aylanma', onPath(bend(L, main, 'toCity'), V).m > 250 && onPath(bend(L, main, 'toMahalla'), V).m < 5 && Math.abs(pathLength(bend(L, main, 'toMahalla')) - 5600) < 30);
   check('Mashina boshqa tomondan ketsa, yo‘nalish o‘sha tomonga o‘tadi', sidesAt(L, main, 'toCity', V).join() === 'y' && onPath(bend(L, main, 'toCity', V), V).m < 5 && onPath(bend(L, main, 'toMahalla', P(2.5, 0)), V).m > 250 && !sidesAt(L, main, 'toCity', P(1, 0)).length);
   check('Navbat zonasi: mahalla va shahar bekati', endAt(L, P(0.1, 0), 150) === 'a' && endAt(L, P(4.9, 0), 150) === 'c' && endAt(L, P(2, 0), 150) === undefined);
+  // Birinchi mashina: 1 km gacha birinchi, mahallada qaytsa — so'raladi. x — bekatdan km
+  const run = (l: [number, number, { first?: boolean; full?: boolean }?][], st0: QState = { cur: null, was: null }) => l.reduce((st, [x, min, o]) => stepQueue(st, { line: L, pos: P(x, 0), still: t + min * 60_000 - 20_000, now: t + min * 60_000, first: o?.first ?? true, full: !!o?.full, edge: 3000 }), st0);
+  const f0: [number, number][] = [[0, 0], [0, 1], [0.5, 2], [0.95, 3]];
+  check('Birinchi mashina 1 km uzoqlashguncha navbatda, 1 km dan keyin yo‘q', run(f0).cur?.t === t - 20_000 && !run(f0).was && !run([...f0, [1.1, 4]]).cur && !!run([...f0, [1.1, 4]]).was);
+  check('Ikkinchi turgan mashina bekatdan chiqsa, navbati darhol tugaydi', (() => { const r = run([[0, 0, { first: false }], [0, 1, { first: false }], [0.5, 2, { first: false }]]); return !r.cur && !r.was; })());
+  const home = run([...f0, [1.1, 4], [2, 6], [1, 9], [0.15, 11]]);
+  check('To‘lmay, mahalladan chiqmay qaytsa: 200 m da so‘raladi, «Ha» eski o‘rnini qaytaradi', canReturn(home, L, P(0.15, 0)) && !canReturn(home, L, P(0.4, 0)) && takeBack(home, t).cur?.t === t - 20_000 && !takeBack(home, t).was);
+  check('To‘lsa, 3 km dan chiqsa yoki 1 soatdan ko‘p yursa, so‘ralmaydi', !run([...f0, [1.1, 4], [1.5, 5, { full: true }], [0.1, 9]]).was && !run([...f0, [1.1, 4], [3.2, 6], [0.1, 12]]).was && !run([...f0, [1.1, 4], [0.1, 70]]).was);
+  check('Yo‘lda to‘lsa, navbat keyingisiga o‘tadi', (() => { const r = run([[0, 0], [0, 1], [0.5, 2, { full: true }]]); return !r.cur && !r.was; })());
+  check('Boshidagi mashina bekatdan 900 m ketgan bo‘lsa ham o‘tib ketgan hisoblanmaydi', !passedBy(main, { ...P(0.9, 0), dir: 'toCity', lineId: 'l', q: { e: 'a', t: 1 } }, 'l', P(0, 0)) && passedBy(main, { ...P(0.9, 0), dir: 'toCity', lineId: 'l' }, 'l', P(0, 0)));
+  // Narigi tomon: uzunligi 10 km yo'l
+  check('Mahallada turib shahardagini olib bo‘lmaydi, shahardan mahalladagini ham', !canWork('toMahalla', 200, 10000) && canWork('toCity', 200, 10000) && !canWork('toCity', 9900, 10000) && canWork('toMahalla', 9900, 10000) && !canWork('toMahalla', 3000, 10000, 'toCity'));
+  check('Yo‘l o‘rtasida rostdan orqaga burilgan bo‘lsa, oladi', canWork('toMahalla', 4500, 10000, 'toMahalla') && !canWork('toMahalla', 4500, 10000));
+  const mv = [0, 300, 600, 900, 700, 500, 350].reduce<Move | null>((m, d) => moveOn(m, d), null), mv2 = [0, 600, 900, 700].reduce<Move | null>((m, d) => moveOn(m, d), null);
+  check('Yurish tomoni 500 m dan keyin almashadi, sakrashda almashmaydi', mv?.dir === 'toMahalla' && mv2?.dir === 'toCity');
 }
 
 { // HISOB va cashback

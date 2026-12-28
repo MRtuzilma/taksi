@@ -23,11 +23,11 @@ import { gameFor, titleOf } from '../live/game';
 import { CashbackSheet, DriverWallet, InviteRow, InviteSheet, useCashNews } from '../components/Wallet';
 import { balance, bonusRow, dayFees, dayKey, pctRow, pulOf, driverCash, tierOf } from '../live/pul';
 import { BlackSheet, QueueCard, ShareNote } from '../components/Black';
-import { Q_IN, Q_OUT, blackCfg, endAt, queueOf, type End } from '../live/queue';
+import { blackCfg, queueOf, canReturn, stepQueue, takeBack, type QState } from '../live/queue';
 import { Trips } from '../components/Trips';
 import { VERSION } from '../live/version';
 import { DriverStops } from '../components/Stops';
-import { boardStops, dirAtEnd, linePath, lineNet, lineWay, sidesAt, lineColor, lineTitle, routeAlong, wayOf } from '../live/lines';
+import { boardStops, canWork, dirAtEnd, moveOn, type Move, linePath, lineNet, lineWay, sidesAt, lineColor, lineTitle, routeAlong, wayOf } from '../live/lines';
 import { planSeats, whenText } from '../live/plans';
 import { onRoadText } from '../live/ride';
 import { guideStep, makeGuide, turnM, turnText, type Guide } from '../live/guide';
@@ -53,6 +53,7 @@ export default function Haydovchi() {
   const [online, setOnline] = useState(() => { try { return sessionStorage.getItem(ON_KEY) === '1'; } catch { return false; } });
   useEffect(() => { try { sessionStorage.setItem(ON_KEY, online ? '1' : '0'); } catch { /* */ } }, [online]);
   const [dir, setDirState] = useState<Direction>((kv.get(DIR_KEY) as Direction) || 'toCity');
+  const [peek, setPeek] = useState(false); // narigi tomonni faqat ko'ryapti
   const [autoDir, setAutoDir] = useState(kv.get('ug-driver-autodir') !== '0');
   const [streetBy, setStreetBy] = useState<Record<Direction, number[]>>({ toCity: [], toMahalla: [] }); // yo'ldan o'tirganlar band qilgan o'rindiqlar
   const [seatSheet, setSeatSheet] = useState(false);
@@ -124,7 +125,7 @@ export default function Haydovchi() {
   const toEnd = pts ? (back === 'toCity' ? pathLength(pts) - progress : progress) : 0; // eski safar oxirigacha
   const oldTrip = now2.length > 0 || streetBy[back].length > 0;
   const lead = oldTrip && toEnd > 300 ? Math.round(toEnd / 11) : undefined;
-  const lastTarget = useRef<string | undefined>(undefined);
+  const lastTarget = useRef<string | undefined>(undefined), [, setBump] = useState(0);
   const target = nextTarget(phase, pos, lastTarget.current);
   lastTarget.current = target?.order.id;
 
@@ -143,7 +144,22 @@ export default function Haydovchi() {
   }, [line, dir, side]); // eslint-disable-line react-hooks/exhaustive-deps
   // Tomon faqat yo'l oxirida o'zi almashadi: yo'l bo'yi shaharga (yoki mahallaga) ketayotganlarni olib ketaveradi
   const end = pts && pos ? dirAtEnd(pts, pos) : undefined;
-  useEffect(() => { if (autoDir && end) setDir(end); }, [end, line?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «O'zi almashsin» o'chiq bo'lsa ham, bo'sh mashina yo'l oxirida faqat shu yerdagi odamni oladi: tanlagan tomoni ko'rish uchun qoladi
+  const empty = !jobs.length && !street.length;
+  useEffect(() => { if (end && end !== dir && (autoDir || empty)) { setDir(end); setPeek(!autoDir); } }, [end, line?.id, empty]); // eslint-disable-line react-hooks/exhaustive-deps
+  // KO'RISH: narigi tomondagi yo'lovchilar ko'rinadi, lekin berilmaydi. O'sha tomonga rostdan yursa yoki yetib borsa, ish tomoni almashadi
+  const baseLen = line && path?.id === line.id ? pathLength(path.base) : 0, baseAt = baseLen && pos ? onPath(path!.base, pos) : null;
+  const move = useRef<(Move & { l: string }) | null>(null);
+  if (line && baseAt && baseAt.m < 1500) move.current = { ...moveOn(move.current?.l === line.id ? move.current : null, baseAt.done), l: line.id };
+  const moved = move.current?.dir;
+  useEffect(() => { if (peek && !end && moved === back) { setDir(back); setPeek(false); } }, [peek, end, moved]); // eslint-disable-line react-hooks/exhaustive-deps
+  const view = peek && !oldTrip ? back : dir;
+  function choose(d: Direction) {
+    setSel(null);
+    if (d === dir) return setPeek(false);
+    if (baseAt && !canWork(d, baseAt.done, baseLen, moved)) return setPeek(true);
+    setPeek(false); setDir(d);
+  }
   // Safar oxiriga yetganda yo'ldan o'tirganlar tushgan hisoblanadi
   const atEnd = !!pts && toEnd < 400;
   useEffect(() => { if (atEnd && streetBy[back].length && !now2.length) setStreetBy((x) => ({ ...x, [back]: [] })); }, [atEnd, now2.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -156,17 +172,18 @@ export default function Haydovchi() {
   const park = endStop && still.current && now - still.current.t > 10_000 ? endStop.label : undefined;
 
   // BEKAT NAVBATI: kelgan vaqti eslab qolinadi. Sahifa yangilansa yoki aloqa uzilsa ham navbat yo'qolmaydi
-  const share = live.shareOf(me?.id ?? ''), blk = blackCfg(cfg.blk);
-  const inQ = useRef<{ l: string; e: End; t: number; s: number } | null>(readJson(kv, 'ug-queue', null));
+  const share = live.shareOf(me?.id ?? ''), blk = blackCfg(cfg.blk), front = useRef(false);
+  const inQ = useRef<QState>((() => { const v = readJson<QState | null>(kv, 'ug-queue', null); return v && 'was' in v ? v : { cur: null, was: null }; })());
   if (pos && online) {
-    const w = inQ.current;
-    if (line && w && w.l === line.id && Date.now() - w.s < 10 * 60_000 && endAt(line, pos, Q_OUT) === w.e) w.s = Date.now();
-    else { const e = line && still.current && now - still.current.t > 10_000 ? endAt(line, pos, Q_IN) : undefined; inQ.current = e ? { l: line!.id, e, t: still.current!.t, s: Date.now() } : null; }
+    // Yo'nalishlar hali yuklanmagan bo'lsa, eslab qolingan navbat o'chirilmaydi
+    if (line || off || live.ready) inQ.current = stepQueue(inQ.current, { line, pos, still: still.current?.t ?? Date.now(), now: Date.now(), first: front.current, full: free <= 0, edge: blk.edge * 1000 });
   }
-  const qe = online && line ? inQ.current?.e : undefined, qt = qe ? inQ.current!.t : 0, q = useMemo(() => (qe ? { e: qe, t: qt } : undefined), [qe, qt]);
-  useEffect(() => { if (online) kv.set('ug-queue', inQ.current ? JSON.stringify(inQ.current) : null); }, [qe, qt, online, Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const comeBack = online && canReturn(inQ.current, line, pos), spot = inQ.current.cur;
+  const qe = online && line ? spot?.e : undefined, qt = qe ? spot!.t : 0, q = useMemo(() => (qe ? { e: qe, t: qt } : undefined), [qe, qt]);
+  useEffect(() => { if (online) kv.set('ug-queue', JSON.stringify(inQ.current)); }, [qe, qt, online, !!inQ.current.was, spot?.first, Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps
   const meQ = me && pos && q ? { id: me.id, name: me.name, vehicle: me.vehicle!, plate: me.plate ?? '', capacity, free, lineId: line!.id, lat: pos.lat, lng: pos.lng, online, ts: now, q } : null;
-  const second = !!meQ && queueOf(meQ, [...drivers.filter((d) => d.id !== me.id && isLive(d, now)), meQ], live.shareOf)[0]?.id !== me.id;
+  const lead1 = meQ ? queueOf(meQ, [...drivers.filter((d) => d.id !== me.id && isLive(d, now)), meQ], live.shareOf)[0]?.id : undefined, second = !!meQ && lead1 !== me.id;
+  front.current = !!meQ && lead1 === me.id;
   /** Yo'lovchi hozir navbati oldinroq haydovchiga taklif qilinyapti: undan oldin olib bo'lmaydi */
   const notMine = (o: OrderView) => !!o.lineId && o.offer?.to !== me.id && (second || share < 100) && (o.offer?.to ? now < o.offer.until : now - o.ts < 5000);
   // Menga chorniy bosildi
@@ -191,7 +208,7 @@ export default function Haydovchi() {
   const seenOffers = useRef(new Set<string>()); // menga taklif qilinganlar: rad etsam ham ro'yxatda turadi
   useEffect(() => {
     const u = offered?.offer?.ts ?? 0;
-    if (offered && beeped.current !== u) { beeped.current = u; setWaitOpen(false); seenOffers.current.add(offered.id); say(offered.want === me.id || (park && pos && meters(pos, offered.pickup) < 160) ? 'one' : 'order'); setSel(offered.id); setMenu(false); }
+    if (offered && beeped.current !== u) { beeped.current = u; setWaitOpen(false); seenOffers.current.add(offered.id); setPeek(false); say(offered.want === me.id || (park && pos && meters(pos, offered.pickup) < 160) ? 'one' : 'order'); setSel(offered.id); setMenu(false); }
   }, [offered?.id, offered?.offer?.ts]);
 
   // Mashina hozir qaysi tomonga yurayotgani: yangi marshrut orqaga keskin qaytarmasligi uchun
@@ -383,7 +400,7 @@ export default function Haydovchi() {
       live.publishOrder({ id, pid: b.pid, pname: b.name, vehicle: p.vehicle, seats: b.seats.length, seatIds: b.seats, dir: p.dir, lineId: p.lineId, pickup: b.pickup, drop: b.drop, walk: b.walk, forName: b.forName, pk: b.pk, km: Math.round(meters(b.pickup, b.drop) / 100) / 10, price: Math.round(b.price / b.wanted) * b.seats.length, status: 'open', ts });
     }
     if (p.lineId !== me.lineId) live.setProfile({ ...me, lineId: p.lineId });
-    setDir(p.dir);
+    setDir(p.dir); setPeek(false);
     setStreetBy((x) => ({ ...x, [p.dir]: p.block ?? [] }));
     live.clearPlan(p.id);
     setOnline(true); setPlansOpen(false);
@@ -403,7 +420,10 @@ export default function Haydovchi() {
   }, [books.join(), status]);
 
   const setSt = (l: OrderView[], s: 'arrived' | 'riding') => l.forEach((j) => j.assign && live.publishAssign({ ...j.assign, status: s, ...(s === 'riding' ? { on: Date.now() } : { here: Date.now() }) }));
+  /** Narigi tomondagi yo'lovchi: faqat ko'rinadi */
+  const far = (o: Pick<OrderView, 'lineId' | 'dir'>) => !!o.lineId && !!line && o.dir !== dir;
   function accept(o: OrderView) {
+    if (far(o) && o.id !== offered?.id) return flash(`${o.dir === 'toMahalla' ? 'Shaharga' : 'Mahallaga'} yaqinlashganda olasiz`);
     if (share <= 0) return flash('Chorniy ko‘pligi uchun hozir yo‘lovchi berilmaydi');
     if (notMine(o)) return flash('Bu yo‘lovchi navbatda sizdan oldin turgan haydovchiga taklif qilindi. U olmasa, sizga o‘tadi.', 6000);
     if (o.seats > free) return flash(`Joy yetmaydi: ${o.seats} kishi, sizda ${free} bo‘sh o‘rin`);
@@ -469,7 +489,7 @@ export default function Haydovchi() {
     if (!online || share <= 0 || o.assign?.driverId === me?.id) return false;
     // Damas buyurtmasi yengil avtoga faqat Damas qolmaganda (taklif bo'lib) keladi
     if (o.vehicle !== me?.vehicle || !o.lineId) return o.id === offered?.id || (o.state === 'waiting' && seenOffers.current.has(o.id));
-    return (o.state === 'waiting' || o.state === 'taken' || o.state === 'arrived') && !!line && onLine({ lineId: line.id, dir }, o);
+    return (o.state === 'waiting' || o.state === 'taken' || o.state === 'arrived') && !!line && (o.id === offered?.id || onLine({ lineId: line.id, dir: view }, o));
   }).sort((a, b) => Number(a.state !== 'waiting') - Number(b.state !== 'waiting') || (pos ? meters(pos, a.pickup) - meters(pos, b.pickup) : 0));
 
   const marks = useMemo<Mark[]>(() => {
@@ -478,7 +498,7 @@ export default function Haydovchi() {
     if (placing) return m;
     if (line) {
       m.push({ id: 'city', lat: line.city.lat, lng: line.city.lng, kind: 'city', label: line.city.label });
-      boardStops(line, dir).forEach((s, i) => m.push({ id: 's' + i, lat: s.lat, lng: s.lng, kind: s.main ? 'main' : 'stop', label: s.label }));
+      boardStops(line, view).forEach((s, i) => m.push({ id: 's' + i, lat: s.lat, lng: s.lng, kind: s.main ? 'main' : 'stop', label: s.label }));
     }
     for (const o of jobs) {
       if (o.state !== 'riding') m.push({ id: 'o' + o.id, lat: o.pickup.lat, lng: o.pickup.lng, kind: 'pass-blue', label: String(o.seats) });
@@ -491,7 +511,7 @@ export default function Haydovchi() {
     for (const d of drivers) if (d.id !== me?.id && isLive(d, now) && d.vehicle === me?.vehicle) m.push({ id: 'dv' + d.id, lat: d.lat, lng: d.lng, kind: d.vehicle, color: d.color });
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pos, jobSig, spotSig, people, offered?.id, wholeO?.id, waiting.map((o) => o.id + o.state).join(), drivers, now, dir, placing, line]);
+  }, [pos, jobSig, spotSig, people, offered?.id, wholeO?.id, waiting.map((o) => o.id + o.state).join(), drivers, now, view, placing, line]);
 
   const net = useMemo<NetLine[]>(() => (line && pts ? lineNet(line, path!.base, dir, { color: lineColor(line), no: line.no } as Partial<NetLine>, pos) : []), [line, pts]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Taklif kelganda: mashina, yo'lovchi va u chiqadigan bekat bitta ekranga sig'adi */
@@ -563,11 +583,12 @@ export default function Haydovchi() {
           {line && (
             <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-white p-1 shadow-md">
               {([['toCity', 'Shaharga', 'city'], ['toMahalla', 'Mahallaga', 'village']] as const).map(([d, l, ic]) => (
-                <button key={d} disabled={oldTrip} aria-pressed={(oldTrip ? back : dir) === d} onClick={() => setDir(d)} className={`flex h-11 items-center justify-center gap-2 rounded-[11px] text-[15px] font-extrabold ${(oldTrip ? back : dir) === d ? 'bg-brand text-ink' : 'text-ink-2'}`}><Icon name={ic} size={25} className="flex-none" />{l}</button>
+                <button key={d} disabled={oldTrip} aria-pressed={(oldTrip ? back : view) === d} onClick={() => choose(d)} className={`flex h-11 items-center justify-center gap-2 rounded-[11px] text-[15px] font-extrabold ${(oldTrip ? back : view) === d ? (view === dir ? 'bg-brand text-ink' : 'bg-brand-soft text-brand-ink') : 'text-ink-2'}`}><Icon name={ic} size={25} className="flex-none" />{l}</button>
               ))}
             </div>
           )}
           {pul.on && !jobs.length && <button onClick={() => setWallet(true)} className={`hush flex h-11 items-center gap-2 self-start rounded-full bg-white px-4 text-[15px] font-extrabold shadow-md ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}><Icon name="wallet" size={20} className="flex-none text-brand-ink" /><span className="font-semibold text-ink-2">Hisob</span>{som(balance(live.walletOf(me.id))).replace('-', '−')}</button>}
+          {view !== dir && !jobs.length && <div role="status" className="rounded-xl bg-white px-3 py-2 text-sm font-bold leading-snug shadow-md">{view === 'toMahalla' ? 'Shahardagi' : 'Mahalladagi'} yo‘lovchilarni faqat ko‘ryapsiz. {view === 'toMahalla' ? 'Shaharga' : 'Mahallaga'} yaqinlashganda ular sizga beriladi.</div>}
           {lead != null && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yetib boryapsiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti, {free} joy.</div>}
           {!only && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">Siz boshqa oynada ham ishdasiz. Yo‘lovchilar o‘sha oynadagi joyingizni ko‘radi.<button onClick={() => { setSimPos(null); setBoot(Math.max(Date.now(), live.bootOf(me.id) + 1)); }} className="ml-2 h-9 rounded-lg bg-brand px-3 font-extrabold text-ink">Shu yerda ishlash</button></div>}
           {status !== 'ulandi' && <div className="rounded-xl bg-red-700 px-3 py-2 text-center text-sm font-bold text-white" role="status">{status === 'ulanmoqda' ? 'Serverga ulanmoqda…' : 'Internet yo‘q. Buyurtmalar kelmaydi.'}</div>}
@@ -609,6 +630,12 @@ export default function Haydovchi() {
               );
             })()}
             {!offered && share < 100 && <ShareNote id={me.id} />}
+            {comeBack && (
+              <div role="alertdialog" aria-label="Navbat" className="flex flex-none flex-col gap-3 rounded-2xl border-2 border-brand bg-brand-soft p-3.5">
+                <span className="leading-snug"><b className="block text-lg">Sizga 1-navbat berilsinmi?</b><span className="text-[15px] text-ink-2">Siz birinchi bo‘lib ketgan edingiz, mashina to‘lmay qaytdingiz.</span></span>
+                <div className="flex gap-2"><button onClick={() => { inQ.current = { ...inQ.current, was: null }; setBump((n) => n + 1); }} className="h-12 flex-1 rounded-xl bg-white text-base font-extrabold">Yo‘q</button><button onClick={() => { inQ.current = takeBack(inQ.current, Date.now()); setBump((n) => n + 1); }} className="h-12 flex-[1.7] rounded-xl bg-brand text-base font-extrabold text-ink">Ha, berilsin</button></div>
+              </div>
+            )}
             {!offered && meQ && <QueueCard me={meQ} place={qe === 'c' ? line!.city.label : line!.stops[0]?.label ?? ''} onBlack={blk.on && !blackN ? () => setBlackOpen(true) : undefined} />}
             {due && !jobs.length && !chosen && (
               <div className="flex flex-none flex-col gap-2 rounded-2xl bg-gold-soft p-3.5"><b className="text-gold-ink">{whenText(due.at, now)} reysingiz vaqti yaqinlashdi, {planSeats(due, live.bookings(due.id)).list.length} kishi yozilgan.</b><button onClick={() => startPlan(due)} className="h-12 rounded-xl bg-brand text-[15px] font-extrabold text-ink">Yo‘lga chiqdim</button></div>
@@ -634,7 +661,7 @@ export default function Haydovchi() {
                 {chosen.seats > free && <span className="text-sm font-bold text-red-700">Sig‘maydi: sizda {free} joy bo‘sh</span>}
                 <div className="mt-1 flex gap-2">
                   <button onClick={() => { if (offered) live.publishDecline(chosen.id, me.id); setSel(null); }} className="h-14 flex-1 rounded-xl2 bg-white font-extrabold">{offered ? 'Rad etish' : 'Yopish'}</button>
-                  <button onClick={() => accept(chosen)} disabled={chosen.seats > free || status !== 'ulandi'} className="h-14 flex-[1.7] rounded-xl2 bg-brand text-lg font-extrabold text-ink disabled:opacity-40">Qabul qilish</button>
+                  {!offered && far(chosen) ? <span className="flex h-14 flex-[1.7] items-center justify-center rounded-xl2 bg-white/60 px-2 text-center text-[13px] font-bold leading-tight text-ink-2">{chosen.dir === 'toMahalla' ? 'Shaharga' : 'Mahallaga'} yaqinlashganda olasiz</span> : <button onClick={() => accept(chosen)} disabled={chosen.seats > free || status !== 'ulandi'} className="h-14 flex-[1.7] rounded-xl2 bg-brand text-lg font-extrabold text-ink disabled:opacity-40">Qabul qilish</button>}
                 </div>
               </div>
             ) : (
@@ -685,7 +712,7 @@ export default function Haydovchi() {
             )}
 
             {!jobs.length && !chosen && !list.length && (line || off || !online) && (
-              <p className="text-[15px] text-ink-2">{!online ? 'Liniya o‘chiq, buyurtma kelmaydi. Tepadagi qizil tugmani bosing.' : !pos ? 'Joylashuvingiz aniqlanmoqda…' : line ? `${line.no}-yo‘nalishda ${dir === 'toCity' ? 'shaharga' : 'mahallaga'} ketadigan yo‘lovchi hozircha yo‘q. Chaqirsa, ovoz chiqadi.` : 'Buyurtma kutilmoqda.'}</p>
+              <p className="text-[15px] text-ink-2">{!online ? 'Liniya o‘chiq, buyurtma kelmaydi. Tepadagi qizil tugmani bosing.' : !pos ? 'Joylashuvingiz aniqlanmoqda…' : line ? `${line.no}-yo‘nalishda ${view === 'toCity' ? 'shaharga' : 'mahallaga'} ketadigan yo‘lovchi hozircha yo‘q. Chaqirsa, ovoz chiqadi.` : 'Buyurtma kutilmoqda.'}</p>
             )}
             {!chosen && !jobs.length && (
               <>
@@ -704,7 +731,7 @@ export default function Haydovchi() {
       </div></Sheet>
 
       <LostAlert me={me.id} />
-      {waitOpen && <WaitList list={list} pos={pos} free={free} busy={status !== 'ulandi'} see={see} rating={(id) => (live.ratingOf(id) ? ` ${stars(live.ratingOf(id))}` : '')} onAccept={accept} onClose={() => setWaitOpen(false)} />}
+      {waitOpen && <WaitList far={far} list={list} pos={pos} free={free} busy={status !== 'ulandi'} see={see} rating={(id) => (live.ratingOf(id) ? ` ${stars(live.ratingOf(id))}` : '')} onAccept={accept} onClose={() => setWaitOpen(false)} />}
       {pay && (() => { const naqd = pay.who.filter((w) => !cashed.includes(w.id)), cb = pay.who.filter((w) => cashed.includes(w.id)), sum1 = (l: typeof naqd) => l.reduce((a, w) => a + w.price, 0); return (
         <div className="absolute inset-0 z-[940] flex items-end justify-center bg-navy/50 sm:items-center">
           <div role="alertdialog" aria-label="Safar tugadi" className="flex w-full max-w-[460px] flex-col gap-4 rounded-t-[26px] bg-white p-5 text-center sm:rounded-[26px]">

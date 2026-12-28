@@ -225,12 +225,25 @@ export function dirAtEnd(path: LatLng[], p: LatLng): Direction | undefined {
   const len = pathLength(path), done = onPath(path, p).done, z = Math.min(END_ZONE, len * 0.15);
   return done > len - z ? 'toMahalla' : done < z ? 'toCity' : undefined;
 }
+/** Haydovchi oxirgi marta qaysi tomonga yurgani: teskariga 500 m yurmaguncha o'zgarmaydi (GPS sakrashi va bekat atrofida aylanish hisobga olinmaydi) */
+export interface Move { at: number; dir?: Direction }
+export function moveOn(m: Move | null, done: number): Move {
+  if (!m) return { at: done };
+  const d = done - m.at;
+  if (m.dir && (m.dir === 'toCity' ? d > 0 : d < 0)) return { at: done, dir: m.dir };
+  return Math.abs(d) >= 500 ? { at: done, dir: d > 0 ? 'toCity' : 'toMahalla' } : m;
+}
+/** Haydovchi shu tomonga rostdan ishlay oladimi, yoki faqat ko'radimi. Mahallada turib shahardagi yo'lovchini olib bo'lmaydi va teskarisi */
+export function canWork(d: Direction, done: number, len: number, moved?: Direction): boolean {
+  const z = Math.min(END_ZONE, len * 0.15), end = done > len - z ? 'toMahalla' : done < z ? 'toCity' : undefined;
+  return end ? end === d : moved === d || (d === 'toCity' ? done : len - done) < len * 0.35;
+}
 /** YO'LOVCHI TOMONI (o'zi tanlamagan bo'lsa): shahar bekati atrofida turgan — mahallaga, qolgan hamma — shaharga */
 export const CITY_DIR = 2500;
 export const dirFor = (l: Pick<Line, 'city'> | null, p: LatLng | null): Direction => (l && p && meters(p, l.city) < CITY_DIR ? 'toMahalla' : 'toCity');
 /** Mashina yo'lovchidan o'tib ketganmi: yo'nalishda shu tomonga ketyapti-yu, minish joyidan 250 metrdan ko'p o'tgan */
-export function passedBy(path: LatLng[], d: LatLng & { dir?: Direction; lineId?: string; lead?: number; park?: string }, lineId: string, at: LatLng): boolean {
-  if (d.lineId !== lineId || !d.dir || d.lead || d.park) return false;
+export function passedBy(path: LatLng[], d: LatLng & { dir?: Direction; lineId?: string; lead?: number; park?: string; q?: unknown }, lineId: string, at: LatLng): boolean {
+  if (d.lineId !== lineId || !d.dir || d.lead || d.park || d.q) return false; // navbat boshidagi mashina bekatdan 1 km gacha uzoqlashsa ham o'tib ketgan emas
   const c = onPath(path, d);
   return c.m < 400 && (c.done - onPath(path, at).done) * (d.dir === 'toCity' ? 1 : -1) > 250;
 }

@@ -6,7 +6,7 @@ import { meters } from './geo';
 import { dayKey } from './pul';
 
 export const WEEK = 7 * 86400_000;
-export const BLACK0: BlackCfg = { on: true, from: 5, step: 10, days: 30, votes: 4, auto: false, trust: [] };
+export const BLACK0: BlackCfg = { on: true, from: 5, step: 10, days: 30, votes: 4, auto: false, trust: [], edge: 3 };
 export const blackCfg = (c?: Partial<BlackCfg>): BlackCfg => ({ ...BLACK0, ...c });
 type Entries = Record<string, Black> | undefined;
 /** Oxirgi 7 kundagi, admin bekor qilmagan chorniylar. Eskisi o'zi tushib qoladi */
@@ -56,6 +56,35 @@ export function endAt(l: Pick<Line, 'stops' | 'city' | 'way'>, p: LatLng, r: num
   if (meters(l.city, p) < r) return 'c';
   return [...l.stops.slice(0, 1), ...(l.way ?? []).slice(0, 1)].some((s) => meters(s, p) < r) ? 'a' : undefined;
 }
+
+/** Navbat boshidagi mashina joyi bor holda yo'lga chiqsa, bekatdan shuncha uzoqlashguncha birinchi bo'lib turadi */
+export const Q_FAR = 1000;
+/** Qaytib kelganda shu masofada «1-navbat berilsinmi?» deb so'raladi, va shuncha vaqt ichida qaytsa */
+export const Q_ASK = 200, Q_BACK = 3600_000;
+const toEndStop = (l: Pick<Line, 'stops' | 'city' | 'way'>, p: LatLng, e: End) => Math.min(...(e === 'c' ? [l.city] : [...l.stops.slice(0, 1), ...(l.way ?? []).slice(0, 1)]).map((s) => meters(s, p)));
+/** cur — hozirgi navbati (t — kelgan vaqti, s — oxirgi marta navbatda ko'ringani, first — birinchi edi), was — birinchi bo'lib ketgan, to'lmagan va mahalladan chiqmagan */
+export interface Place { l: string; e: End; t: number; s: number; first?: boolean }
+export interface QState { cur: Place | null; was: Place | null }
+/** NAVBATNING BIR QADAMI. still — shu joyda qachondan beri turibdi, first — hozir navbat boshidami, full — bo'sh joy qolmagan, edge — mahalla chegarasi (metr) */
+export function stepQueue(st: QState, x: { line: Pick<Line, 'id' | 'stops' | 'city' | 'way'> | null; pos: LatLng; still: number; now: number; first: boolean; full: boolean; edge: number }): QState {
+  const { line, pos, now, full } = x;
+  if (!line) return { cur: null, was: null };
+  let { cur, was } = st;
+  if (cur) {
+    const d = toEndStop(line, pos, cur.e), ok = cur.l === line.id && now - cur.s < 10 * 60_000;
+    if (ok && d < Q_OUT) cur = { ...cur, s: now, first: x.first && !full };
+    else if (ok && cur.first && !full && d < Q_FAR) cur = { ...cur, s: now };
+    else { if (ok && cur.first && !full) was = { ...cur, s: now }; cur = null; }
+  }
+  // Mashinasi to'ldi, mahalladan chiqdi yoki ko'p vaqt o'tdi: birinchilik huquqi tugaydi. Navbat boshida turgan bo'lsa, so'rash kerak emas
+  if (was && (full || was.l !== line.id || now - was.s > Q_BACK || toEndStop(line, pos, was.e) > x.edge || cur?.first)) was = null;
+  if (!cur && now - x.still > 10_000) { const e = endAt(line, pos, Q_IN); if (e) cur = { l: line.id, e, t: x.still, s: now }; }
+  return { cur, was };
+}
+/** Birinchi bo'lib ketgan mashina bekatga qaytib keldi: navbatini qaytarishni so'raymiz */
+export const canReturn = (st: QState, line: Pick<Line, 'id' | 'stops' | 'city' | 'way'> | null, pos: LatLng | null) => !!line && !!pos && !!st.was && st.was.l === line.id && toEndStop(line, pos, st.was.e) < Q_ASK;
+/** «Ha»: eski kelgan vaqti qaytadi, shuning uchun keyin kelganlarning hammasidan oldinda turadi */
+export const takeBack = (st: QState, now: number): QState => (st.was ? { cur: { ...st.was, s: now, first: true }, was: null } : st);
 
 type Share = (id: string) => number;
 type Q = Pick<DriverPresence, 'id' | 'lineId' | 'vehicle' | 'q'>;
