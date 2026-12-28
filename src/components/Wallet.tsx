@@ -1,12 +1,13 @@
 // HISOB OYNALARI: admin (haydovchilar ro'yxati va sozlama), haydovchi balansi, yo'lovchi cashbacki.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import qrcode from 'qrcode-generator';
+import { cleanPhone, showPhone } from '../live/contact';
 import { SITE_URL } from '../live/config';
 import { say as speak } from '../live/voice';
-import { showPhone } from '../live/contact';
 import { isLive } from '../live/dispatch';
 import { som } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
-import { MONEY_NAME, TIER_NAME, balance, cashStats, cashback, cleanLink, dailyOn, dayKey, driverCash, findDriver, inviteUrl, pctOf, pctSum, pulOf, pulRaw, refSum, signed } from '../live/pul';
+import { MONEY_NAME, TIER_NAME, balance, cashStats, cashback, cleanLink, cleanStore, dailyOn, dayKey, driverCash, findDriver, adUrl, inviteUrl, pctOf, pctSum, pulOf, pulRaw, refSum, signed } from '../live/pul';
 import type { Money, OrderView, Pul, Reg, Tier, VehicleType } from '../live/types';
 import { ConfirmButton, Icon, Overlay } from './ui';
 
@@ -123,17 +124,29 @@ export function CashSettings({ say }: { say: (t: string) => void }) {
   );
 }
 
-/** ADMIN: do'stga yuboriladigan havola */
+/** Havola o'zimizning saytni ochadimi: boshqa sayt yozilsa, kim chaqirgani yo'qoladi */
+async function ourSite(u: string): Promise<boolean> {
+  const x = new URL(u); if ([SITE_URL, location.origin + location.pathname].some((y) => new URL(y).href === x.origin + x.pathname)) return true;
+  try { const r = await fetch(new URL('version.json', x.origin + x.pathname), { cache: 'no-store', signal: AbortSignal.timeout(8000) }); return r.ok && typeof (await r.json()).build === 'string'; } catch { return false; }
+}
+/** ADMIN: do'stga yuboriladigan havola va do'kon sahifalari */
 export function LinkSettings({ say }: { say: (t: string) => void }) {
-  const live = useLive(), saved = pulRaw(live.cfg.pul), [link, setLink] = useState(saved.link ?? '');
-  useEffect(() => setLink(saved.link ?? ''), [saved.link]);
-  const v = link.trim() ? cleanLink(link) ?? undefined : undefined, ok = !link.trim() || !!v;
+  const live = useLive(), saved = pulRaw(live.cfg.pul), [link, setLink] = useState(saved.link ?? ''), [play, setPlay] = useState(saved.play ?? ''), [app, setApp] = useState(saved.appstore ?? ''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  useEffect(() => { setLink(saved.link ?? ''); setPlay(saved.play ?? ''); setApp(saved.appstore ?? ''); }, [saved.link, saved.play, saved.appstore]);
+  const read = (t: string, f: (s: string) => string | null) => (t.trim() ? f(t) : undefined), v = read(link, cleanLink), p = read(play, (t) => cleanStore(t, 'play')), a = read(app, (t) => cleanStore(t, 'appstore'));
+  const bad = v === null ? `Sayt havolasi noto‘g‘ri. Namuna: ${SITE_URL}` : p === null ? 'Play Market havolasi play.google.com bilan boshlanadi.' : a === null ? 'App Store havolasi apps.apple.com bilan boshlanadi.' : '';
+  const put = async () => { setErr(''); if (v && v !== saved.link) { setBusy(true); const ok = await ourSite(v); setBusy(false); if (!ok) return setErr('Bu manzilda Shaharga sayti ochilmadi, shuning uchun saqlanmadi. Manzilni tekshiring.'); } save(live, { link: v ?? undefined, play: p ?? undefined, appstore: a ?? undefined }); say('Havolalar saqlandi.'); };
+  const box = (t: string, val: string, set: (s: string) => void, ph: string) => <label className="flex flex-col gap-1.5"><b className="text-[15px]">{t}</b><input type="url" inputMode="url" value={val} onChange={(e) => { set(e.target.value); setErr(''); }} placeholder={ph} className={input} /></label>;
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-      <h2 className="text-lg font-extrabold">Do‘stga yuboriladigan havola</h2>
-      <input type="url" inputMode="url" aria-label="Havola" value={link} onChange={(e) => setLink(e.target.value)} placeholder={SITE_URL} className={input} />
-      {ok ? <p className="text-sm text-ink-2">Bo‘sh qolsa, shu saytning havolasi ketadi. Kim chaqirgani havolaga o‘zi qo‘shiladi. Boshqa sayt yoki do‘kon havolasi yozilsa, kim chaqirgani hisoblanmaydi va cashback berilmaydi.</p> : <p className="text-sm font-bold text-red-700">Havola noto‘g‘ri. Namuna: {SITE_URL}</p>}
-      <SaveBtn same={v === saved.link} off={!ok || !live.ready} onClick={() => { save(live, { link: v }); say('Havola saqlandi.'); }} />
+      <div><h2 className="text-lg font-extrabold">Do‘stga beriladigan havola</h2><p className="text-sm text-ink-2">QR kodda ham, Telegramga yuborilganda ham shu ochiladi. Kim chaqirgani QR kodga o‘zi qo‘shiladi.</p></div>
+      {box('Sayt', link, setLink, SITE_URL)}
+      <p className="-mt-1 text-sm text-ink-2">Bo‘sh qolsa, shu saytning o‘zi ochiladi. O‘z domeningizni olsangiz, shu yerga yozasiz.</p>
+      {box('Play Market', play, setPlay, 'https://play.google.com/store/apps/details?id=…')}
+      {box('App Store', app, setApp, 'https://apps.apple.com/app/…')}
+      <p className="-mt-1 text-sm text-ink-2">Ilova do‘konga chiqqanda yozing. Shundan keyin do‘st saytga kirganda qayerdan ochishini tanlaydi. Bo‘sh tursa, to‘g‘ri saytga kiradi.</p>
+      {(bad || err) && <p role="alert" className="text-sm font-bold text-red-700">{bad || err}</p>}
+      <SaveBtn same={!busy && (v ?? undefined) === saved.link && (p ?? undefined) === saved.play && (a ?? undefined) === saved.appstore} off={!!bad || busy || !live.ready} onClick={() => void put()} />
     </section>
   );
 }
@@ -276,24 +289,45 @@ export function CashbackSheet({ me, driver, onInvite, onClose }: { me: string; d
   );
 }
 
+/** QR kod: internetga chiqmasdan, telefonning o'zida chiziladi. Tungi rejimda ham oq fonda qora: kamera shuni yaxshi o'qiydi */
+function Qr({ text }: { text: string }) {
+  const [n, d] = useMemo(() => { const q = qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`; return [n + 8, d]; }, [text]);
+  return <svg role="img" aria-label="Taklif QR kodi" viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" className="w-full max-w-[250px] rounded-2xl border-[1.5px] border-line"><rect width={n} height={n} fill="#fff" /><path d={d} fill="#101817" /></svg>;
+}
 /** DO'ST CHAQIRISH: shaxsiy havola va tushuntirish (yo'lovchi va haydovchi uchun bitta) */
-export function InviteSheet({ me, onClose }: { me: string; onClose: () => void }) {
-  const live = useLive(), p = pulOf(live.cfg.pul), w = live.walletOf(me), [ok, setOk] = useState(false);
-  const paid = p.cash && p.ref > 0, url = inviteUrl(p.link ?? (live.demo ? SITE_URL : location.origin + location.pathname), me), sum = som(p.ref), friends = live.friendsOf(me);
-  const text = !paid ? 'Shaharga: qishloqdan shaharga Damas va taksi chaqirish ilovasi. Mashina qayerdaligi xaritada ko‘rinadi. Sinab ko‘ring:' : `Shaharga: qishloqdan shaharga Damas va taksi chaqirish ilovasi. Shu havoladan kirib ro‘yxatdan o‘ting, birinchi safardan keyin ikkalamizga ${sum}dan cashback beriladi.`;
+export function InviteSheet({ me, phone: mine, onClose }: { me: string; phone?: string; onClose: () => void }) {
+  const live = useLive(), p = pulOf(live.cfg.pul), w = live.walletOf(me), [num, setNum] = useState('+998 '), [note, setNote] = useState<{ t: string; ok?: boolean } | null>(null);
+  const paid = p.cash && p.ref > 0, site = p.link ?? (live.demo ? SITE_URL : location.origin + location.pathname), url = inviteUrl(site, me), sum = som(p.ref), friends = live.friendsOf(me);
+  // Reklama havolasida kim chaqirgani yo'q: kanalga tarqalsa ham faqat raqami yozib qo'yilgan do'st hisoblanadi
+  const text = 'Shaharga: qishloqdan shaharga Damas va taksi. Mashina qayerdaligi xaritada ko‘rinadi, narxi oldindan ma’lum. Kiring va sinab ko‘ring!';
   const done = Object.entries(w ?? {}).filter(([id, m]) => m.k === 'ref' && id !== 'rf').length, wait = live.friendsWait(me);
-  const copy = async () => { try { await navigator.clipboard.writeText(url); } catch { const t = document.createElement('textarea'); t.value = url; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); } setOk(true); setTimeout(() => setOk(false), 2500); };
-  const share = async () => { if (navigator.share) { try { await navigator.share({ title: 'Shaharga', text, url }); } catch { /* yopdi */ } } else window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, '_blank', 'noopener'); };
+  async function telegram() {
+    const typed = num.replace(/\D/g, '').replace(/^998/, ''), ph = typed ? cleanPhone(num) : null;
+    if (typed && !ph) return setNote({ t: 'Raqamni to‘liq yozing yoki o‘chirib tashlang. Namuna: 90 123 45 67' });
+    if (ph && ph === mine) return setNote({ t: 'Bu o‘zingizning raqamingiz. Do‘stingiznikini yozing.' });
+    // Oyna bosilgan zahoti ochiladi: iPhone kutib turgandan keyin ochishga ruxsat bermaydi
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(adUrl(site))}&text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    if (!ph) return setNote(null);
+    const k = await live.inviteByPhone(me, ph, mine);
+    setNote(k === 'ok' ? { ok: true, t: `${showPhone(ph)} yozib qo‘yildi. 30 kun ichida shu raqam bilan kirsa, siz chaqirgan bo‘lasiz.` } : { t: { off: 'Internet yo‘q, raqam yozilmadi. Qayta bosing.', mine: 'Bu o‘zingizning raqamingiz.', old: 'Bu raqam oldin ro‘yxatdan o‘tgan, u hisoblanmaydi.', taken: 'Bu raqamni boshqa odam sizdan oldin yozgan.', many: 'Bir kunda 20 ta raqam yozish mumkin. Ertaga davom eting.' }[k] });
+    if (k === 'ok') setNum('+998 ');
+  }
   return (
     <Overlay title={paid ? 'Do‘st chaqirish' : 'Do‘stlarni taklif qilish'} onClose={onClose}>
       <div className="flex flex-col gap-4">
         {!paid ? <div className="rounded-2xl bg-brand-soft p-5 text-center"><b className="block text-xl leading-tight">Shahargani do‘stlaringizga ham ulashing</b><span className="mt-1.5 block text-[15px] text-ink-2">Ilovada odam qancha ko‘p bo‘lsa, mashina ham, yo‘lovchi ham shuncha tez topiladi.</span></div>
         : <div className="rounded-2xl bg-brand-soft p-5 text-center"><span className="block text-[15px] font-bold text-ink-2">Har bir do‘st uchun</span><b className="block text-[40px] leading-tight text-brand-ink">{sum}</b><span className="text-[15px] font-bold">Siz ham, do‘stingiz ham olasiz</span></div>}
-        <button onClick={share} className="flex h-[58px] items-center justify-center gap-2 rounded-xl2 bg-brand text-lg font-extrabold text-ink"><Icon name="send" size={20} />Do‘stga yuborish</button>
-        <button onClick={copy} className="flex h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-line text-[15px] font-extrabold">{ok ? <><Icon name="check" size={18} />Nusxalandi</> : 'Havolani nusxalash'}</button>
+        <div className="flex flex-col items-center gap-3"><b className="text-center text-lg leading-tight">Do‘stingiz telefon kamerasini shu kodga tutsin</b><Qr text={url} /></div>
+        <div className="flex flex-col gap-2.5 rounded-2xl border-[1.5px] border-line p-4">
+          <b className="text-lg leading-tight">Do‘stingiz uzoqda bo‘lsa</b>
+          <label className="flex flex-col gap-1.5"><span className="text-[14px] text-ink-2">Telefon raqamini yozing: shu raqam bilan kirsa, siz chaqirgan bo‘lasiz</span><input type="tel" inputMode="tel" autoComplete="off" aria-label="Do‘stingizning telefon raqami" value={num} onChange={(e) => { setNum(e.target.value); setNote(null); }} className="h-14 w-full rounded-[14px] border-2 border-line px-4 text-lg font-extrabold tracking-wide outline-none focus:border-brand" /></label>
+          <button onClick={() => void telegram()} className="flex h-[58px] items-center justify-center gap-2 rounded-xl2 bg-brand text-lg font-extrabold text-ink"><Icon name="send" size={20} />Telegramdan yuborish</button>
+          {note && <p role={note.ok ? 'status' : 'alert'} className={`text-sm font-bold ${note.ok ? 'text-brand-ink' : 'text-red-700'}`}>{note.t}</p>}
+          <p className="text-[13px] text-ink-2">Guruhga ham yuborsa bo‘ladi. Raqami yozilmaganlar o‘zi kirgan hisoblanadi.</p>
+        </div>
         {live.demo && <p className="text-center text-[13px] text-ink-2">Bu sinov sahifasi: havolani asosiy saytda sinang.</p>}
-        {paid && <ol className="flex flex-col gap-3">{['Tugmani bosib, havolani do‘stingizga yuboring.', 'Do‘stingiz havoladan kirib, telefon raqami bilan ro‘yxatdan o‘tadi.', 'Yo‘lovchi bo‘lsa birinchi safaridan, haydovchi bo‘lsa birinchi buyurtmasidan keyin ikkalangizga cashback tushadi.'].map((t, i) => <li key={t} className="flex items-start gap-3 text-[15px] leading-snug"><b className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-brand-soft text-brand-ink">{i + 1}</b><span className="pt-0.5">{t}</span></li>)}</ol>}
-        {!paid ? friends > 0 && <p className="rounded-2xl bg-bg p-4 text-center text-[15px]">Havolangiz orqali <b>{friends} ta do‘stingiz</b> qo‘shildi</p>
+        {paid && <ol className="flex flex-col gap-3">{['Do‘stingiz QR kodni skanerlaydi yoki siz raqamini yozib, Telegramdan yuborasiz.', 'O‘zining telefon raqami bilan ro‘yxatdan o‘tadi.', 'Yo‘lovchi bo‘lsa birinchi safaridan, haydovchi bo‘lsa birinchi buyurtmasidan keyin ikkalangizga cashback tushadi.'].map((t, i) => <li key={t} className="flex items-start gap-3 text-[15px] leading-snug"><b className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-brand-soft text-brand-ink">{i + 1}</b><span className="pt-0.5">{t}</span></li>)}</ol>}
+        {!paid ? friends > 0 && <p className="rounded-2xl bg-bg p-4 text-center text-[15px]">Siz chaqirgan <b>{friends} ta do‘stingiz</b> qo‘shildi</p>
         : <div className="flex justify-between gap-3 rounded-2xl bg-bg p-4 text-[15px]"><span><b className="block text-lg">{done} ta do‘st</b><span className="text-ink-2">{wait ? `Yana ${wait} tasi birinchi safarini kutyapti` : 'Hisoblangan do‘stlaringiz'}</span></span><b className="flex-none text-lg text-brand-ink">{som(refSum(w))}</b></div>}
         {paid && <p className="text-[13px] text-ink-2">Raqami oldin ro‘yxatdan o‘tgan odam uchun cashback berilmaydi.</p>}
       </div>

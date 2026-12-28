@@ -28,6 +28,7 @@
 //   ROOT/act/<haydovchiId>          intizomi: voz kechgan va ketma-ket bajargan safarlari
 //   ROOT/pul/<kimniki>/<yozuvId>   hisob yozuvi (pul.ts): o'chirilmaydi, balans ularning yig'indisi
 //   ROOT/phn/<belgi>               shu telefon raqami oldin ro'yxatdan o'tgan (raqamning o'zi ham, egasi ham yozilmaydi)
+//   ROOT/inv/<belgi>               taklif bilan kelib, raqamini yozgan odam (30 kun): shu raqam ro'yxatdan o'tsa, kim chaqirgani aniq
 //   ROOT/ref/<belgi>               do'st taklifi: kim chaqirgani
 //   ROOT/gam/<o'yin>/<belgi>        yutuqli o'yin qatnashchisi (o'chirilmaydi)
 //   ROOT/gmk/<o'yin>/<belgi>        shu telefon chipta olgan (qaysi chipta ekani yozilmaydi)
@@ -47,7 +48,7 @@ import { getKeys, type Keys } from './contact';
 import { autoSur, readWeather } from './market';
 import { lineDistance } from './lines';
 import { planAlive } from './plans';
-import { giftRow, phoneTag, pulOf, refRows } from './pul';
+import { giftRow, INV_MAX, inviterOf, invLive, phoneTag, pulOf, refRows } from './pul';
 import { connectMqtt, type Connect, type Status, type Transport } from './transport';
 import { activeBlacks, blackCfg, blackKey, shareBy, votersOf } from './queue';
 import type { Ask, Black, BlackVote, Carried, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, GameEntry, GameWin, Invite, LatLng, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
@@ -83,13 +84,14 @@ interface Raw {
   cnt: Record<string, Carried>;
   phn: Record<string, { ts: number }>;
   ref: Record<string, Invite>;
+  inv: Record<string, Invite>;
   gam: Record<string, Record<string, GameEntry>>;
   gwn: Record<string, Record<string, GameWin>>;
   gmk: Record<string, Record<string, { k: 1 }>>;
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, blk: {}, blv: {}, cnt: {}, phn: {}, ref: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, blk: {}, blv: {}, cnt: {}, phn: {}, ref: {}, inv: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -229,7 +231,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
       setFresh(isNew);
       if (known) return;
       kv.set(key, isNew ? 'new' : 'old');
-      const by = kv.get(REF_KEY);
+      const by = inviterOf(rawRef.current.inv[t], kv.get(REF_KEY), Date.now());
       if (!by) return;
       kv.set(REF_KEY, null);
       if (isNew && by !== profile.id) { const p = pulOf(rawRef.current.cfg.pul); publish(`ref/${t}`, { by, ts: Date.now(), ...(p.cash && p.ref > 0 ? {} : { no: true }) } satisfies Invite); };
@@ -261,6 +263,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     for (const f of r.cfg.foot ?? []) if (!r.fot[f.id]) publish(`fot/${f.id}`, { ...f, v: 1 });
     for (const [k, m] of [['lin', r.lin], ['fot', r.fot], ['rod', r.rod], ['mfy', r.mfy]] as const) for (const [id, x] of Object.entries(m)) if (!heard.current.has(`${k}/${id}`)) publish(`${k}/${id}`, x);
     for (const [d, m] of Object.entries(r.blk)) for (const [k, b] of Object.entries(m)) if (Date.now() - b.ts > 30 * 86400_000) publish(`blk/${d}/${k}`, null); // eski chorniylar
+    for (const [t, x] of Object.entries(r.inv)) if (!invLive(x, Date.now())) publish(`inv/${t}`, null);
     for (const [d, m] of Object.entries(r.blv)) for (const [k, b] of Object.entries(m)) if (Date.now() - b.ts > 30 * 86400_000) publish(`blv/${d}/${k}`, null);
     if (r.cfg.lines.length || r.cfg.foot?.length || (r.cfg.v && !heard.current.has('cfg'))) publish('cfg', { ...r.cfg, lines: [], foot: undefined, roads: undefined, v: r.cfg.v ?? 1 });
   }
@@ -429,6 +432,18 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     invited, clearInvited: () => setInvited(null),
     /** Havola orqali kirgan, hali ro'yxatdan o'tmagan (yoki telefonini yozmagan) */
     refWaits: () => !!kv.get(REF_KEY),
+    /** Do'stning raqami: QR kod bilan kelgan odam o'zi yozadi, uzoqdagisini chaqirgan odam yozadi. Shu raqam bilan kirsa, kim chaqirgani aniq.
+        Serverga raqam emas, belgisi boradi */
+    inviteByPhone: async (by: string, phone: string, mine?: string): Promise<'ok' | 'old' | 'mine' | 'taken' | 'many' | 'off'> => {
+      const t = status === 'ulandi' ? await phoneTag(phone) : null, r = rawRef.current, n = Date.now();
+      if (!t) return 'off';
+      if (phone === mine) return 'mine';
+      if (r.phn[t]) return 'old';
+      if (invLive(r.inv[t], n)) return r.inv[t].by === by ? 'ok' : 'taken';
+      if (mine !== undefined && Object.values(r.inv).filter((x) => x.by === by && n - x.ts < 86400_000).length >= INV_MAX) return 'many';
+      publish(`inv/${t}`, { by, ts: n } satisfies Invite);
+      return 'ok';
+    },
     /** Mening taklifim hali hisoblanmagan bo'lsa, buyurtmaga qo'shiladi */
     refTag: tag && raw.ref[tag] && !raw.ref[tag].no && !raw.pul[raw.ref[tag].by]?.[`r${tag}`] ? tag : undefined,
     /** Jonli efir yo'li (sinov sahifasida yo'q) */
@@ -505,6 +520,7 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     case 'gmk': return !val || r.gmk[id]?.[sub] ? r : { ...r, gmk: put2(r.gmk) };
     case 'gwn': return !val || r.gwn[id]?.[sub] ? r : { ...r, gwn: put2(r.gwn) };
     case 'phn': return !val || r.phn[id] ? r : { ...r, phn: put(r.phn) };
+    case 'inv': return val && invLive(r.inv[id], (val as Invite).ts) ? r : { ...r, inv: put(r.inv) };
     case 'ref': return !val || r.ref[id] ? r : { ...r, ref: put(r.ref) }; // birinchi taklif qoladi
     case 'reg': return { ...r, reg: put(r.reg) };
     // Birinchi yozuv qoladi, faqat admin bekor qilgani o'tadi

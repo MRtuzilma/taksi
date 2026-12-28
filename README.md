@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.33)
+# SHAHARGA — sinov versiyasi (v0.34)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.34 da nima yangi
+
+- Do‘st chaqirish: QR kod darrov ko‘rinadi, do‘st skanerlab o‘z raqami bilan kiradi.
+- «Telegramdan yuborish»: logoli reklama havolasi ketadi. Unda kim yuborgani yo‘q, faqat raqami yozib qo‘yilgan do‘st hisoblanadi (30 kun).
+- Admin sayt, Play Market va App Store havolalarini yozadi. Begona sayt saqlanmaydi. Do‘kon yozilsa, do‘st qayerdan ochishini tanlaydi.
 
 ## v0.33 da nima yangi
 

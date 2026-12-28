@@ -5,12 +5,16 @@ import Yolovchi from './screens/Yolovchi';
 import Haydovchi from './screens/Haydovchi';
 import Admin from './screens/Admin';
 import { useLive } from './live/LiveStore';
+import Dokon, { invitedBy } from './screens/Dokon';
+import { pulOf } from './live/pul';
+import { useState } from 'react';
 import { useNewVersion } from './live/version';
 
 function Home() {
-  const { profile } = useLive();
+  const { profile, cfg } = useLive(), [by, setBy] = useState(invitedBy), p = pulOf(cfg.pul);
   if (profile?.role === 'passenger') return <Navigate to="/yolovchi" replace />;
   if (profile?.role === 'driver') return <Navigate to="/haydovchi" replace />;
+  if (by !== null && (p.play || p.appstore)) return <Dokon by={by} onSite={() => setBy(null)} />;
   return <Kirish />;
 }
 

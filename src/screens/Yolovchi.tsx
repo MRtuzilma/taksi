@@ -955,7 +955,7 @@ export default function Yolovchi() {
       {dropAsk && active && !rateOpen && <DropAsk line={dropAsk} car={driver ?? null} near={village ?? active.drop} onSkip={() => setAskDrop('?' + active.id)} onPick={(p) => { live.publishOrder({ ...strip(active), drop: p }); setDrops((x) => { const n = { ...x, [`${dropAsk.id}|toMahalla`]: p }; kv.set(DROPS, JSON.stringify(n)); return n; }); setAskDrop(null); flash(`Tushadigan bekatingiz: ${p.label}`); }} />}
       {about && <AboutSheet page={about} setPage={setAbout} driver={false} />}
       <GameLayer role="p" trips={history.map((h) => h.ts)} flash={flash} opened={gameOpen} onAir={onAir} free={homeMap && !anyOverlay} onOpen={() => setGameOpen(true)} onClose={() => setGameOpen(false)} onPhone={() => nav('/kirish/passenger')} />
-      {inviteOpen && <InviteSheet me={profile.id} onClose={() => setInviteOpen(false)} />}
+      {inviteOpen && <InviteSheet me={profile.id} phone={profile.phone ?? ''} onClose={() => setInviteOpen(false)} />}
       {cashOpen && !inviteOpen && <CashbackSheet me={profile.id} onInvite={() => setInviteOpen(true)} onClose={() => setCashOpen(false)} />}
       {cashAsk && <CashAsk o={cashAsk} have={cashback(wallet)} onNo={() => { setCashNo(cashAsk.id); kv.set('ug-cash-no', cashAsk.id); }} onYes={() => {
         const ts = Date.now();

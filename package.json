@@ -1,7 +1,7 @@
 {
   "name": "urganchga",
   "private": true,
-  "version": "0.33.0",
+  "version": "0.34.0",
   "description": "SHAHARGA — taksi va Damas yo'lovchi tashish ilovasi (sinov versiyasi)",
   "type": "module",
   "scripts": {
@@ -20,6 +20,7 @@
     "maplibre-gl": "^5.24.2",
     "mqtt": "^5.18.0",
     "pmtiles": "^4.5.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.30.1"

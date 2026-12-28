@@ -713,7 +713,7 @@ export default function Haydovchi() {
       ); })()}
       {about && <AboutSheet page={about} setPage={setAbout} driver />}
       <GameLayer role="d" trips={log.map((t) => t.ts)} flash={flash} opened={gameOpen} onAir={onAir} free={!online && !jobs.length} onOpen={() => setGameOpen(true)} onClose={() => setGameOpen(false)} onPhone={() => nav('/kirish/driver')} />
-      {inviteOpen && <InviteSheet me={me.id} onClose={() => setInviteOpen(false)} />}
+      {inviteOpen && <InviteSheet me={me.id} phone={me.phone ?? ''} onClose={() => setInviteOpen(false)} />}
       {cashOpen && !inviteOpen && <CashbackSheet driver me={me.id} onInvite={() => setInviteOpen(true)} onClose={() => setCashOpen(false)} />}
       {wallet && <DriverWallet me={me.id} vehicle={me.vehicle!} comfort={comfort} onClose={() => setWallet(false)} />}
       {chat && jobs.some((j) => j.id === chat) && <Chat orderId={chat} me={me.id} role="driver" title={jobs.find((j) => j.id === chat)!.pname} onClose={() => setChat(null)} />}

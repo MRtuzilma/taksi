@@ -1,0 +1,41 @@
+// TAKLIF YOKI REKLAMA BILAN KELGAN ODAM: ilovani qayerdan ochishini tanlaydi. Admin do'kon havolasini yozmaguncha bu sahifa chiqmaydi.
+import { useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { cleanPhone } from '../live/contact';
+import { pulOf, storeUrl } from '../live/pul';
+import { useLive } from '../live/LiveStore';
+import { Icon, Logo, Screen } from '../components/ui';
+
+/** Havolada kim chaqirgani bor (?do=…) va brauzerda ochilgan */
+/** null — oddiy kirgan; '' — reklama havolasidan (kim yuborgani hisoblanmaydi) */
+export const invitedBy = (): string | null => { const q = new URLSearchParams(location.search), by = q.get('do'); return Capacitor.isNativePlatform() ? null : by && /^[a-z0-9]{8,24}$/.test(by) ? by : q.has('kanal') ? '' : null; };
+
+const KEY = 'ug-inv-ok';
+export default function Dokon({ by, onSite }: { by: string; onSite: () => void }) {
+  const live = useLive(), p = pulOf(live.cfg.pul), apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  const all = ([['play', 'Play Market', 'Android telefonlar uchun', p.play], ['appstore', 'App Store', 'iPhone uchun', p.appstore]] as const).filter((x) => x[3]);
+  const list = apple ? [...all].reverse() : all; // o'z telefoniniki birinchi turadi
+  const [num, setNum] = useState('+998 '), [note, setNote] = useState(''), [done, setDone] = useState(() => !by || live.kv.get(KEY) === by);
+  async function next() {
+    const ph = cleanPhone(num);
+    if (!ph) return setNote('Raqamni to‘liq yozing. Namuna: 90 123 45 67');
+    if ((await live.inviteByPhone(by, ph)) === 'off') return setNote('Internet yo‘q. Birozdan keyin qayta bosing.');
+    live.kv.set(KEY, by); setDone(true);
+  }
+  return (
+    <Screen className="items-center justify-center gap-4 p-5 text-center">
+      <Logo size={76} tile />
+      <h1 className="text-[26px] font-extrabold leading-tight">{by ? 'Sizni do‘stingiz Shahargaga chaqirdi' : 'Shaharga: qishloqdan shaharga Damas va taksi'}</h1>
+      <p className="text-[15px] text-ink-2">{!by ? 'Ilovani o‘rnating yoki shu yerda, saytda oching.' : done ? 'Endi ilovani o‘rnating va shu raqamingiz bilan kiring.' : 'Telefon raqamingizni yozing, keyin ilovani o‘rnatasiz.'}</p>
+      <div className="flex w-full max-w-[420px] flex-col gap-3">
+        {!done ? <form onSubmit={(e) => { e.preventDefault(); void next(); }} className="flex flex-col gap-3">
+          <input type="tel" inputMode="tel" autoComplete="tel" aria-label="Telefon raqamingiz" value={num} onChange={(e) => { setNum(e.target.value); setNote(''); }} className="h-[60px] w-full rounded-[14px] border-2 border-line px-4 text-center text-xl font-extrabold tracking-wide outline-none focus:border-brand" />
+          {note && <p role="alert" className="text-sm font-bold text-red-700">{note}</p>}
+          <button className="h-[58px] rounded-xl2 bg-brand text-lg font-extrabold text-ink">Davom etish</button>
+        </form>
+        : list.map(([k, t, x, u], i) => <a key={k} href={storeUrl(u!, k, by)} className={`flex min-h-[68px] items-center gap-3 rounded-2xl px-5 text-left ${i === 0 ? 'bg-brand text-ink' : 'border-2 border-line'}`}><span className="min-w-0 flex-1 leading-tight"><b className="block text-lg">{t}</b><span className="text-[14px]">{x}</span></span><Icon name="next" className="flex-none" /></a>)}
+        <button onClick={onSite} className="h-14 rounded-2xl text-base font-extrabold text-brand-ink underline">O‘rnatmasdan, saytda davom etish</button>
+      </div>
+    </Screen>
+  );
+}

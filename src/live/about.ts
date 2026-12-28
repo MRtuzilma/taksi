@@ -3,6 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
+  { v: '0.34', d: '28.12.2026', all: ['Do‘st chaqirish osonlashdi: QR kodni ko‘rsatasiz, u kamerasi bilan skanerlaydi.'] },
   { v: '0.33', d: '27.12.2026', all: ['Borish va qaytish ko‘chasi boshqa-boshqa bo‘lgan yo‘nalishlar xaritada to‘g‘ri chiqadi.'], p: ['Bekatda turgan mashinalar navbat bilan chiqadi.'], dr: ['Bekatda nechanchi navbatda turganingiz ekranda ko‘rinadi.', 'Yo‘nalishingizda odam olayotgan begona mashinani menyudagi «Chorniy» orqali belgilaysiz.'] },
   { v: '0.32', d: '27.12.2026', all: ['Lototronda boshlovchi videosi tagida «Jonli efir» yozuvi.'], dr: ['Tarif ikki xil bo‘lishi mumkin: kunlik yoki safardan foiz. Qaysi biri ishlayotgani «Hisobim»da ko‘rinadi.'] },
   { v: '0.31', d: '27.12.2026', all: ['Lototron yangi ko‘rinishda: boshlovchi ekranida nima bo‘lsa, sizda ham aynan shu ko‘rinadi.'] },

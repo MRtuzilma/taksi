@@ -1,5 +1,5 @@
 import { driverStars, missed, seeOf, served } from '../src/live/dispatch';
-import { balance, bonusRow, canPay, cashback, bornAt, cashStats, cleanLink, inviteUrl, dayFees, pctRow, findDriver, fineRow, giftRow, phoneTag, pulOf, refRows, refSum, tierOf } from '../src/live/pul';
+import { balance, bonusRow, canPay, cashback, bornAt, cashStats, cleanLink, cleanStore, inviterOf, storeUrl, inviteUrl, dayFees, pctRow, findDriver, fineRow, giftRow, phoneTag, pulOf, refRows, refSum, tierOf } from '../src/live/pul';
 import { fromInput, dayInput, alarmStage, gameFor, gameIcs, leftText, maskPhone, titleOf, units, winPhone, newTicket, pickIndex, pool, ticketNo, tripsIn } from '../src/live/game';
 import { pack, toRate, unpack } from '../src/live/cast';
 import { makeXlsx } from '../src/live/xlsx';
@@ -417,6 +417,8 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   const st = cashStats({ d1: { raa: { n: 5000, k: 'ref', ts: t }, c1: { n: 8000, k: 'cash', ts: t }, top: { n: 9, k: 'top', ts: t } }, p1: { rf: { n: 5000, k: 'ref', ts: t }, b1: { n: 1000, k: 'bonus', ts: t - 9e8 }, s1: { n: -4000, k: 'spend', ts: t } } }, (id) => id[0] === 'd', t - 1000);
   check('Admin hisoboti haydovchi va yo‘lovchini ajratadi', st.drivers.called === 1 && !st.drivers.joined && st.drivers.ref === 5000 && st.drivers.got === 8000 && st.riders.joined === 1 && st.riders.bonus === 0 && st.riders.spend === 4000 && st.riders.have === 2000);
   check('Cashback o‘chiq paytda chaqirilganga keyin ham berilmaydi', !refRows({}, C, { ...inv, no: true }, 'a', 'x', t).length);
+  check('Raqam bilan taklif havoladan ustun, 30 kundan keyin o‘chadi', inviterOf({ by: 'a', ts: 1000 }, 'b', 2000) === 'a' && inviterOf({ by: 'a', ts: 0 }, 'b', 31 * 86400_000) === 'b' && inviterOf(undefined, null, 1) === null);
+  check('Do‘kon havolasi: faqat rasmiy sahifa, Play Market’ga kim chaqirgani qo‘shiladi', !!cleanStore('play.google.com/store/apps/details?id=uz.a', 'play') && !cleanStore('https://evil.uz/play.google.com', 'play') && !cleanStore('https://play.google.com/x', 'appstore') && storeUrl('https://play.google.com/store/apps/details?id=uz.a', 'play', 'p1').endsWith('referrer=do%3Dp1') && storeUrl('https://apps.apple.com/app/id1', 'appstore', 'p1') === 'https://apps.apple.com/app/id1');
   check('Admin havolasi tekshiriladi, chaqirgan odam qo‘shiladi', cleanLink('shaharga.uz') === 'https://shaharga.uz/' && !cleanLink('salom dunyo') && !cleanLink('javascript:alert(1)') && !cleanLink('shaharga') && inviteUrl('https://a.uz/x?id=1', 'p1') === 'https://a.uz/x?id=1&do=p1');
   const only = pulOf({ on: true, cbRef: true, ref: 5000, bonus: 1000 });
   check('Faqat do‘st cashbacki yoqilsa, safar uchun berilmaydi va ayirilmaydi', only.cash && only.ref === 5000 && only.bonus === 0 && !bonusRow({}, only, 'o', t) && !fineRow(w, only, { id: 'q', state: 'taken' }, t) && !canPay(w, only, { id: 'q', price: 100 }));

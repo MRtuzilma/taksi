@@ -300,6 +300,8 @@ export interface Pul { on: boolean; cash: boolean; cbTrip?: boolean; cbRef?: boo
   ref: number;
   /** Do'stga yuboriladigan havola (admin belgilaydi). Bo'lmasa saytning o'zi */
   link?: string;
+  /** Play Market va App Store sahifalari: yozilsa, taklif bilan kelgan odam qayerdan ochishini tanlaydi */
+  play?: string; appstore?: string;
   /** Yangi haydovchiga o'zi beriladigan summa va shu qoida qachon yoqilgani (oldingilarga berilmaydi) */
   gift: number; giftAt?: number }
 /** TAKLIF: kim chaqirgani. Kaliti — do'stning telefon belgisi (raqamning o'zi emas) */
