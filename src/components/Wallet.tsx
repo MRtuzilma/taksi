@@ -16,9 +16,11 @@ const digits = (s: string) => Number(s.replace(/\D/g, '').slice(0, 8)) || 0;
 const spaced = (n: number) => (n ? som(n).replace(' so‘m', '') : '');
 const when = (t: number) => { const d = new Date(t), p = (n: number) => String(n).padStart(2, '0'); return `${dayKey(t) === dayKey(Date.now()) ? 'Bugun' : `${p(d.getDate())}.${p(d.getMonth() + 1)}`}, ${p(d.getHours())}:${p(d.getMinutes())}`; };
 
+/** Mashina belgisi: menyudagidek yashil katakda, kattaroq */
+const CarTile = ({ name }: { name: string }) => <span className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon name={name} size={32} /></span>;
 function Sum({ value, onChange, label, hint, icon }: { icon?: string; value: number; onChange: (n: number) => void; label: string; hint?: string }) {
   return (
-    <label className="flex items-center gap-3 border-b border-hair py-2.5 last:border-0">{icon && <Icon name={icon} size={24} className="flex-none text-ink-2" />}<span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">{label}</b>{hint && <span className="text-[13px] text-ink-2">{hint}</span>}</span>
+    <label className="flex items-center gap-3 border-b border-hair py-2.5 last:border-0">{icon && <CarTile name={icon} />}<span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">{label}</b>{hint && <span className="text-[13px] text-ink-2">{hint}</span>}</span>
       <span className="relative w-[136px] flex-none"><input inputMode="numeric" aria-label={label} value={spaced(value)} placeholder="0" onChange={(e) => onChange(digits(e.target.value))} className={`${input} pr-12 text-right`} /><span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-3">so‘m</span></span></label>
   );
 }
@@ -35,7 +37,7 @@ const rowsOf = (w: Record<string, Money> | undefined, driver: boolean) => Object
 function Toggle({ on, title, text, disabled, onClick, icon }: { icon?: string; on: boolean; title: string; text: string; disabled?: boolean; onClick: () => void }) {
   return (
     <button role="switch" aria-checked={on} disabled={disabled} onClick={onClick} className={`flex items-center gap-4 rounded-2xl border-2 p-4 text-left disabled:opacity-50 ${on ? 'border-brand bg-brand-soft' : 'border-line'}`}>
-      {icon && <Icon name={icon} size={26} className="flex-none" />}<span className="min-w-0 flex-1 leading-snug"><b className="block text-[17px]">{title}</b><span className="text-sm text-ink-2">{text}</span></span>
+      {icon && <CarTile name={icon} />}<span className="min-w-0 flex-1 leading-snug"><b className="block text-[17px]">{title}</b><span className="text-sm text-ink-2">{text}</span></span>
       <span className="flex flex-none flex-col items-center gap-1"><span className={`flex h-8 w-14 items-center rounded-full px-1 ${on ? 'justify-end bg-brand' : 'justify-start bg-mute'}`}><span className="h-6 w-6 rounded-full bg-[#fff] shadow" /></span><span className="text-[13px] font-bold">{on ? 'Yoqilgan' : 'O‘chiq'}</span></span>
     </button>
   );

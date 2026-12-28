@@ -102,7 +102,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
                 {[...cfg.lines].sort((a, b) => a.no - b.no).filter((l) => !q || String(l.no) === q.trim() || norm(l.name).includes(norm(q))).map((l) => row(l.id, l.no, l.name, lineColor(l)))}
                 {!q && (none.d + none.y + none.p > 0 || sel === 'none') && row('none', null, 'Yo‘nalishsiz')}
               </div>
-              <button onClick={() => { setOpen(false); onAdd(); }} className="mt-1 h-11 flex-none rounded-xl bg-brand-soft text-sm font-extrabold text-brand-ink">Yangi yo‘nalish chizish</button>
+              <button onClick={() => { setOpen(false); onAdd(); }} className="mt-1 h-11 flex-none rounded-xl bg-brand-soft text-sm font-extrabold text-brand-ink"><span className="flex items-center justify-center gap-2"><Icon name="route" size={20} />Yangi yo‘nalish chizish</span></button>
             </div>
           </>
         )}

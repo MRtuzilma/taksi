@@ -171,7 +171,7 @@ export default function Admin() {
             })}
           </div>}
           {!cfg.lines.length && <p className="rounded-xl bg-canvas px-3 py-3 text-[15px]">Hali yo‘nalish yo‘q. Xaritada bosib, birinchi yo‘nalishni chizing.</p>}
-          <button onClick={add} className="h-12 rounded-xl bg-brand font-extrabold text-ink">Yangi yo‘nalish chizish</button>
+          <button onClick={add} className="h-12 rounded-xl bg-brand font-extrabold text-ink"><span className="flex items-center justify-center gap-2.5"><Icon name="route" size={22} />Yangi yo‘nalish chizish</span></button>
           {cfg.lines.length ? <ConfirmButton confirmText="Ha, hamma yo‘nalish o‘chirilsin" onConfirm={() => { cfg.lines.forEach((l) => live.dropLine(l.id)); done('Hamma yo‘nalish o‘chirildi. Noldan chizing.'); }} className="h-12 rounded-xl text-sm font-extrabold text-red-700">Hammasini o‘chirib, noldan tuzish</ConfirmButton>
             : <button onClick={() => { SAMPLE_LINES.forEach((l) => live.saveLine(l)); done('Namuna yo‘nalishlar yuklandi. Ular taxminiy.'); }} className="h-12 rounded-xl border-[1.5px] border-line text-sm font-extrabold">Sinash uchun 9 ta namuna yo‘nalishni yuklash</button>}
         </section>
