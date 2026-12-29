@@ -45,7 +45,7 @@ export function MyStars({ score, list, act }: { score: { avg: number; n: number 
           <span className="flex justify-between gap-3"><span className="text-ink-2">Olib, voz kechganlaringiz</span><b>{act?.miss ?? 0} ta</b></span>
           <span className="flex justify-between gap-3"><span className="text-ink-2">Ketma-ket bajarganlaringiz</span><b>{act?.run ?? 0} ta</b></span>
         </div>
-        <p className="mt-2 text-[13px] leading-snug text-ink-2">{s < 5 ? `Yana ${left} ta safarni bajarsangiz, yulduz ${act && act.run >= 5 ? '0,5' : '0,1'} ga oshadi. ` : ''}Butun mashina buyurtmasida manzil 4,7 dan, narx 4,0 dan baland yulduzda oldindan ko‘rinadi.</p>
+        <p className="mt-2 text-[13px] leading-snug text-ink-2">{s < 5 ? `Yana ${left} ta safarni bajarsangiz, yulduz ${act && act.run >= 5 ? '0,5' : '0,1'} ga oshadi. ` : ''}Yo‘nalishda yulduz navbatga ta’sir qilmaydi. Butun mashina buyurtmasida manzil 4,7 dan, narx 4,0 dan baland yulduzda oldindan ko‘rinadi.</p>
       </div>}
     </div>
   );

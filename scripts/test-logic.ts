@@ -318,6 +318,8 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   const y = (id: string, lat: number, x: Partial<DriverPresence> = {}) => drv(id, lat, { vehicle: 'yengil', free: 3, ...x }), who = (adv: number, l: DriverPresence[], o: Partial<Order> = {}) => nextOfferTarget({ ...order, seats: 1, prate: undefined, ...o }, l, [], now, [], adv)?.id;
   check('20%: Damas 1 km uzoqroqda bo‘lsa ham oladi', who(20, [drv('D', 41.51), y('Y', 41.501)]) === 'D');
   check('20%: 2 km dan ko‘p farqda yengil avto oladi', who(20, [drv('D', 41.53), y('Y', 41.501)]) === 'Y');
+  check('Yo‘nalishda yulduz ta’sir qilmaydi: yaqini oladi, yulduzi 3 bo‘lsa ham', who(20, [drv('past', 41.503, { rating: 3 }), drv('baland', 41.504, { rating: 5 })]) === 'past' && who(20, [drv('past', 41.503, { rating: 3 }), drv('baland', 41.504, { rating: 5 })], { price: 60_000, prate: 5 }) === 'past' && who(20, [drv('past', 41.503, { rating: 5 }), drv('uxshash', 41.504, { rating: 3.5 })], { prate: 3.5 }) === 'past');
+  check('Butun mashinada esa yulduz avvalgidek ta’sir qiladi', nextOfferTarget({ ...order, vehicle: 'yengil', seats: 4, lineId: undefined, dir: undefined }, [y('past', 41.503, { rating: 3, free: 4, lineId: undefined }), y('baland', 41.504, { rating: 5, free: 4, lineId: undefined })], [], now)?.id === 'baland');
   check('Yengil avtoning reytingi 5 bo‘lsa ham 20% ustunlik kuchli', who(20, [drv('D', 41.505, { rating: 4.5 }), y('Y', 41.503, { rating: 5 })]) === 'D');
   check('0%: yaqini oladi; 100%: Damas bo‘lsa doim Damas', who(0, [drv('D', 41.51), y('Y', 41.501)]) === 'Y' && who(100, [drv('D', 41.6), y('Y', 41.501)]) === 'D');
   check('Birga buyurtmasi Damasga bormaydi', who(20, [drv('D', 41.501), y('Y', 41.51)], { vehicle: 'yengil' }) === 'Y');

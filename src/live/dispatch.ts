@@ -60,7 +60,7 @@ export function etaSeconds(d: DriverPresence, p: LatLng, end?: LatLng): number {
 }
 
 /**
- * REYTING: masofaga qo'shiladigan "jarima" (metr). Reytingi baland haydovchi biroz uzoqroqda bo'lsa ham oldinda turadi:
+ * REYTING (faqat yo'nalishsiz, butun mashina buyurtmasida; yo'nalishda yulduz hisobga olinmaydi): masofaga qo'shiladigan "jarima" (metr). Reytingi baland haydovchi biroz uzoqroqda bo'lsa ham oldinda turadi:
  * odatda 300 m gacha, yo'lovchi reytingi ham yaxshi bo'lsa 500 m, ustiga safar qimmat bo'lsa 800 m gacha ustunlik.
  * Reytingi past yo'lovchiga esa reytingi o'ziga yaqin haydovchi beriladi. Bahosi yo'qlar o'rtacha (4,8) hisoblanadi.
  */
@@ -106,14 +106,14 @@ export function seeOf(o: Pick<Order, 'lineId'>, star: number): See {
 
 /**
  * DAMAS USTUNLIGI. Damas yo'lovchisini yo'nalishdagi yengil avto ham olib keta oladi. Kimga berilishi:
- * har mashinaning "narxi" metrda: masofasi + reyting jarimasi. Yengil avtoga admin belgilagan ustunlik qo'shiladi (1% = 100 m).
- * Uch va undan ko'p kishi bo'lsa Damasga yana 5%, reytingi 4,8 dan baland yo'lovchi bo'lsa yengil avtoga 5% qo'shiladi.
+ * har mashinaning "narxi" metrda: masofasi. Yulduz hisobga olinmaydi. Yengil avtoga admin belgilagan ustunlik qo'shiladi (1% = 100 m).
+ * Uch va undan ko'p kishi bo'lsa Damasga yana 5% qo'shiladi.
  * Shuning uchun 20% da yengil avto Damasdan 2 km dan ko'proq yaqin bo'lsagina oladi. 100%: faqat Damas qolmaganda.
  */
 export const ADV0 = 20;
-export function advMeters(adv: number, o: Pick<Order, 'seats' | 'prate'>): number {
+export function advMeters(adv: number, o: Pick<Order, 'seats'>): number {
   if (adv >= 100) return 1e6;
-  return Math.max(0, adv + (o.seats >= 3 ? 5 : 0) - ((o.prate ?? 0) >= 4.8 ? 5 : 0)) * 100;
+  return Math.max(0, adv + (o.seats >= 3 ? 5 : 0)) * 100;
 }
 
 /**
@@ -123,7 +123,7 @@ export function advMeters(adv: number, o: Pick<Order, 'seats' | 'prate'>): numbe
  */
 export function nextOfferTarget(o: Order, drivers: DriverPresence[], declined: string[], now: number, busy: string[] = [], adv = 100, share: (id: string) => number = () => 100): DriverPresence | null {
   // Yo'lovchi tanlagan o'rindiqlari bo'sh mashina 1,5 km gacha uzoqroq bo'lsa ham afzal
-  const cost = (d: DriverPresence) => (d.id === o.want ? -1e6 : 0) + (d.lead ? d.lead * 9 : meters(d, o.pickup)) + (o.seatIds?.some((s) => d.taken?.includes(s)) ? 1500 : 0) + ratePenalty(d.rating, o.prate, o.price) + (d.vehicle !== o.vehicle ? advMeters(adv, o) : 0) + blackMeters(share(d.id));
+  const cost = (d: DriverPresence) => (d.id === o.want ? -1e6 : 0) + (d.lead ? d.lead * 9 : meters(d, o.pickup)) + (o.seatIds?.some((s) => d.taken?.includes(s)) ? 1500 : 0) + (o.lineId ? 0 : ratePenalty(d.rating, o.prate, o.price)) + (d.vehicle !== o.vehicle ? advMeters(adv, o) : 0) + blackMeters(share(d.id));
   const skip = [...declined, ...busy], ok = drivers.filter((d) => isFresh(d, now) && !skip.includes(d.id) && share(d.id) > 0);
   const cands = ok.filter((d) => canServe(d, o)).sort((a, b) => cost(a) - cost(b));
   // Bekatda navbat bor: taklif eng yaqiniga emas, navbat boshidagisiga boradi

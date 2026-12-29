@@ -5,6 +5,7 @@
 ## v0.38 da nima yangi
 
 - Yo'nalish paroli: Admin → Yo'nalishlar → Parollar. Har yo'nalishga parol, umumiy muddat (standart 2 kun) va jarima (standart 5 ta chorniydek, 50%).
+- Yo'nalish buyurtmalarida yulduz (haydovchi va yo'lovchi) tartibga ta'sir qilmaydi. `ratePenalty` faqat butun mashina buyurtmasida.
 - Haydovchi yo'nalishga qo'shilgach muddat ichida 100% da ishlaydi. Kiritmasa foizi kamayadi, kiritsa darhol tiklanadi. Chiqib qayta kirsa muddat yangilanmaydi.
 - Parolning o'zi serverga yozilmaydi, faqat izi (PBKDF2). «Kiritdim» yozuvini haydovchi telefoni yozadi: ochiq sinov serverida texnik biladigan odam uni aldashi mumkin. Haqiqiy himoya Supabase'ga o'tganda serverda bo'ladi.
 
