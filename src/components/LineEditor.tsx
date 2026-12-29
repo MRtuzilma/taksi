@@ -50,7 +50,7 @@ export function AdvBar({ value, onChange }: { value: number; onChange: (n: numbe
         <span className="absolute inset-y-1.5 w-2 -translate-x-1/2 rounded-full bg-[#fff] shadow" style={{ left: `${Math.min(98.5, d)}%` }} />
         <input type="range" aria-label="Damas ustunligi, foiz" min={0} max={100} step={5} value={v} onChange={(e) => setV(Number(e.target.value))} onPointerUp={done} onKeyUp={done} onBlur={done} className="absolute inset-y-0 right-0 h-full w-1/2 cursor-ew-resize opacity-0" />
       </div><button aria-label="Damas ustunligini oshirish" disabled={v >= 100} onClick={() => step(5)} className={pm}>+</button></div>
-      <p className="text-[13px] text-ink-2">{v >= 100 ? 'Damas bo‘lsa, buyurtma doim Damasga boradi. Yengil avto faqat Damas qolmaganda oladi.' : v ? `Damas ${fmtKm(v * 100)} gacha uzoqroqda tursa ham, buyurtma avval unga boradi. Yengil avto bundan ham yaqin bo‘lsa, o‘sha oladi.` : 'Ustunlik yo‘q: kim yaqin va reytingi baland bo‘lsa, o‘sha oladi.'}</p>
+      <p className="text-[13px] text-ink-2">{v >= 100 ? 'Damas bo‘lsa, buyurtma doim Damasga boradi. Yengil avto faqat Damas qolmaganda oladi.' : v ? `Damas ${fmtKm(v * 100)} gacha uzoqroqda tursa ham, buyurtma avval unga boradi. Yengil avto bundan ham yaqin bo‘lsa, o‘sha oladi.` : 'Ustunlik yo‘q: kim yaqin bo‘lsa, o‘sha oladi.'}</p>
     </div>
   );
 }
