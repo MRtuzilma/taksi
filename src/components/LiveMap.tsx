@@ -242,7 +242,7 @@ export function LiveMap({ heat = null, marks, route, base = null, net, onNet, ro
     // Yaqin ko'cha nomi: haydovchiga aniqroq bo'ladi
     let street: string | null = null;
     if (m.getZoom() > 13.5 && m.getLayer('road')) for (const r of [12, 45]) {
-      const f = m.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: ['road'] }).find((q) => q.properties?.name);
+      const f = m.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: ['road', 'road-primary', 'road-trunk'] }).find((q) => q.properties?.name);
       if (f) { street = String(f.properties.name); break; }
     }
     const at = { lat: p.lat, lng: p.lng };

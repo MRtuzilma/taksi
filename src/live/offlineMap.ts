@@ -62,8 +62,13 @@ export function offlineStyle(dark = false): StyleSpecification {
 }
 function dayStyle(): StyleSpecification {
   const src = 'uz';
-  const roadColor: maplibregl.ExpressionSpecification = ['match', ['get', 'kind'],
-    ['motorway', 'trunk'], '#F5E3B3', 'primary', '#FAF0D2', 'secondary', '#FFFFFF', 'tertiary', '#FFFFFF', '#FFFFFF'];
+  // Kun va tun bir lahzada almashishi uchun har qatlamda bitta oddiy rang turadi. Rang `kind`ga qarab tanlansa, xarita uni
+  // bo'lak-bo'lak qayta hisoblaydi va qatlamlar birin-ketin o'zgaradi. Shuning uchun turlar alohida qatlamga ajratilgan.
+  type L = StyleSpecification['layers'][number];
+  const byKind = (l: { id: string; filter?: unknown; paint?: object } & Record<string, unknown>, prop: string, rest: string, groups: [string, string[], string][]): L[] => {
+    const all = groups.flatMap((g) => g[1]), make = (id: string, kinds: string[], yes: boolean, color: string) => ({ ...l, id, paint: { ...l.paint, [prop]: color }, filter: ['all', ...(l.filter ? [l.filter] : []), ['match', ['get', 'kind'], kinds, yes, !yes]] }) as unknown as L;
+    return [make(l.id, all, false, rest), ...groups.map(([k, kinds, color]) => make(`${l.id}-${k}`, kinds, true, color))];
+  };
   const width = (add: number): maplibregl.ExpressionSpecification => ['interpolate', ['exponential', 1.6], ['zoom'],
     8, ['match', ['get', 'kind'], ['motorway', 'trunk'], 2 + add, 'primary', 1.6 + add, 'secondary', 1.1 + add, 0.4 + add / 2],
     12, ['match', ['get', 'kind'], ['motorway', 'trunk'], 5 + add, 'primary', 4 + add, 'secondary', 3.2 + add, 'tertiary', 2.4 + add, 1.2 + add],
@@ -71,22 +76,22 @@ function dayStyle(): StyleSpecification {
   const roadWidth = width(0);
   return {
     version: 8,
+    transition: { duration: 0, delay: 0 }, // rang sekin emas, birdan almashadi: hamma qatlam bir vaqtda
     glyphs: 'ugfont://{fontstack}/{range}.pbf',
     sources: { [src]: { type: 'vector', url: `pmtiles://${MAP_KEY}`, attribution: '© OpenStreetMap' } },
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': '#F4F6F5' } },
-      { id: 'landuse', type: 'fill', source: src, 'source-layer': 'landuse', paint: {
-        'fill-color': ['match', ['get', 'kind'], ['park', 'forest', 'wood', 'grass', 'meadow'], '#DCEBD8', 'cemetery', '#DDE5D5', 'industrial', '#ECEEED', ['retail', 'commercial'], '#F0F1EF', 'residential', '#EFF1F0', '#EFF1F0'],
-      } },
+      ...byKind({ id: 'landuse', type: 'fill', source: src, 'source-layer': 'landuse' }, 'fill-color', '#EFF1F0', [
+        ['green', ['park', 'forest', 'wood', 'grass', 'meadow'], '#DCEBD8'], ['cemetery', ['cemetery'], '#DDE5D5'], ['industry', ['industrial'], '#ECEEED'], ['shop', ['retail', 'commercial'], '#F0F1EF']]),
       { id: 'place-area', type: 'fill', source: src, 'source-layer': 'place_area', paint: { 'fill-color': '#EFF1F0' } },
       { id: 'water', type: 'fill', source: src, 'source-layer': 'water', paint: { 'fill-color': '#C3DFEA' } },
       { id: 'waterway', type: 'line', source: src, 'source-layer': 'waterway', paint: { 'line-color': '#AFD3E2', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.6, 14, 2.5, 16, 4] } },
       { id: 'boundary', type: 'line', source: src, 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 6], paint: { 'line-color': '#B7BFBD', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 12, 1.4], 'line-dasharray': [3, 2], 'line-opacity': 0.5 } },
       { id: 'rail', type: 'line', source: src, 'source-layer': 'roads', filter: ['==', ['get', 'kind'], 'rail'], paint: { 'line-color': '#A9A9B3', 'line-width': 1.2, 'line-dasharray': [3, 2], 'line-opacity': 0.5 } },
-      { id: 'road-case', type: 'line', source: src, 'source-layer': 'roads', filter: ['!=', ['get', 'kind'], 'rail'], minzoom: 10, layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': ['match', ['get', 'kind'], ['motorway', 'trunk', 'primary'], '#DCCB9E', '#D9DEDC'], 'line-width': width(2) } },
-      { id: 'road', type: 'line', source: src, 'source-layer': 'roads', filter: ['!=', ['get', 'kind'], 'rail'], layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': roadColor, 'line-width': roadWidth } },
+      ...byKind({ id: 'road-case', type: 'line', source: src, 'source-layer': 'roads', filter: ['!=', ['get', 'kind'], 'rail'], minzoom: 10, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': width(2) } },
+        'line-color', '#D9DEDC', [['big', ['motorway', 'trunk', 'primary'], '#DCCB9E']]),
+      ...byKind({ id: 'road', type: 'line', source: src, 'source-layer': 'roads', filter: ['!=', ['get', 'kind'], 'rail'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': roadWidth } },
+        'line-color', '#FFFFFF', [['primary', ['primary'], '#FAF0D2'], ['trunk', ['motorway', 'trunk'], '#F5E3B3']]),
       { id: 'road-name', type: 'symbol', source: src, 'source-layer': 'roads', minzoom: 13, filter: ['all', ['has', 'name'], ['!=', ['get', 'kind'], 'rail']],
         layout: { 'symbol-placement': 'line', 'symbol-spacing': 220, 'text-field': ['get', 'name'], 'text-font': F.med, 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10.5, 15, 12.5, 18, 16] },
         paint: { 'text-color': '#5A6562', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.8 } },

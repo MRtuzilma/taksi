@@ -4,10 +4,19 @@
 @tailwind utilities;
 
 :root { --surface: 255 255 255; --ink: 16 24 23; --ink-2: 71 82 79; --ink-3: 102 113 110; --navy: 6 96 87; --brand-soft: 228 249 246; --brand-ink: 0 121 111; --line: 221 228 226; --hair: 233 237 236; --soft: 241 244 243; --base: 239 242 241; --mute: 188 199 196; --bg: 247 249 248; }
-.dark { color-scheme: dark; --surface: 22 29 28; --ink: 234 241 239; --ink-2: 180 192 189; --ink-3: 144 157 153; --navy: 9 106 96; --brand-soft: 18 58 54; --brand-ink: 74 222 207; --line: 52 63 60; --hair: 42 52 50; --soft: 34 43 41; --base: 16 22 21; --mute: 92 106 102; --bg: 28 36 35; }
+.dark { color-scheme: dark; --surface: 22 29 28; --ink: 234 241 239; --ink-2: 180 192 189; --ink-3: 144 157 153; --navy: 9 106 96; --brand-soft: 18 58 54; --brand-ink: 74 222 207; --line: 52 63 60; --hair: 42 52 50; --soft: 34 43 41; --base: 16 22 21; --mute: 116 131 126; --bg: 28 36 35; }
 /* Feruza ustidagi yozuv tunda ham qora; qizil tunda yorug'roq */
 .dark :is(.bg-brand, .bg-gold):is(.text-ink, .text-navy, .text-white), .dark :is(.bg-brand, .bg-gold) { color: #101817; }
 .dark :is(.bg-brand, .bg-gold) :is(.text-ink, .text-ink-2, .text-ink-3, .text-navy) { color: #101817; }
+/* Kulrang ustidagi tanlangan bo'lim va belgi katagi tunda fondan ochroq: ajralib tursin */
+.dark :is(.bg-soft, .bg-gold-soft) .bg-white { background-color: rgb(58 71 68); }
+/* Xarita ustidagi tugma va oynalar tunda xaritadan ochroq va ingichka hoshiyali */
+.dark .bg-white:is(.shadow-md, .shadow-lg), .dark .shadow-md > .bg-white { background-color: rgb(40 51 48); }
+.dark .shadow-md { box-shadow: 0 0 0 1px rgb(70 85 81), 0 4px 10px rgb(0 0 0 / .45); }
+.dark .sheet { box-shadow: 0 0 0 1px rgb(58 71 68), 0 -8px 28px rgb(0 0 0 / .5); }
+.dark .ug-ai { filter: brightness(1.5) saturate(.9); }
+/* Feruza tugma ichidagi oq katak tunda ham oq: ichidagi qora belgi ko'rinib tursin */
+.dark :is(.bg-brand, .bg-gold) .bg-white { background-color: #fff; color: #101817; } .dark :is(.bg-brand, .bg-gold) .bg-white .text-brand-ink, .dark :is(.bg-brand, .bg-gold) .bg-white.text-brand-ink { color: #00796f; }
 .dark .text-navy { color: rgb(var(--ink)); } .dark .text-red-700 { color: #ff8f86; } .dark .bg-red-50 { background-color: #3a2321; } .dark .bg-red-700 { color: #fff; }
 input { background-color: transparent; }
 
@@ -128,7 +137,6 @@ button.bg-brand:not(:disabled):hover { background-color: #0fc0af; }
 /* Taklif ketgan mashina atrofida to'lqin */
 .ug-ask::before { content: ''; position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px; border-radius: 50%; background: rgba(18, 205, 187, .4); animation: ug-pulse 1.6s ease-out infinite; }
 .dark .ug-pick .stick { background: #eaf1ef; }
-.dark .maplibregl-ctrl-attrib { background: rgba(22, 29, 28, .8); } .dark .maplibregl-ctrl-attrib a { color: #b4c0bd; }
 
 /* ---------- Ekran: telefonda pastki panel, keng oynada chapdagi panel ---------- */
 .stage { container: stage / inline-size; }
@@ -176,3 +184,6 @@ button.bg-brand:not(:disabled):hover { background-color: #0fc0af; }
 .ug-off { animation: ug-off 2s ease-in-out infinite; }
 @keyframes ug-off { 50% { box-shadow: 0 0 0 7px rgba(214, 58, 44, .28); } }
 @media (prefers-reduced-motion: reduce) { .ug-off { animation: none; } }
+
+/* Tungi xaritada manba yozuvi */
+.dark .maplibregl-ctrl.maplibregl-ctrl-attrib { background-color: rgb(var(--surface) / .8); color: rgb(var(--ink-2)); } .dark .maplibregl-ctrl-attrib a { color: rgb(var(--ink-2)); } .dark .maplibregl-ctrl-attrib-button { filter: invert(1); }
