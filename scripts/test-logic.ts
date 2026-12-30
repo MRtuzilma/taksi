@@ -1,3 +1,4 @@
+import { crosses, insertAt } from '../src/live/zone';
 import { CENTERS, goesTo, whereText } from '../src/live/where';
 import PHR from '../src/live/phrases.json';
 import { driverStars, missed, seeOf, served } from '../src/live/dispatch';
@@ -107,9 +108,11 @@ const path = [{ lat: 41.4, lng: 60.8 }, { lat: 41.5, lng: 60.8 }, { lat: 41.6, l
 check('Haydovchi tomoni yo‘lda o‘zgarmaydi, faqat oxirida', dirAtEnd(path, { lat: 41.45, lng: 60.801 }) === undefined && dirAtEnd(path, { lat: 41.57, lng: 60.801 }) === undefined && dirAtEnd(path, { lat: 41.595, lng: 60.8 }) === 'toMahalla' && dirAtEnd(path, { lat: 41.402, lng: 60.8 }) === 'toCity');
 {
   const L = { city: { lat: 41.6, lng: 60.8, label: 'Shahar' } }, me = { lat: 41.56, lng: 60.8 }, car = (lat: number, x = {}) => ({ ...drv('q', lat), lng: 60.8, lineId: 'L', dir: 'toCity' as const, ...x });
-  { const C = { lat: 41.6, lng: 60.8, label: 'c' }, T = { city: C, turn: { lat: 41.65, lng: 60.8 } }, at = (km: number) => ({ lat: 41.6 + km / 111.2, lng: 60.8 });
-    check('Almashish joyi: admin belgilagan doira ichida mahallaga, tashqarisida shaharga', dirFor(T, at(5)) === 'toMahalla' && dirFor(T, at(6)) === 'toCity' && dirFor({ city: C }, at(5)) === 'toCity' && dirFor({ city: C }, at(2)) === 'toMahalla');
-    check('Chegarada GPS sakrasa, tomon almashib turmaydi', dirFor(T, at(5.65), 'toMahalla') === 'toMahalla' && dirFor(T, at(5.65), 'toCity') === 'toCity' && dirFor(T, at(5.8), 'toMahalla') === 'toCity' && dirFor(T, at(5.3), 'toCity') === 'toMahalla'); }
+  { const C = { lat: 41.6, lng: 60.8, label: 'c' }, at = (km: number, e = 0) => ({ lat: 41.6 + km / 111.2, lng: 60.8 + e / 83.1 }), Z = { id: 'z', n: 'Urganch', pts: [at(-3, -3), at(-3, 3), at(1, 3), at(1, 6), at(5, 6), at(5, -3)] }, f = (p: { lat: number; lng: number }, was?: 'toCity' | 'toMahalla', zs = [Z]) => dirFor({ city: C }, p, was, zs);
+    check('Shahar chegarasi: ichida mahallaga, tashqarisida shaharga, o‘yiq joyi ham to‘g‘ri', f(at(4.8)) === 'toMahalla' && f(at(5.2)) === 'toCity' && f(at(3, 5)) === 'toMahalla' && f(at(-1, 5)) === 'toCity' && f(at(2, -3.2)) === 'toCity');
+    check('Chegara yo‘q yoki boshqa shaharniki bo‘lsa — bekatdan 2,5 km', f(at(4.8), undefined, []) === 'toCity' && f(at(2), undefined, []) === 'toMahalla' && f(at(2), undefined, [{ ...Z, pts: Z.pts.map((p) => ({ lat: p.lat + 1, lng: p.lng })) }]) === 'toMahalla');
+    check('Chegarada GPS sakrasa, tomon almashib turmaydi', f(at(5.05), 'toMahalla') === 'toMahalla' && f(at(4.95), 'toCity') === 'toCity' && f(at(5.2), 'toMahalla') === 'toCity');
+    check('O‘zini kesgan chegara bilinadi, nuqta eng yaqin tomoniga qo‘shiladi', !crosses(Z.pts) && crosses([at(0, 0), at(2, 2), at(0, 2), at(2, 0)]) && JSON.stringify(insertAt(Z.pts, at(5.3, 1))[5]) === JSON.stringify(at(5.3, 1)) && insertAt(Z.pts, at(5.3, 1)).length === 7); }
   check('Yo‘lning shaharga yaqin yarmida ham «shaharga» bo‘ladi, shahar bekatida «mahallaga»', dirFor(L, me) === 'toCity' && dirFor(L, { lat: 41.45, lng: 60.8 }) === 'toCity' && dirFor(L, { lat: 41.595, lng: 60.8 }) === 'toMahalla');
   check('O‘tib ketgan mashina chaqirilmaydi, kelayotgani chaqiriladi', passedBy(path, car(41.57), 'L', me) && !passedBy(path, car(41.5), 'L', me) && !passedBy(path, car(41.57, { dir: 'toMahalla' }), 'L', me) && !passedBy(path, car(41.561), 'L', me));
 }

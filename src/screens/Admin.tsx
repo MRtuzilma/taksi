@@ -11,6 +11,7 @@ import { VERSION } from '../live/version';
 import { AdvBar, LineEditor, SeatCost } from '../components/LineEditor';
 import { GameAdmin, GameAlarm } from '../components/Game';
 import { HelpAdmin } from '../components/HelpAdmin';
+import { ZoneEditor } from '../components/ZoneEditor';
 import { LockAdmin } from '../components/Lock';
 import { BlackAdmin } from '../components/Black';
 import { CashReport, CashSettings, DriverWallets, FeeSettings, LinkSettings } from '../components/Wallet';
@@ -22,7 +23,7 @@ import { LineNo } from '../components/LinePicker';
 import { H, ConfirmButton, Icon, NightButton, Logo, Overlay, Row, Wordmark } from '../components/ui';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../live/config';
 import { ADV0, carsOn, isLive, doorFee, tierCfg, wholePrice } from '../live/dispatch';
-import { meters, som } from '../live/geo';
+import { som } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
 import type { Config, LatLng, Line } from '../live/types';
 
@@ -50,7 +51,7 @@ const GROUPS = [
   { t: 'Xarita', ic: 'map', d: 'Mashinalar va buyurtmalar jonli', subs: [['map', 'Xarita']] },
   { t: 'Haydovchilar', ic: 'wheel', d: 'Ro‘yxat, balans va tariflar', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['fee', 'Tariflar']] },
   { t: 'Chorniy', ic: 'ban', d: 'Begona mashinalar va odam olish foizi', subs: [['blk', 'Chorniy']] },
-  { t: 'Yo‘nalishlar', ic: 'route', d: 'Yo‘nalish, mahalla va yo‘llar', subs: [['lines', 'Yo‘nalishlar'], ['lock', 'Parollar'], ['mfy', 'Mahallalar'], ['road', 'Mashina yo‘li'], ['foot', 'Piyoda yo‘lak']] },
+  { t: 'Yo‘nalishlar', ic: 'route', d: 'Yo‘nalish, mahalla va yo‘llar', subs: [['lines', 'Yo‘nalishlar'], ['lock', 'Parollar'], ['mfy', 'Mahallalar'], ['road', 'Mashina yo‘li'], ['foot', 'Piyoda yo‘lak'], ['zone', 'Shahar chegarasi']] },
   { t: 'Narxlar', ic: 'tag', d: 'Tariflar, qor va yomg‘ir, Komfort', subs: [['price', 'Asosiy narxlar'], ['surge', 'Qo‘shimcha haq'], ['comfort', 'Komfort modellar']] },
   { t: 'Cashback', ic: 'coins', d: 'Safar va do‘st uchun, hisobot', subs: [['cash', 'Sozlash'], ['pulC', 'Hisobot'], ['link', 'Do‘st havolasi']] },
   { t: 'Yutuqli o‘yin', ic: 'gift', d: 'Shartlar, chiptalar, lototron', subs: [['game', 'Yutuqli o‘yin']] },
@@ -140,9 +141,10 @@ export default function Admin() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col"><GameAlarm onOpen={() => { go('game'); setAuto(true); }} /><SurTip say={say} />
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
       {tab === 'map' && <AdminMap onEdit={setLine} onAdd={add} />}
+      {tab === 'zone' && <ZoneEditor say={say} />}
       {tab === 'road' && <RoadEditor say={say} />}
       {tab === 'foot' && <FootEditor onSave={(f) => { live.saveFoot(f); say('Yo‘lak saqlandi. Yo‘lovchilar endi shu yerdan ham yuradi.'); }} onDrop={(id) => { live.dropFoot(id); say('Yo‘lak o‘chirildi.'); }} />}
-    <div className={`h-full overflow-y-auto ${tab === 'map' || tab === 'foot' || tab === 'road' ? 'hidden' : ''}`}>
+    <div className={`h-full overflow-y-auto ${tab === 'map' || tab === 'foot' || tab === 'road' || tab === 'zone' ? 'hidden' : ''}`}>
       <main className="mx-auto flex max-w-[1100px] flex-col gap-4 p-4 lg:p-6">
         
         {tab === 'lines' && <>
@@ -274,7 +276,7 @@ export default function Admin() {
         </main>
     </div>
       {mfy && <div className="absolute inset-0 z-[950]"><MahallaList title="Mahallalar joyi" extra={live.mfyCoords} {...mahallaTools} onClose={() => setMfy(false)} /></div>}
-      {line && <div className="absolute inset-0 z-[950]"><LineEditor key={line.id} line={cfg.lines.find((l) => l.id === line.id) ?? line} used={cfg.lines.filter((l) => l.id !== line.id).map((l) => l.no)} prices={{ damas: cfg.damasSeat, yengil: cfg.yengilSeat }} extra={live.mfyCoords} mahallaTools={mahallaTools} onRemoveStop={live.clearStop} onTurnAll={(p, at) => { const o = live.ready ? cfg.lines.filter((x) => x.id !== line.id && meters(x.city, at) < 300) : []; o.forEach((x) => live.saveLine({ ...x, turn: p })); return o.length; }}
+      {line && <div className="absolute inset-0 z-[950]"><LineEditor key={line.id} line={cfg.lines.find((l) => l.id === line.id) ?? line} used={cfg.lines.filter((l) => l.id !== line.id).map((l) => l.no)} prices={{ damas: cfg.damasSeat, yengil: cfg.yengilSeat }} extra={live.mfyCoords} mahallaTools={mahallaTools} onRemoveStop={live.clearStop}
         names={cfg.lines.filter((l) => l.id !== line.id).map((l) => l.name)} cityStop={cfg.lines[cfg.lines.length - 1]?.city} onSave={(l, next) => { const all = [...cfg.lines.filter((x) => x.id !== l.id), l]; live.saveLine(l); done(`${l.no}-yo‘nalish saqlandi va hamma telefonga yuborildi.`); if (next) setLine(blank(all)); }}
         onDelete={cfg.lines.some((l) => l.id === line.id) ? () => { live.dropLine(line.id); done('Yo‘nalish o‘chirildi.'); } : undefined} onClose={() => setLine(null)} /></div>}
       {msg && <p className="absolute bottom-24 left-1/2 z-[970] w-max max-w-[90%] -translate-x-1/2 rounded-xl bg-navy px-4 py-3 text-sm font-bold text-white shadow-lg" role="status">{msg}</p>}

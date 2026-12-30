@@ -372,7 +372,7 @@ export function LiveMap({ heat = null, marks, route, base = null, net, onNet, ro
           ev.stopPropagation();
           const c = markers.current.get(id);
           if (!c) return;
-          if (!NAMED(c.kind)) return c.click?.();
+          if (!NAMED(c.kind) || (c.kind === 'road' && c.click)) return c.click?.();
           // Bekat: bosilganda nomi chiqadi, yana bosilsa yopiladi. Tanlash mumkin bo'lsa, nomi yonida tugma bor.
           if ((ev.target as HTMLElement).tagName === 'U') { c.click?.(); el.classList.remove('open'); return; }
           const on = !el.classList.contains('open');

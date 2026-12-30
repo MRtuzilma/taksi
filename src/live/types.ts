@@ -44,8 +44,6 @@ export interface Line {
   adv?: number;
   damas?: number; // 1 kishi narxi (bo'lmasa umumiy narx)
   yengil?: number;
-  /** Yo'lovchida «shaharga» «mahallaga»ga almashadigan joy: shahar bekatidan shu nuqtagacha bo'lgan doira — shahar */
-  turn?: LatLng;
   /** Uchlari qaysi tuman markazi (tuman raqami, 0 — markaz emas): a — boshi, c — oxiri. Bo'lmasa joyiga qarab */
   ends?: { a?: number; c?: number };
   /** Aylanma yo'llar: bir tomon asosiy yo'ldan, ikkinchi tomon shu yo'ldan yuradigan joylar */
@@ -320,6 +318,7 @@ export interface BlackCfg { on: boolean; from: number; step: number;
   /** Chiqarish uchun nechta haydovchi so'rashi kerak; auto — yetsa o'zi chiqadi, bo'lmasa admin tasdiqlaydi */ votes: number; auto: boolean;
   /** Admin ishonchli deb belgilagan haydovchilar: muhlatni kutmaydi */ trust: string[];
   /** Mahalla chegarasi, km: birinchi bo'lib ketgan mashina bundan uzoqlashmay qaytsa, navbati qaytariladi */ edge: number }
+export interface Zone { id: string; n: string; pts: LatLng[] }
 /** YO'NALISH PAROLI: days — muhlat, n — kiritmasa nechta chorniydek, l — har yo'nalishda: s tuz, h parol izi, v qo'yilgan vaqti (almashsa, hamma qayta kiritadi) */
 export interface LockCfg { days: number; n: number; l: Record<string, { s: string; h: string; v: number }> }
 /** Haydovchi yo'nalishga birinchi qo'shilgan vaqti (f) va kiritgan paroli (v) */
@@ -345,6 +344,8 @@ export interface Config {
   /** Har yili o'zgaradigan bayram va dam olish kunlari, YYYYMMDD (hayitlar, ko'chirilgan kunlar) */
   hol?: string[];
   lpw?: LockCfg;
+  /** SHAHAR CHEGARASI: admin nuqtalar bilan chizgan. Ichidagi yo'lovchida «mahallaga», tashqarisida «shaharga» o'zi tanlanadi. Faqat admin xaritasida ko'rinadi */
+  zones?: Zone[];
   /** Yordam markazi: admin kiritadi */
   help?: { tels: string[]; mail?: string; tg?: string };
   game?: Game;

@@ -4,7 +4,8 @@ import { roadVersion } from './offlineRouter';
 import { MAHALLAS } from './mahallas';
 import { onPath, pathLength } from './walk';
 import { pointAt } from './geo';
-import type { Direction, LatLng, Line, Loop, Place } from './types';
+import type { Direction, LatLng, Line, Loop, Place, Zone } from './types';
+import { edgeM, inside, zoneOf } from './zone';
 
 export const lineTitle = (l: Line) => `${l.no}-yo‘nalish, ${l.name}`;
 
@@ -240,10 +241,14 @@ export function canWork(d: Direction, done: number, len: number, moved?: Directi
 }
 /** YO'LOVCHI TOMONI (o'zi tanlamagan bo'lsa): shahar bekati atrofida turgan — mahallaga, qolgan hamma — shaharga */
 export const CITY_DIR = 2500;
-/** Shahar doirasining radiusi: admin xaritada belgilagan bo'lsa — o'sha, bo'lmasa 2,5 km */
-export const cityRadius = (l: Pick<Line, 'city' | 'turn'>) => (l.turn ? Math.max(300, meters(l.turn, l.city)) : CITY_DIR);
-/** was — hozirgi tomon: chegarada turganda GPS sakrab, tomon almashib turmasligi uchun 150 m zaxira */
-export const dirFor = (l: Pick<Line, 'city' | 'turn'> | null, p: LatLng | null, was?: Direction): Direction => (l && p && meters(p, l.city) < cityRadius(l) + (was === 'toMahalla' ? 150 : was ? -150 : 0) ? 'toMahalla' : 'toCity');
+/** was — hozirgi tomon: chegarada turganda GPS sakrab, tomon almashib turmasligi uchun 100 m zaxira.
+ *  Yo'nalishning shahar bekati admin chizgan chegara ichida bo'lsa — o'sha chegara, bo'lmasa bekatdan 2,5 km */
+export function dirFor(l: Pick<Line, 'city'> | null, p: LatLng | null, was?: Direction, zones: Zone[] = []): Direction {
+  if (!l || !p) return 'toCity';
+  const z = zoneOf(zones, l.city), edge = z ? edgeM(z.pts, p) : Math.abs(meters(p, l.city) - CITY_DIR);
+  if (was && edge < 100) return was;
+  return (z ? inside(z.pts, p) : meters(p, l.city) < CITY_DIR) ? 'toMahalla' : 'toCity';
+}
 /** Mashina yo'lovchidan o'tib ketganmi: yo'nalishda shu tomonga ketyapti-yu, minish joyidan 250 metrdan ko'p o'tgan */
 export function passedBy(path: LatLng[], d: LatLng & { dir?: Direction; lineId?: string; lead?: number; park?: string; q?: unknown }, lineId: string, at: LatLng): boolean {
   if (d.lineId !== lineId || !d.dir || d.lead || d.park || d.q) return false; // navbat boshidagi mashina bekatdan 1 km gacha uzoqlashsa ham o'tib ketgan emas

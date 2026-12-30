@@ -4,7 +4,7 @@
 
 ## v0.39 da nima yangi
 
-- Admin yo'nalishni tahrirlashda «Almashish joyi»ni xaritada belgilaydi: doira ichidagi yo'lovchida «Mahallaga», tashqarisida «Shaharga» o'zi tanlanadi (belgilanmasa 2,5 km). Bir bosishda shu bekatga boradigan hamma yo'nalishga qo'yiladi.
+- Admin → Yo'nalishlar → Shahar chegarasi: shahar xaritada ko'p nuqta bilan aylantirib chiziladi (bir nechta shahar bo'lishi mumkin). Ichidagi yo'lovchida «Mahallaga», tashqarisida «Shaharga» o'zi tanlanadi. Chegara faqat admin xaritasida ko'rinadi. Chizilmasa, shahar bekatidan 2,5 km. Qoidasi: `src/live/zone.ts`.
 - Tuman markaziga borsa, ovoz va yozuv tuman nomini aytadi. O'zi aniqlanadi, admin «Batafsil»da o'zgartira oladi. Gaplar: `phrases.json` (t187…), qoidasi: `src/live/where.ts`.
 
 ## v0.38 da nima yangi

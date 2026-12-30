@@ -215,7 +215,7 @@ export default function Yolovchi() {
   const from1 = pts && point ? onPath(pts, point).done : null, to1 = pts && drop ? onPath(pts, drop).done : null;
   const byDrop: Direction | null = from1 != null && to1 != null && Math.abs(to1 - from1) > 300 ? (to1 > from1 ? 'toCity' : 'toMahalla') : null;
   const guessWas = useRef<{ l: string; d: Direction } | null>(null);
-  const guess = dirFor(line, point, line && guessWas.current?.l === line.id ? guessWas.current.d : undefined);
+  const guess = dirFor(line, point, line && guessWas.current?.l === line.id ? guessWas.current.d : undefined, cfg.zones);
   guessWas.current = line && point ? { l: line.id, d: guess } : null;
   useEffect(() => { if (drop) setDirSel(null); }, [drop]);
   useEffect(() => { setDirSel(null); }, [guess]); // shaharga kirdi yoki chiqdi
