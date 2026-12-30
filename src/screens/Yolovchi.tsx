@@ -822,8 +822,8 @@ export default function Yolovchi() {
         {gps.error && !pickup && !active && !mapPick && !needMahalla && <div className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">{gps.error}</div>}
         {homeMap && (
           <div className="hush flex gap-2">
-            {svc.line && <button onClick={() => setPlansOpen(true)} className="pointer-events-auto flex h-11 flex-none items-center gap-2 rounded-full bg-white px-4 text-sm font-extrabold shadow-md"><Icon name="calendar" size={19} className="flex-none text-brand-ink" />{mineAt ? <span className="rounded-full bg-brand px-2.5 py-0.5 tabular-nums text-ink">{whenText(mineAt, now).replace('Bugun, ', '')}</span> : 'Band qilish'}{!mineAt && ridesOn > 0 && <span className="flex h-6 items-center justify-center rounded-full bg-gold px-2 text-[13px] text-navy">{ridesOn} reys</span>}</button>}
-            <button onClick={() => setWhoSheet(true)} className={`pointer-events-auto flex h-11 min-w-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold shadow-md ${who.trim() ? 'bg-gold text-navy' : 'bg-white'}`}><Icon name="user" size={18} className="flex-none" /><span className="truncate">{who.trim() ? `${who.trim()} uchun` : 'O‘zim uchun'}</span></button>
+            {svc.line && <button onClick={() => setPlansOpen(true)} className="pointer-events-auto flex h-11 flex-none items-center gap-2 rounded-full bg-white px-4 text-sm font-extrabold shadow-md"><Icon name="calendar" size={19} className="flex-none text-brand-ink" />{mineAt ? <span className="rounded-full bg-brand px-2.5 py-0.5 tabular-nums text-ink">{whenText(mineAt, now).replace('Bugun, ', '')}</span> : 'Band qilish'}{!mineAt && ridesOn > 0 && <span className="flex h-6 items-center justify-center rounded-full bg-gold px-2 text-[13px] text-ink">{ridesOn} reys</span>}</button>}
+            <button onClick={() => setWhoSheet(true)} className={`pointer-events-auto flex h-11 min-w-0 items-center gap-2 rounded-full px-4 text-sm font-extrabold shadow-md ${who.trim() ? 'bg-gold text-ink' : 'bg-white'}`}><Icon name="user" size={18} className="flex-none" /><span className="truncate">{who.trim() ? `${who.trim()} uchun` : 'O‘zim uchun'}</span></button>
           </div>
         )}
         {homeMap && cashSeen(pul, cashback(wallet)) && <button onClick={() => setCashOpen(true)} className="hush pointer-events-auto flex h-11 items-center gap-2 self-start rounded-full bg-white px-4 text-sm font-extrabold shadow-md"><Icon name="coins" size={20} className="flex-none text-brand-ink" /><span className="font-semibold text-ink-2">Cashback</span>{som(cashback(wallet))}</button>}
@@ -992,7 +992,7 @@ export default function Yolovchi() {
         </Overlay>
       )}
       {warn && gps.pos && pickup && (
-        <div className="absolute inset-0 z-[900] flex items-end justify-center bg-navy/50 sm:items-center" onClick={() => setWarn(false)}>
+        <div className="absolute inset-0 z-[900] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setWarn(false)}>
           <div role="alertdialog" aria-label="Siz boshqa joydasiz" onClick={(e) => e.stopPropagation()} className="flex w-full max-w-[480px] flex-col gap-3 rounded-t-[26px] bg-white p-5 sm:rounded-[26px]">
             <h2 className="text-xl font-extrabold">Siz hozir u yerda emassiz</h2>
             <p className="text-[15px] text-ink-2">Belgi sizdan {fmtKm(meters(pickup, gps.pos))} narida turibdi. Mashina borganda sizni topa olmaydi. {inCity ? 'Shahardan mahallaga ketish uchun shaharga borganingizda chaqiring.' : 'Mashinani o‘sha yerga borganingizda chaqiring.'}</p>

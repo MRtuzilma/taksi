@@ -19,7 +19,7 @@ export function Logo({ size = 64, tile = false, className = '' }: { size?: numbe
     <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="Shaharga logotipi" className={`flex-none ${className}`}>
       {tile && <rect width="100" height="100" rx="24" fill="#12CDBB" />}
       <g transform={tile ? 'translate(16 16) scale(.68)' : undefined}>
-        <path d="M73 24H42.500a13 13 0 0 0 0 26H57.500a13 13 0 0 1 0 26H49" fill="none" stroke={tile ? '#101817' : '#12CDBB'} strokeWidth="16" strokeLinecap="round" />
+        <path d="M73 24H42.500a13 13 0 0 0 0 26H57.500a13 13 0 0 1 0 26H49" fill="none" stroke={tile ? '#066057' : '#12CDBB'} strokeWidth="16" strokeLinecap="round" />
         <circle cx="27" cy="76" r="9" fill={tile ? '#FFFFFF' : 'currentColor'} />
       </g>
     </svg>
@@ -236,7 +236,7 @@ export function SectionLabel({ children }: { children: ReactNode }) {
 }
 
 export function Avatar({ initials, tone = 'soft', size = 48 }: { initials: string; tone?: 'navy' | 'gold' | 'soft'; size?: number }) {
-  const t = { navy: 'bg-brand text-ink', gold: 'bg-gold text-navy', soft: 'bg-brand-soft text-brand-ink' }[tone];
+  const t = { navy: 'bg-brand text-ink', gold: 'bg-gold text-ink', soft: 'bg-brand-soft text-brand-ink' }[tone];
   return (
     <span style={{ width: size, height: size }} className={`flex flex-none items-center justify-center rounded-full text-base font-extrabold ${t}`}>
       {initials}

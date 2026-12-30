@@ -592,7 +592,7 @@ export default function Haydovchi() {
               {!jobs.length && <button onClick={() => setOff('')} className="h-10 flex-none rounded-xl bg-brand-soft px-3 text-sm font-extrabold text-brand-ink">{home.no}-yo‘nalishga qaytish</button>}
             </div>
           ) : <button disabled={jobs.length > 0 || !myLines.length} onClick={() => setLineSheet(true)} className="flex h-12 items-center gap-2.5 rounded-[14px] bg-white px-1.5 text-left shadow-md">
-            {line ? <LineNo no={line.no} color={lineColor(line)} /> : <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold text-navy"><Icon name="swap" size={20} /></span>}
+            {line ? <LineNo no={line.no} color={lineColor(line)} /> : <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold text-ink"><Icon name="swap" size={20} /></span>}
             <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{line ? line.name : myLines.length ? 'Yo‘nalish raqamini tanlang' : svc.free ? 'Faqat butun mashina' : 'Yo‘nalish tanlanmagan'}</span>
             {!jobs.length && <Icon name="next" className="mr-1 flex-none text-ink-3" />}
           </button>}
@@ -755,7 +755,7 @@ export default function Haydovchi() {
       <LostAlert me={me.id} />
       {waitOpen && <WaitList far={far} list={list} pos={pos} free={free} busy={status !== 'ulandi'} see={see} rating={(id) => (live.ratingOf(id) ? ` ${stars(live.ratingOf(id))}` : '')} onAccept={accept} onClose={() => setWaitOpen(false)} />}
       {pay && (() => { const naqd = pay.who.filter((w) => !cashed.includes(w.id)), cb = pay.who.filter((w) => cashed.includes(w.id)), sum1 = (l: typeof naqd) => l.reduce((a, w) => a + w.price, 0); return (
-        <div className="absolute inset-0 z-[940] flex items-end justify-center bg-navy/50 sm:items-center">
+        <div className="absolute inset-0 z-[940] flex items-end justify-center bg-black/50 sm:items-center">
           <div role="alertdialog" aria-label="Safar tugadi" className="flex w-full max-w-[460px] flex-col gap-4 rounded-t-[26px] bg-white p-5 text-center sm:rounded-[26px]">
             <span className="text-lg font-extrabold">Manzilga yetib keldingiz</span>
             <div className="rounded-2xl bg-brand-soft py-5 text-brand-ink">{naqd.length > 0 && <><span className="block text-[15px] font-bold">Olasiz</span><b className="block text-[46px] leading-tight">{som(sum1(naqd))}</b><span className="block truncate px-3 text-[15px]">{naqd.map((w) => w.name).join(', ')}, naqd</span></>}{cb.length > 0 && <div className={naqd.length ? 'mt-3 border-t border-line px-3 pt-3' : 'px-3'}><b className="block text-lg">Cashbackdan to‘landi: {som(sum1(cb))}</b><span className="block truncate text-[15px]">{cb.map((w) => w.name).join(', ')}. Pul hisobingizga tushdi</span></div>}</div>

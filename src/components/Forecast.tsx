@@ -52,7 +52,7 @@ function Scale({ x, big }: { x: { p: number; s: number }; big?: boolean }) {
       <span className="flex justify-between text-[13px] font-extrabold tabular-nums"><span className="text-[#C22F22] dark:text-[#FF8A7E]">{x.p} kishi</span><span className="text-brand-ink">{x.s} joy</span></span>
       <span className={`relative flex overflow-hidden rounded-full ${none ? 'bg-soft' : 'bg-brand'} ${big ? 'h-4' : 'h-3'}`}>
         {!none && <span className="block h-full bg-[#D63A2C] transition-[width] duration-700" style={{ width: `${k}%` }} />}
-        <i className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#101817] bg-[#fff] ${big ? 'h-3.5 w-3.5' : 'h-2.5 w-2.5'}`} />
+        <i className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#066057] bg-[#fff] ${big ? 'h-3.5 w-3.5' : 'h-2.5 w-2.5'}`} />
       </span>
     </span>
   );

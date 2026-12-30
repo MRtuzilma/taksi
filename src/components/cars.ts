@@ -22,7 +22,7 @@ export const paintOf = (v: VehicleType, color?: string) => paint(v, color).c;
 /** Mashina ustidagi yozuv: foni mashina rangida, harfi o'qiladigan rangda */
 export function badgeColors(v: VehicleType, color?: string): { bg: string; ink: string } {
   const bg = paint(v, color).c[1], [r, g, b] = [1, 3, 5].map((i) => parseInt(bg.slice(i, i + 2), 16));
-  return { bg, ink: r * 0.3 + g * 0.59 + b * 0.11 > 150 ? '#101817' : '#FFFFFF' };
+  return { bg, ink: r * 0.3 + g * 0.59 + b * 0.11 > 150 ? '#052F2B' : '#FFFFFF' };
 }
 export const colorName = (v: VehicleType, color?: string) => (v === 'damas' || color ? paint(v, color).name : '');
 

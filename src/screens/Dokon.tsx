@@ -34,7 +34,7 @@ export default function Dokon({ by, onSite }: { by: string; onSite: () => void }
           {note && <p role="alert" className="text-sm font-bold text-red-700">{note}</p>}
           <button className="h-[58px] rounded-xl2 bg-brand text-lg font-extrabold text-ink">Davom etish</button>
         </form>
-        : list.map(([k, t, x, u, ic], i) => <a key={k} href={storeUrl(u!, k, by)} className={`flex min-h-[76px] items-center gap-3.5 rounded-2xl px-4 text-left ${i === 0 ? 'bg-brand text-ink' : 'border-2 border-line'}`}><span className={`flex h-12 w-12 flex-none items-center justify-center rounded-xl ${i === 0 ? 'bg-[#fff] text-[#101817]' : 'bg-brand-soft text-brand-ink'}`}><Icon name={ic} size={30} /></span><span className="min-w-0 flex-1 leading-tight"><b className="block text-lg">{t}</b><span className="text-[14px]">{x}</span></span><Icon name="next" className="flex-none" /></a>)}
+        : list.map(([k, t, x, u, ic], i) => <a key={k} href={storeUrl(u!, k, by)} className={`flex min-h-[76px] items-center gap-3.5 rounded-2xl px-4 text-left ${i === 0 ? 'bg-brand text-ink' : 'border-2 border-line'}`}><span className={`flex h-12 w-12 flex-none items-center justify-center rounded-xl ${i === 0 ? 'bg-[#fff] text-[#052F2B]' : 'bg-brand-soft text-brand-ink'}`}><Icon name={ic} size={30} /></span><span className="min-w-0 flex-1 leading-tight"><b className="block text-lg">{t}</b><span className="text-[14px]">{x}</span></span><Icon name="next" className="flex-none" /></a>)}
         <button onClick={onSite} className="h-14 rounded-2xl text-base font-extrabold text-brand-ink underline">O‘rnatmasdan, saytda davom etish</button>
       </div>
     </Screen>

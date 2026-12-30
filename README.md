@@ -1,6 +1,11 @@
-# SHAHARGA — sinov versiyasi (v0.43)
+# SHAHARGA — sinov versiyasi (v0.44)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.44 da nima yangi
+
+- Ikkinchi rang qora emas, to'q feruza: `#066057` (belgi, fon, logotip), yozuvlar `#052F2B`. Qiymatlar: `src/index.css` (`--navy`, `--ink`). Ilova belgisi va reklama rasmi ham.
+- Minish joyidagi odamning qo'li 45–70° orasida tebranadi.
 
 ## v0.43 da nima yangi
 

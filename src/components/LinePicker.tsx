@@ -6,7 +6,7 @@ import { norm } from '../live/mahallas';
 import type { LatLng, Line } from '../live/types';
 import { Icon, Overlay } from './ui';
 
-export function LineNo({ no, color = '#101817', className = '' }: { no: number; color?: string; className?: string }) {
+export function LineNo({ no, color = '#066057', className = '' }: { no: number; color?: string; className?: string }) {
   return <span style={{ background: color }} className={`flex h-9 min-w-9 flex-none items-center justify-center rounded-xl px-1.5 text-lg font-extrabold tabular-nums text-white shadow-sm ${className}`}>{no}</span>;
 }
 

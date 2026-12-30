@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Uch rang: feruza (asosiy), qora (yozuv), kulrang (fon). Qizil faqat bekor qilish uchun.
+        // Uch rang: feruza (asosiy), to‘q feruza (yozuv va ikkinchi rang), kulrang (fon). Qizil faqat bekor qilish uchun.
         // Kunduzgi va tungi qiymatlari src/index.css da (:root va .dark).
         navy: { DEFAULT: 'rgb(var(--navy) / <alpha-value>)', 2: 'rgb(var(--soft) / <alpha-value>)', 3: 'rgb(var(--mute) / <alpha-value>)' },
         brand: { DEFAULT: '#12CDBB', soft: 'rgb(var(--brand-soft) / <alpha-value>)', ink: 'rgb(var(--brand-ink) / <alpha-value>)' },

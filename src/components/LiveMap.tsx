@@ -46,22 +46,22 @@ function render(el: HTMLElement, kind: MarkKind, label: string, color?: string) 
     case 'me': el.className = 'ug-me'; el.innerHTML = '<span class="halo"></span><span class="core"></span>'; break;
     case 'pass-green': case 'pass-yellow': case 'pass-blue':
       el.className = `ug-pass ug-${kind.slice(5)}`;
-      el.innerHTML = `<span class="ring2"></span>${PERSON(kind === 'pass-green' ? '#12CDBB' : kind === 'pass-yellow' ? '#FFFFFF' : '#101817', kind === 'pass-blue' ? '#fff' : '#101817')}<b>${esc}</b>`;
+      el.innerHTML = `<span class="ring2"></span>${PERSON(kind === 'pass-green' ? '#12CDBB' : kind === 'pass-yellow' ? '#FFFFFF' : '#066057', kind === 'pass-blue' ? '#fff' : '#066057')}<b>${esc}</b>`;
       break;
-    case 'pickup': el.className = 'ug-pin'; el.innerHTML = PIN('#12CDBB', '<circle cx="17" cy="17" r="6" fill="#101817"/>'); break;
+    case 'pickup': el.className = 'ug-pin'; el.innerHTML = PIN('#12CDBB', '<circle cx="17" cy="17" r="6" fill="#066057"/>'); break;
     case 'drop': el.className = 'ug-hail ug-drop'; el.innerHTML = `${spotPin('drop')}${esc ? `<b>${esc}</b>` : ''}`; break;
     case 'stop': case 'main': el.className = `ug-stop${kind === 'main' ? ' ug-main' : ''}`; el.innerHTML = `<span>${kind === 'main' ? STAR : ''}</span><b>${esc}<u>Tanlash</u></b>`; break;
     case 'walker': el.className = 'ug-stop ug-walker'; el.innerHTML = `<span><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><circle cx="13" cy="4" r="2.300"/><path d="M9.800 8.900 7 23h2.100l1.800-8 2.100 2v6h2v-7.500l-2.100-2 .6-3A7.300 7.300 0 0 0 19 13v-2a5 5 0 0 1-4.300-2.400l-1-1.600a2 2 0 0 0-2.500-.8L6 8.300V13h2V9.600z"/></svg></span><b>${esc}</b>`; break;
     case 'hail': el.className = 'ug-hail'; el.innerHTML = `${spotPin('pickup')}${esc ? `<b>${esc}</b>` : ''}`; break;
     case 'noback': el.innerHTML = NOBACK; break;
     case 'road': el.className = 'ug-stop ug-road'; el.innerHTML = `<span></span><b>${esc}</b>`; break;
-    case 'city': el.className = 'ug-stop ug-city'; el.innerHTML = `<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#12CDBB"><path d="M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.700V21h-3v-2H7v2H4v-2.300A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zm0 3v6h14V6zm2 8.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b>${esc}</b>`; break;
+    case 'city': el.className = 'ug-stop ug-city'; el.innerHTML = `<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.700V21h-3v-2H7v2H4v-2.300A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zm0 3v6h14V6zm2 8.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b>${esc}</b>`; break;
   }
 }
 /** Admin: bu joyda qayrilib bo'lmaydi */
-const NOBACK = '<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="17" r="14.500" fill="#fff" stroke="#D4574E" stroke-width="4"/><path d="M12.500 24v-9a4.500 4.500 0 0 1 9 0v5M18.500 18l3 3.200 3-3.200" stroke="#101817" stroke-width="2.600"/><path d="M7.500 7.500l19 19" stroke="#D4574E" stroke-width="3"/></svg>';
+const NOBACK = '<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="17" r="14.500" fill="#fff" stroke="#D4574E" stroke-width="4"/><path d="M12.500 24v-9a4.500 4.500 0 0 1 9 0v5M18.500 18l3 3.200 3-3.200" stroke="#066057" stroke-width="2.600"/><path d="M7.500 7.500l19 19" stroke="#D4574E" stroke-width="3"/></svg>';
 const NEXT = '#6FD9CE';
-const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#101817"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.900z"/></svg>';
+const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#066057"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.900z"/></svg>';
 /** Nomi bosilganda chiqadigan belgilar */
 const NAMED = (k: MarkKind) => k === 'stop' || k === 'main' || k === 'walker' || k === 'road' || k === 'city';
 const SIZE: Record<MarkKind, [number, number]> = {
@@ -303,7 +303,7 @@ export function LiveMap({ heat = null, marks, route, base = null, net, onNet, ro
           m.addLayer({ id: 'heat', type: 'heatmap', source: 'heat', layout: { visibility: 'none' }, paint: { 'heatmap-weight': ['get', 'w'], 'heatmap-intensity': 2.5, 'heatmap-radius': ['interpolate', ['exponential', 2], ['zoom'], 8, 22, 11, 44, 14, 150, 15, 230],
             'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255,120,175,0)', 0.04, 'rgba(255,120,175,0.12)', 0.15, 'rgba(255,110,170,0.26)', 0.4, 'rgba(248,80,150,0.38)', 0.7, 'rgba(228,45,125,0.48)', 1, 'rgba(195,15,95,0.58)'] } }, 'road-name');
           m.addSource('base', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          m.addLayer({ id: 'base', type: 'line', source: 'base', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#101817', 'line-width': 5, 'line-opacity': 0.35 } });
+          m.addLayer({ id: 'base', type: 'line', source: 'base', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#066057', 'line-width': 5, 'line-opacity': 0.35 } });
           m.addSource('net', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           // Bitta yo'ldan o'tgan yo'nalishlar ustma-ust tushmasin: har biri sal yonga suriladi
           const side = (k: number): maplibregl.ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], 9, ['*', ['get', 'off'], k * 0.75], 14, ['*', ['get', 'off'], k * 1.3]];
@@ -601,7 +601,7 @@ export function LiveMap({ heat = null, marks, route, base = null, net, onNet, ro
     const edge = dark ? '#1A2120' : '#FFFFFF';
     m.setPaintProperty('route-case', 'line-color', edge); m.setPaintProperty('near-case', 'line-color', edge); m.setPaintProperty('net-case', 'line-color', edge); m.setPaintProperty('next-case', 'line-color', edge);
     m.setPaintProperty('mfy', 'text-color', dark ? '#A9B6B3' : '#66716E'); m.setPaintProperty('mfy', 'text-halo-color', edge);
-    m.setPaintProperty('walk', 'line-color', dark ? '#DCE5E3' : '#47524F'); m.setPaintProperty('base', 'line-color', dark ? '#EAF1EF' : '#101817');
+    m.setPaintProperty('walk', 'line-color', dark ? '#DCE5E3' : '#47524F'); m.setPaintProperty('base', 'line-color', dark ? '#EAF1EF' : '#066057');
     m.setPaintProperty('foot', 'line-color', dark ? '#7E8C88' : '#98A5A2');
     m.setPaintProperty('bino', 'fill-extrusion-color', dark ? '#2F3A38' : '#DDE3E1');
   }, [dark, loaded]);
@@ -624,7 +624,7 @@ export function LiveMap({ heat = null, marks, route, base = null, net, onNet, ro
         </div>
       )}
       <div className="hush absolute right-3 z-[450] flex flex-col items-end gap-2" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>
-        {gift && <button aria-label="Yutuqli o‘yin" onClick={gift.open} className="mb-1 flex flex-col items-end gap-1"><span className="relative flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-white shadow-md"><Gift size={36} />{gift.play && <span className="ug-play absolute inset-0 flex items-center justify-center rounded-2xl bg-[#071F1D99]"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFC61A" /><path d="M9.500 7.500v9l7-4.500z" fill="#101817" /></svg></span>}</span>{gift.note && <span className={`whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-extrabold leading-none shadow ${gift.play ? 'bg-[#FFC61A] text-[#101817]' : 'bg-white'}`}>{gift.note}</span>}</button>}
+        {gift && <button aria-label="Yutuqli o‘yin" onClick={gift.open} className="mb-1 flex flex-col items-end gap-1"><span className="relative flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-white shadow-md"><Gift size={36} />{gift.play && <span className="ug-play absolute inset-0 flex items-center justify-center rounded-2xl bg-[#071F1D99]"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFC61A" /><path d="M9.500 7.500v9l7-4.500z" fill="#066057" /></svg></span>}</span>{gift.note && <span className={`whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-extrabold leading-none shadow ${gift.play ? 'bg-[#FFC61A] text-[#052F2B]' : 'bg-white'}`}>{gift.note}</span>}</button>}
         {panel && tall - pad.bottom - pad.top > (gift ? 212 : 130) && <button aria-pressed={tilt} aria-label="3D ko‘rinish" onClick={() => setLook({ tilt: !tilt })} className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-extrabold shadow-md ${tilt ? 'bg-brand text-ink' : 'bg-white'}`}>3D</button>}
         <div className={`flex-col overflow-hidden ${tall - pad.bottom - pad.top < (gift ? 317 : 235) ? 'hidden' : 'flex'} rounded-2xl shadow-md`}>
           <button aria-label="Kattalashtirish" onClick={() => zoom(1)} className={`${ctl} border-b border-line text-2xl font-bold`}>+</button>

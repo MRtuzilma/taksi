@@ -181,15 +181,15 @@ export function CallScreen({ c }: { c: Contacts }) {
   return (
     <div role="dialog" aria-label="Qo‘ng‘iroq" className="absolute inset-0 z-[990] flex flex-col items-center justify-between bg-navy px-6 pb-14 pt-20 text-white">
       <div className="flex flex-col items-center gap-4 text-center">
-        <span className="flex h-28 w-28 items-center justify-center rounded-full bg-navy-3"><Icon name="user" size={56} /></span>
+        <span className="flex h-28 w-28 items-center justify-center rounded-full bg-white/20"><Icon name="user" size={56} /></span>
         <b className="text-[26px] leading-tight">{k.peer.name}</b>
-        <span className="text-lg tabular-nums text-[#AEBBB8]" role="status">{text}</span>
-        {demo && k.phase === 'talk' && <span className="text-sm text-[#AEBBB8]">Sinov sahifasida ovoz o‘tmaydi</span>}
+        <span className="text-lg tabular-nums text-[#C9E8E4]" role="status">{text}</span>
+        {demo && k.phase === 'talk' && <span className="text-sm text-[#C9E8E4]">Sinov sahifasida ovoz o‘tmaydi</span>}
       </div>
       {k.phase === 'over' ? (phone ? <a href={`tel:${phone}`} className="flex h-14 items-center gap-2 rounded-full bg-white px-6 text-lg font-extrabold text-navy"><Icon name="phone" />{showPhone(phone)}</a> : <span />) : (
         <div className="flex items-start justify-center gap-10 text-center text-sm font-bold">
           {k.phase === 'ring' && !k.out && <span className="flex flex-col items-center gap-2"><button aria-label="Javob berish" onClick={c.accept} className={`${round} animate-pulse bg-brand`}><Icon name="phone" size={32} /></button>Javob berish</span>}
-          {k.phase === 'talk' && <span className="flex flex-col items-center gap-2"><button aria-pressed={c.muted} aria-label="Ovozimni o‘chirish" onClick={c.toggleMute} className={`${round} ${c.muted ? 'bg-white text-navy' : 'bg-navy-3'}`}><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />{c.muted && <path d="M4 4l16 16" />}</svg></button>{c.muted ? 'Ovozim o‘chiq' : 'Ovozim yoniq'}</span>}
+          {k.phase === 'talk' && <span className="flex flex-col items-center gap-2"><button aria-pressed={c.muted} aria-label="Ovozimni o‘chirish" onClick={c.toggleMute} className={`${round} ${c.muted ? 'bg-white text-navy' : 'bg-white/20'}`}><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />{c.muted && <path d="M4 4l16 16" />}</svg></button>{c.muted ? 'Ovozim o‘chiq' : 'Ovozim yoniq'}</span>}
           <span className="flex flex-col items-center gap-2"><button aria-label={k.phase === 'ring' && !k.out ? 'Rad etish' : 'Tugatish'} onClick={c.hang} className={`${round} bg-red-600`}><span className="rotate-[135deg]"><Icon name="phone" size={32} /></span></button>{k.phase === 'ring' && !k.out ? 'Rad etish' : 'Tugatish'}</span>
         </div>
       )}

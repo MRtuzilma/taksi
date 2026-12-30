@@ -142,7 +142,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
           <h2 className="mb-1 font-extrabold">Yo‘lovchilar ({people.length})</h2>
           {people.map((o) => (
             <button key={o.id} aria-pressed={pick === o.id} onClick={() => show1(o.id, where(o))} className="flex w-full items-center gap-3 border-b border-hair py-2 text-left">
-              <span className={`flex h-9 w-9 flex-none items-center justify-center rounded-full font-extrabold ${o.state === 'waiting' ? 'bg-brand text-ink' : 'bg-gold text-navy'}`}>{o.seats}</span>
+              <span className={`flex h-9 w-9 flex-none items-center justify-center rounded-full font-extrabold ${o.state === 'waiting' ? 'bg-brand text-ink' : 'bg-gold text-ink'}`}>{o.seats}</span>
               <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-bold">{o.forName ?? o.pname}</span><span className="block truncate text-[13px] text-ink-2">{STATE[o.state]}. {o.pickup.label}</span></span>
             </button>
           ))}
