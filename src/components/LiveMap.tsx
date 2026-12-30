@@ -18,6 +18,7 @@ import { onPath } from '../live/walk';
 import { carLayer } from './cars3d';
 import type { LatLng } from '../live/types';
 import { badgeColors, topView } from './cars';
+import { SpotGlyph, spotPin, type Spot } from './spots';
 import { Icon } from './ui';
 
 export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road' | 'hail' | 'noback';
@@ -48,17 +49,15 @@ function render(el: HTMLElement, kind: MarkKind, label: string, color?: string) 
       el.innerHTML = `<span class="ring2"></span>${PERSON(kind === 'pass-green' ? '#12CDBB' : kind === 'pass-yellow' ? '#FFFFFF' : '#101817', kind === 'pass-blue' ? '#fff' : '#101817')}<b>${esc}</b>`;
       break;
     case 'pickup': el.className = 'ug-pin'; el.innerHTML = PIN('#12CDBB', '<circle cx="17" cy="17" r="6" fill="#101817"/>'); break;
-    case 'drop': el.className = 'ug-pin'; el.innerHTML = PIN('#101817', '<rect x="11" y="11" width="12" height="12" rx="2" fill="#12CDBB"/>'); break;
+    case 'drop': el.className = 'ug-hail ug-drop'; el.innerHTML = `${spotPin('drop')}${esc ? `<b>${esc}</b>` : ''}`; break;
     case 'stop': case 'main': el.className = `ug-stop${kind === 'main' ? ' ug-main' : ''}`; el.innerHTML = `<span>${kind === 'main' ? STAR : ''}</span><b>${esc}<u>Tanlash</u></b>`; break;
     case 'walker': el.className = 'ug-stop ug-walker'; el.innerHTML = `<span><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><circle cx="13" cy="4" r="2.300"/><path d="M9.800 8.900 7 23h2.100l1.800-8 2.100 2v6h2v-7.500l-2.100-2 .6-3A7.300 7.300 0 0 0 19 13v-2a5 5 0 0 1-4.300-2.400l-1-1.600a2 2 0 0 0-2.500-.8L6 8.300V13h2V9.600z"/></svg></span><b>${esc}</b>`; break;
-    case 'hail': el.className = 'ug-hail'; el.innerHTML = `${HAIL}${esc ? `<b>${esc}</b>` : ''}`; break;
+    case 'hail': el.className = 'ug-hail'; el.innerHTML = `${spotPin('pickup')}${esc ? `<b>${esc}</b>` : ''}`; break;
     case 'noback': el.innerHTML = NOBACK; break;
     case 'road': el.className = 'ug-stop ug-road'; el.innerHTML = `<span></span><b>${esc}</b>`; break;
     case 'city': el.className = 'ug-stop ug-city'; el.innerHTML = `<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#12CDBB"><path d="M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.700V21h-3v-2H7v2H4v-2.300A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zm0 3v6h14V6zm2 8.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b>${esc}</b>`; break;
   }
 }
-/** Mashina to'xtatayotgan yo'lovchi: bosh, gavda va ko'tarilgan o'ng qo'l, yuzsiz. Logotip rangidan sal to'qroq */
-const HAIL = `<svg width="40" height="44" viewBox="0 0 40 44" style="overflow:visible" fill="#0B9A8E" aria-hidden="true"><circle cx="24" cy="7.700" r="6.300"/><path d="M3.700 9.300A3.200 3.200 0 0 1 8.300 4.900L18.700 15.400Q20 16.600 21.800 16.500L28.500 16.200C32.800 16.200 35 19 35.200 23L35.700 36a2.300 2.300 0 0 1-4.600.2L30.600 25.200a.55.55 0 0 0-1.100 0L29.300 40Q23 42.300 16.700 40V24.500Q16.700 23.200 15.800 22.200z"/></svg>`;
 /** Admin: bu joyda qayrilib bo'lmaydi */
 const NOBACK = '<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="17" r="14.500" fill="#fff" stroke="#D4574E" stroke-width="4"/><path d="M12.500 24v-9a4.500 4.500 0 0 1 9 0v5M18.500 18l3 3.200 3-3.200" stroke="#101817" stroke-width="2.600"/><path d="M7.500 7.500l19 19" stroke="#D4574E" stroke-width="3"/></svg>';
 const NEXT = '#6FD9CE';
@@ -66,7 +65,7 @@ const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#101817"><pa
 /** Nomi bosilganda chiqadigan belgilar */
 const NAMED = (k: MarkKind) => k === 'stop' || k === 'main' || k === 'walker' || k === 'road' || k === 'city';
 const SIZE: Record<MarkKind, [number, number]> = {
-  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [34, 44], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [40, 44], noback: [34, 34],
+  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [40, 52], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [40, 52], noback: [34, 34],
 };
 
 interface Props {
@@ -111,6 +110,8 @@ interface Props {
   pinText?: string | null;
   /** Belgi tepasidagi izoh: bu joy nima ekani */
   pinLabel?: string | null;
+  /** Markazdagi belgi nimani tanlayapti: minish yoki tushish joyi */
+  pinKind?: Spot;
   /** Piyoda yo'l (nuqtali chiziq) */
   walk?: LatLng[][] | null;
   /** Marshrutda yurgan mashina: orqada qolgan yo'l o'chib boradi */
@@ -134,7 +135,7 @@ function badge(no: number, color: string): ImageData {
 /** 16-masshtabda to'liq, uzoqlashgan sari kichrayadi */
 export const carScale = (z: number) => Math.max(0.36, Math.min(0.86, 0.79 * 2 ** ((z - 15.6) * 0.42)));
 
-export function LiveMap({ heat = null, marks, route, base = null, net, onNet, routeColor = '#4CCFC2', next = null, onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinText = null, pinLabel = null, walk = null, car = null, gift }: Props) {
+export function LiveMap({ heat = null, marks, route, base = null, net, onNet, routeColor = '#4CCFC2', next = null, onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinKind, pinText = null, pinLabel = null, walk = null, car = null, gift }: Props) {
   const { mfyCoords, cfg } = useLive();
   const { dark, tilt } = useLook();
   const darkRef = useRef(dark);
@@ -318,8 +319,9 @@ export function LiveMap({ heat = null, marks, route, base = null, net, onNet, ro
           m.addLayer({ id: 'mfy', type: 'symbol', source: 'mfy', minzoom: 12, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Medium'], 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11, 16, 15], 'text-max-width': 8, 'text-padding': 6 }, paint: { 'text-color': '#66716E', 'text-halo-color': '#fff', 'text-halo-width': 2 } }, 'place-village');
           m.addSource('walk', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'walk', type: 'line', source: 'walk', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#47524F', 'line-width': 5, 'line-dasharray': [0, 2, 2] } });
+          // Piyoda yo'laklari: faqat yaqinlashtirilganda, binolar bilan birga va juda xira
           m.addSource('foot', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          m.addLayer({ id: 'foot', type: 'line', source: 'foot', minzoom: 12.5, paint: { 'line-color': ['case', ['get', 'own'], '#00897D', '#98A5A2'], 'line-width': ['case', ['get', 'own'], 3.5, 1.6], 'line-dasharray': [2, 1.3] } }, 'walk');
+          m.addLayer({ id: 'foot', type: 'line', source: 'foot', minzoom: 14.5, paint: { 'line-color': '#98A5A2', 'line-width': 1.2, 'line-dasharray': [2, 1.6], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.5, 0.28, 17.5, 0.42] } }, 'walk');
           m.addSource('next', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'next-case', type: 'line', source: 'next', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 9 } });
           m.addLayer({ id: 'next', type: 'line', source: 'next', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': NEXT, 'line-width': 5.5, 'line-dasharray': [0, 2, 2] } });
@@ -600,6 +602,7 @@ export function LiveMap({ heat = null, marks, route, base = null, net, onNet, ro
     m.setPaintProperty('route-case', 'line-color', edge); m.setPaintProperty('near-case', 'line-color', edge); m.setPaintProperty('net-case', 'line-color', edge); m.setPaintProperty('next-case', 'line-color', edge);
     m.setPaintProperty('mfy', 'text-color', dark ? '#A9B6B3' : '#66716E'); m.setPaintProperty('mfy', 'text-halo-color', edge);
     m.setPaintProperty('walk', 'line-color', dark ? '#DCE5E3' : '#47524F'); m.setPaintProperty('base', 'line-color', dark ? '#EAF1EF' : '#101817');
+    m.setPaintProperty('foot', 'line-color', dark ? '#7E8C88' : '#98A5A2');
     m.setPaintProperty('bino', 'fill-extrusion-color', dark ? '#2F3A38' : '#DDE3E1');
   }, [dark, loaded]);
   // 3D: xarita yotqiziladi, haydaganda yurish tomoniga buriladi
@@ -614,10 +617,10 @@ export function LiveMap({ heat = null, marks, route, base = null, net, onNet, ro
     <>
       <div ref={box} className="absolute inset-0 z-0" />
       {pinned && (
-        <div className={`ug-pick ${lift ? 'up' : ''}`} style={{ left: `calc(50% + ${pad.left / 2}px)`, top: `calc(50% + ${(pad.top - pad.bottom) / 2}px)` }} aria-hidden="true">
+        <div className={`ug-pick ${lift ? 'up' : ''} ${pinKind ?? ''}`} style={{ left: `calc(50% + ${pad.left / 2}px)`, top: `calc(50% + ${(pad.top - pad.bottom) / 2}px)` }} aria-hidden="true">
           <span className="ground" />
           {pinLabel && !lift && <span className="say">{pinLabel}</span>}
-          <span className="stick"><span className="head">{pinText && !lift ? <><b>{num}</b><i>{unit?.replace('daqiqa', 'daq')}</i></> : <u />}</span></span>
+          <span className="stick"><span className="head">{pinKind ? <SpotGlyph k={pinKind} size={pinKind === 'pickup' ? 29 : 25} /> : !pinText && <u />}{pinText && !lift && <span className="min"><b>{num}</b><i>{unit?.replace('daqiqa', 'daq')}</i></span>}</span></span>
         </div>
       )}
       <div className="hush absolute right-3 z-[450] flex flex-col items-end gap-2" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>

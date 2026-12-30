@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.42)
+# SHAHARGA — sinov versiyasi (v0.43)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.43 da nima yangi
+
+- Minish joyi: yashil doirada qo'l cho'zgan odam. Tushish joyi: qora belgida bayroq. Xarita, manzil qatorlari va band qilishda bir xil (`src/components/spots.tsx`).
+- Piyoda yo'laklari faqat yaqinlashtirilganda, binolar bilan birga va juda xira ko'rinadi. Tuman chegarasi va temir yo'l ham xiraroq.
+- Butun mashina narxi kelish masofasi hisoblanmaguncha chiqmaydi (oldin tez bosilsa kelish haqi qo'shilmay qolishi mumkin edi).
 
 ## v0.42 da nima yangi
 

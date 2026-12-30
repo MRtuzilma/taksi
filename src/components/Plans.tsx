@@ -1,4 +1,5 @@
 // REJALI REYSLAR oynalari: yo'lovchi vaqtiga qarab joy band qiladi, haydovchi ketish vaqtini e'lon qiladi.
+import { SpotBadge } from './spots';
 import { useEffect, useMemo, useState } from 'react';
 import { bookableCars, carsOn, giveSeats, seatPrice } from '../live/dispatch';
 import { fmtKm, meters, som } from '../live/geo';
@@ -150,7 +151,7 @@ const closeTo = (t: number, l: string | undefined, d: Direction, v?: VehicleType
     <div className="overflow-hidden rounded-2xl border-[1.5px] border-line">
       {([[a, 'Qayerdan chiqasiz?', dir === 'toCity' ? 'home' : 'town'], [b, 'Qayerda tushasiz?', dir === 'toCity' ? 'town' : 'home']] as const).map(([p, t, k], i) => (
         <button key={k} onClick={() => setPick(k)} className={`flex min-h-[56px] w-full items-center gap-3 px-3.5 text-left ${i ? 'border-t border-line' : ''}`}>
-          <span className={`h-3.5 w-3.5 flex-none ${i ? 'rounded-[4px] bg-navy' : 'rounded-full border-[4px] border-brand'}`} />
+          <SpotBadge k={i ? 'drop' : 'pickup'} />
           <span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-semibold text-ink-3">{t}</span><span className="block truncate text-[15px] font-extrabold">{p?.label ?? 'Xaritadan belgilang'}</span></span>
           <span className="flex flex-none items-center gap-1 text-sm font-extrabold text-brand-ink"><Icon name="map" size={18} />Xarita</span>
         </button>
