@@ -349,7 +349,7 @@ export interface Config {
   /** SHAHAR CHEGARASI: admin nuqtalar bilan chizgan. Ichidagi yo'lovchida «mahallaga», tashqarisida «shaharga» o'zi tanlanadi. Faqat admin xaritasida ko'rinadi */
   zones?: Zone[];
   /** Yordam markazi: admin kiritadi */
-  help?: { tels: string[]; mail?: string; tg?: string };
+  help?: { tels: string[]; mail?: string; tg?: string; ig?: { p?: string; d?: string }; yt?: { p?: string; d?: string } };
   game?: Game;
   sur?: Sur[];
   auto?: Partial<Record<'snow' | 'rain' | 'cold', Rule>>;

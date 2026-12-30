@@ -1,3 +1,4 @@
+import { socialName, socialUrl } from '../src/live/social';
 import { carKinds, guideFor, newsFor, privacyFor, pubDrivers, pubLines, slogan, svcOf, type Svc } from '../src/live/svc';
 import { GUIDE_D, GUIDE_P, NEWS, PRIVACY, type Part } from '../src/live/about';
 import { crosses, insertAt } from '../src/live/zone';
@@ -475,6 +476,13 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Mashinalar: faqat yoqiq turdagisi ko‘rinadi, boshlangan safardagisi qoladi', ids(all) === 'damas,erkin,birga' && ids(noFree) === 'damas,birga' && ids(noLine) === 'erkin,birga' && ids(noLine, [{ ...order, state: 'taken', assign: { driverId: 'damas' } } as unknown as OrderView]) === 'damas,erkin,birga');
   check('Yo‘nalishlar: boshlangan safarniki tugaguncha qoladi', pubLines(noLine, [{ id: 'l' }, { id: 'k' }], []).length === 0 && pubLines(noLine, [{ id: 'l' }, { id: 'k' }], [{ lineId: 'k' }])[0].id === 'k' && pubLines(noFree, [{ id: 'l' }], []).length === 1);
   check('Ro‘yxatdan o‘tishda mashina turi', carKinds(noLine, []).join() === 'yengil' && carKinds(noFree, [{ car: false }]).join() === 'damas' && carKinds(noFree, [{ car: false }, {}]).length === 2 && carKinds(all, [{ car: false }]).length === 2);
+}
+
+{ // INSTAGRAM VA YOUTUBE HAVOLALARI
+  const Y = (s: string) => socialUrl('yt', s), I = (s: string) => socialUrl('ig', s);
+  check('Havola: nomdan ham, to‘liq manzildan ham', Y('@shaharga') === 'https://www.youtube.com/@shaharga' && I('shaharga.uz_1') === 'https://www.instagram.com/shaharga.uz_1/' && I('instagram.com/shaharga?igsh=abc') === 'https://www.instagram.com/shaharga' && Y('https://m.youtube.com/watch?v=abc123&si=x') === 'https://www.youtube.com/watch?v=abc123' && Y('youtu.be/abc?si=1') === 'https://youtu.be/abc' && Y('youtube.com/playlist?list=PL1') === 'https://www.youtube.com/playlist?list=PL1' && Y('  ') === '');
+  check('Begona sayt, soxta manzil va adashgan maydon qabul qilinmaydi', [Y('https://evil.com/@shaharga'), Y('https://youtube.com.evil.uz/@a'), Y('https://a@youtube.com:81/x'), Y('javascript:alert(1)'), Y('youtube.com'), I('https://youtube.com/@shaharga'), I('instagram.com')].every((x) => x === null));
+  check('Havola nomi', socialName('https://www.youtube.com/@shaharga') === '@shaharga' && socialName('https://www.instagram.com/shaharga/') === '@shaharga' && socialName('https://youtu.be/abc') === '');
 }
 
 { // HISOB va cashback

@@ -1,6 +1,10 @@
-# SHAHARGA — sinov versiyasi (v0.40)
+# SHAHARGA — sinov versiyasi (v0.41)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.41 da nima yangi
+
+- Yordam markazida YouTube va Instagram: video qo'llanma va yangiliklar, yo'lovchi va haydovchiga alohida havola. Telegram va Gmail o'z belgisi bilan. Admin → Sozlama → Yordam va aloqa. Havola tekshiruvi: `src/live/social.ts`.
 
 ## v0.40 da nima yangi
 
