@@ -6,6 +6,7 @@
 
 - Tugma va fonlardagi qora o'rniga to'q feruza `#066057` (`src/index.css`, `--navy`), tushish joyi belgisi ham. Yozuvlar, logotip va minish joyidagi odamcha qora.
 - Minish joyidagi odamning qo'li 45–70° orasida tebranadi.
+- Belgi yozuvlari o'ng tomonda, shaffof fonda (balandligi belgi boshi bilan teng, belgiga yaqin 20 % da yo'qoladi). Marshrut chizig'i ingichkaroq.
 
 ## v0.43 da nima yangi
 

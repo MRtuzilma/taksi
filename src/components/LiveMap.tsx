@@ -18,7 +18,7 @@ import { onPath } from '../live/walk';
 import { carLayer } from './cars3d';
 import type { LatLng } from '../live/types';
 import { badgeColors, topView } from './cars';
-import { SpotGlyph, spotPin, type Spot } from './spots';
+import { SpotGlyph, spotPin, twoLines, type Spot } from './spots';
 import { Icon } from './ui';
 
 export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road' | 'hail' | 'noback';
@@ -49,10 +49,10 @@ function render(el: HTMLElement, kind: MarkKind, label: string, color?: string) 
       el.innerHTML = `<span class="ring2"></span>${PERSON(kind === 'pass-green' ? '#12CDBB' : kind === 'pass-yellow' ? '#FFFFFF' : '#066057', kind === 'pass-blue' ? '#fff' : '#101817')}<b>${esc}</b>`;
       break;
     case 'pickup': el.className = 'ug-pin'; el.innerHTML = PIN('#12CDBB', '<circle cx="17" cy="17" r="6" fill="#066057"/>'); break;
-    case 'drop': el.className = 'ug-hail ug-drop'; el.innerHTML = `${spotPin('drop')}${esc ? `<b>${esc}</b>` : ''}`; break;
+    case 'drop': el.className = 'ug-hail ug-drop'; el.innerHTML = `${spotPin('drop')}${esc ? `<b>${twoLines(esc).join('<br>')}</b>` : ''}`; break;
     case 'stop': case 'main': el.className = `ug-stop${kind === 'main' ? ' ug-main' : ''}`; el.innerHTML = `<span>${kind === 'main' ? STAR : ''}</span><b>${esc}<u>Tanlash</u></b>`; break;
     case 'walker': el.className = 'ug-stop ug-walker'; el.innerHTML = `<span><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><circle cx="13" cy="4" r="2.300"/><path d="M9.800 8.900 7 23h2.100l1.800-8 2.100 2v6h2v-7.500l-2.100-2 .6-3A7.300 7.300 0 0 0 19 13v-2a5 5 0 0 1-4.300-2.400l-1-1.600a2 2 0 0 0-2.500-.8L6 8.300V13h2V9.600z"/></svg></span><b>${esc}</b>`; break;
-    case 'hail': el.className = 'ug-hail'; el.innerHTML = `${spotPin('pickup')}${esc ? `<b>${esc}</b>` : ''}`; break;
+    case 'hail': el.className = 'ug-hail'; el.innerHTML = `${spotPin('pickup')}${esc ? `<b>${twoLines(esc).join('<br>')}</b>` : ''}`; break;
     case 'noback': el.innerHTML = NOBACK; break;
     case 'road': el.className = 'ug-stop ug-road'; el.innerHTML = `<span></span><b>${esc}</b>`; break;
     case 'city': el.className = 'ug-stop ug-city'; el.innerHTML = `<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.700V21h-3v-2H7v2H4v-2.300A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zm0 3v6h14V6zm2 8.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b>${esc}</b>`; break;
@@ -323,13 +323,13 @@ export function LiveMap({ heat = null, marks, route, base = null, net, onNet, ro
           m.addSource('foot', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'foot', type: 'line', source: 'foot', minzoom: 14.5, paint: { 'line-color': '#98A5A2', 'line-width': 1.2, 'line-dasharray': [2, 1.6], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.5, 0.28, 17.5, 0.42] } }, 'walk');
           m.addSource('next', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          m.addLayer({ id: 'next-case', type: 'line', source: 'next', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 9 } });
-          m.addLayer({ id: 'next', type: 'line', source: 'next', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': NEXT, 'line-width': 5.5, 'line-dasharray': [0, 2, 2] } });
+          m.addLayer({ id: 'next-case', type: 'line', source: 'next', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 7.2 } });
+          m.addLayer({ id: 'next', type: 'line', source: 'next', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': NEXT, 'line-width': 4.2, 'line-dasharray': [0, 2, 2] } });
           m.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          m.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 11 } });
+          m.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 8.5 } });
           m.addSource('route-near', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          m.addLayer({ id: 'near-case', type: 'line', source: 'route-near', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 11 } });
-          for (const [id, source] of [['route', 'route'], ['near', 'route-near']]) m.addLayer({ id, type: 'line', source, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': routeColor, 'line-width': 7 } });
+          m.addLayer({ id: 'near-case', type: 'line', source: 'route-near', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 8.5 } });
+          for (const [id, source] of [['route', 'route'], ['near', 'route-near']]) m.addLayer({ id, type: 'line', source, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': routeColor, 'line-width': 5.2 } });
           m.addLayer(carLayer(() => (tiltRef.current && panelRef.current ? [...markers.current.values()].filter((c) => c.kind === 'damas' || c.kind === 'yengil').map((c) => ({ at: c.shown, deg: c.deg, v: c.kind as 'damas' | 'yengil', color: c.color })) : []), carScale));
           m.moveLayer('walk', 'mashina3d'); // piyoda chizig'i mashina yo'li ustida ko'rinsin
           if (import.meta.env.DEV) (box.current as unknown as { map: unknown }).map = m;
@@ -619,8 +619,7 @@ export function LiveMap({ heat = null, marks, route, base = null, net, onNet, ro
       {pinned && (
         <div className={`ug-pick ${lift ? 'up' : ''} ${pinKind ?? ''}`} style={{ left: `calc(50% + ${pad.left / 2}px)`, top: `calc(50% + ${(pad.top - pad.bottom) / 2}px)` }} aria-hidden="true">
           <span className="ground" />
-          {pinLabel && !lift && <span className="say">{pinLabel}</span>}
-          <span className="stick"><span className="head">{pinKind ? <SpotGlyph k={pinKind} size={pinKind === 'pickup' ? 29 : 25} /> : !pinText && <u />}{pinText && !lift && <span className="min"><b>{num}</b><i>{unit?.replace('daqiqa', 'daq')}</i></span>}</span></span>
+          <span className="stick"><span className="head">{pinKind ? <SpotGlyph k={pinKind} size={pinKind === 'pickup' ? 29 : 25} /> : !pinText && <u />}{pinText && !lift && <span className="min"><b>{num}</b><i>{unit?.replace('daqiqa', 'daq')}</i></span>}{pinLabel && !lift && <span className="say"><span>{twoLines(pinLabel)[0]}<br />{twoLines(pinLabel)[1]}</span></span>}</span></span>
         </div>
       )}
       <div className="hush absolute right-3 z-[450] flex flex-col items-end gap-2" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>

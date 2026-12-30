@@ -82,7 +82,6 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .ug-pick.pickup .head, .ug-pick.drop .head { flex-direction: row; gap: 2px; min-width: 46px; height: 46px; border-radius: 23px; }
 .ug-pick.drop .stick { background: #066057; }
 .ug-pick.drop .head { background: #066057; border-radius: 13px; }
-.ug-pick.pickup .say { background: #D3F5F0; color: #07675E; } .ug-pick.pickup .say, .ug-pick.drop .say { bottom: 75px; }
 .ug-pick.up .stick { transform: translateY(-18px); animation: none; }
 .ug-pick.up .ground { transform: scale(1.7); opacity: .55; }
 @keyframes ug-drop { 0% { transform: translateY(-18px); } 60% { transform: translateY(2px); } 80% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
@@ -94,16 +93,15 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 @media (prefers-reduced-motion: reduce) { .ug-arm { animation: none !important; } }
 
 /* Belgi va minish joyi izohi */
-.ug-pick .say { position: absolute; bottom: 67px; left: 0; transform: translateX(-50%); white-space: nowrap; }
-.ug-hail { filter: drop-shadow(0 2px 2.5px rgba(8, 40, 37, .38)); }
-.ug-hail svg { position: absolute; inset: 0; }
-.ug-hail b { position: absolute; left: calc(100% + 3px); top: 9px; width: max-content; max-width: 74px; padding: 4px 7px; border-radius: 9px; background: #D3F5F0; color: #07675E; font: 700 11px/1.2 'Manrope Variable', Manrope, sans-serif; box-shadow: 0 1px 4px rgba(8, 40, 37, .22); transition: opacity .45s ease; }
-.ug-drop b { background: #066057; color: #fff; }
+.ug-hail > svg { position: absolute; inset: 0; filter: drop-shadow(0 2px 2.5px rgba(8, 40, 37, .38)); }
+/* Belgi yozuvi: o'ng tomonda, balandligi belgi boshi bilan teng. Shaffof fon o'ngdan 80 % gacha bir xil, keyin belgigacha asta yo'qoladi */
+.ug-pick .say, .ug-hail b { position: absolute; display: flex; align-items: center; box-sizing: border-box; width: max-content; text-align: left; color: rgb(var(--ink)); background: linear-gradient(to left, rgb(var(--surface) / .78) 80%, rgb(var(--surface) / 0) 100%); text-shadow: 0 0 3px rgb(var(--surface)), 0 0 3px rgb(var(--surface)); transition: opacity .45s ease; }
+.ug-pick .say { left: 100%; top: -2.5px; height: 46px; padding: 0 14px 0 12px; border-radius: 0 23px 23px 0; font: 800 13px/1.2 'Manrope Variable', Manrope, sans-serif; }
+.ug-hail b { left: 38px; top: 0; height: 39px; padding: 0 12px 0 10px; border-radius: 0 20px 20px 0; font: 800 12px/1.2 'Manrope Variable', Manrope, sans-serif; }
 [data-quiet] .ug-hail b { opacity: 0; transition-duration: .12s; }
 /* Xarita surilganda yoki bosilganda birga yo'qolib, birga chiqadigan tugmalar */
 .hush { transition: opacity .55s ease, visibility 0s; }
 [data-quiet] .hush { opacity: 0; visibility: hidden; transition: opacity .16s ease, visibility 0s .16s; }
-.ug-pick .say { font: 800 13px/1 'Manrope Variable', Manrope, sans-serif; background: #066057; color: #fff; padding: 7px 11px; border-radius: 12px; box-shadow: 0 3px 10px rgba(16, 24, 23, .3); }
 
 /* ---------- Tugmalar: tekis, yengil soya ---------- */
 button { transition: transform .08s ease, box-shadow .12s ease, background-color .15s ease; }
