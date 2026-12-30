@@ -52,7 +52,7 @@ const F = { reg: ['Noto Sans Regular'], med: ['Noto Sans Medium'] };
 
 /** Yandex uslubiga yaqin, toza va o'qilishi oson xarita ko'rinishi. */
 /** Kunduzgi rang → tungi rang */
-const NIGHT: Record<string, string> = { '#F4F6F5': '#1A2120', '#DCEBD8': '#1D2B25', '#DDE5D5': '#1E2926', '#ECEEED': '#202827', '#F0F1EF': '#202827', '#EFF1F0': '#1D2524', '#C3DFEA': '#16333F', '#AFD3E2': '#1B3F4D', '#B7BFBD': '#4A5653', '#A9A9B3': '#4A5653', '#DCCB9E': '#4B4632', '#D9DEDC': '#2A3432', '#F5E3B3': '#6A6040', '#FAF0D2': '#544F3A', '#FFFFFF': '#36413F', '#5A6562': '#B4C0BD', '#5E8FA3': '#7FB2C6', '#7C8784': '#8B9794', '#36413E': '#CBD5D2', '#052F2B': '#EAF1EF' };
+const NIGHT: Record<string, string> = { '#F4F6F5': '#1A2120', '#DCEBD8': '#1D2B25', '#DDE5D5': '#1E2926', '#ECEEED': '#202827', '#F0F1EF': '#202827', '#EFF1F0': '#1D2524', '#C3DFEA': '#16333F', '#AFD3E2': '#1B3F4D', '#B7BFBD': '#4A5653', '#A9A9B3': '#4A5653', '#DCCB9E': '#4B4632', '#D9DEDC': '#2A3432', '#F5E3B3': '#6A6040', '#FAF0D2': '#544F3A', '#FFFFFF': '#36413F', '#5A6562': '#B4C0BD', '#5E8FA3': '#7FB2C6', '#7C8784': '#8B9794', '#36413E': '#CBD5D2', '#101817': '#EAF1EF' };
 export function offlineStyle(dark = false): StyleSpecification {
   const s = dayStyle();
   if (!dark) return s;
@@ -99,7 +99,7 @@ function dayStyle(): StyleSpecification {
         paint: { 'text-color': '#36413E', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 } },
       { id: 'place-town', type: 'symbol', source: src, 'source-layer': 'place', filter: ['match', ['get', 'kind'], ['town', 'city'], true, false],
         layout: { 'text-field': ['get', 'name'], 'text-font': F.med, 'text-size': ['interpolate', ['linear'], ['zoom'], 7, 12, 12, 18, 15, 22] },
-        paint: { 'text-color': '#052F2B', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2.5 } },
+        paint: { 'text-color': '#101817', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2.5 } },
     ],
   };
 }

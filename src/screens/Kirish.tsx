@@ -23,7 +23,7 @@ export default function Kirish() {
           <span className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-2xl bg-white"><Icon name="user" size={28} /></span>
           <span className="flex flex-1 flex-col gap-0.5 text-left">
             <span className="text-[19px] font-extrabold">Yo‘lovchiman</span>
-            <span className="text-[13px] text-[#052F2B]">Manzilimga borish uchun avtomobil topaman.</span>
+            <span className="text-[13px] text-[#101817]">Manzilimga borish uchun avtomobil topaman.</span>
           </span>
           <Icon name="next" />
         </Link>

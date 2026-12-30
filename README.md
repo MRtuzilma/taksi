@@ -4,7 +4,7 @@
 
 ## v0.44 da nima yangi
 
-- Ikkinchi rang qora emas, to'q feruza: `#066057` (belgi, fon, logotip), yozuvlar `#052F2B`. Qiymatlar: `src/index.css` (`--navy`, `--ink`). Ilova belgisi va reklama rasmi ham.
+- Tugma va fonlardagi qora o'rniga to'q feruza `#066057` (`src/index.css`, `--navy`), tushish joyi belgisi ham. Yozuvlar, logotip va minish joyidagi odamcha qora.
 - Minish joyidagi odamning qo'li 45–70° orasida tebranadi.
 
 ## v0.43 da nima yangi

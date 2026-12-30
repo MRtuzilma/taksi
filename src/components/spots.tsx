@@ -1,11 +1,11 @@
 // MINISH VA TUSHISH BELGILARI: hamma joyda bir xil. Minish: yashil doira, qo'l cho'zgan odam. Tushish: to'q feruza to'rtburchak, marra bayrog'i.
 /** Mashina to'xtatayotgan odam (40×44): qo'li tanadan 55° yonga cho'zilgan, xaritada 45–70° orasida tebranadi (index.css, .ug-arm) */
-const MAN = '<circle cx="24" cy="7.700" r="6.300"/><path d="M21.500 16.400L28.500 16.200C32.800 16.200 35 19 35.200 23L35.700 36a2.300 2.300 0 0 1-4.600.2L30.600 25.200a.55.55 0 0 0-1.100 0L29.300 40Q23 42.300 16.700 40V21.500Q16.700 16.500 21.500 16.400z"/><path class="ug-arm" d="M20 19.600L6.900 28.800" stroke="#066057" stroke-width="5.800" stroke-linecap="round"/>';
+const MAN = '<circle cx="24" cy="7.700" r="6.300"/><path d="M21.500 16.400L28.500 16.200C32.800 16.200 35 19 35.200 23L35.700 36a2.300 2.300 0 0 1-4.600.2L30.600 25.200a.55.55 0 0 0-1.100 0L29.300 40Q23 42.300 16.700 40V21.500Q16.700 16.500 21.500 16.400z"/><path class="ug-arm" d="M20 19.600L6.900 28.800" stroke="#101817" stroke-width="5.800" stroke-linecap="round"/>';
 /** Marra bayrog'i (24×24) */
 const FLAG = '<rect x="4" y="2" width="2.600" height="20.500" rx="1.300" fill="#fff"/><path d="M6.600 3.500h13.400v10.200H6.600z" fill="#fff"/><path d="M6.600 3.500h4.500v3.400H6.600zM15.600 3.500H20v3.400h-4.400zM11.100 6.900h4.500v3.400h-4.500zM6.600 10.300h4.500v3.400H6.600zM15.600 10.300H20v3.400h-4.400z" fill="#066057"/><path d="M6.600 3.500h13.400v10.200H6.600z" fill="none" stroke="#fff" stroke-width="1.300"/>';
 export type Spot = 'pickup' | 'drop';
 const glyph = (k: Spot, w: number, x: number, y: number) => (k === 'pickup'
-  ? `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 40 44" fill="#066057">${MAN}</svg>`
+  ? `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 40 44" fill="#101817">${MAN}</svg>`
   : `<svg x="${x}" y="${y}" width="${w}" height="${w}" viewBox="0 0 24 24">${FLAG}</svg>`);
 /** Xaritadagi belgi: uchi aynan joyni ko'rsatadi (40×52) */
 export const spotPin = (k: Spot) => `<svg width="40" height="52" viewBox="0 0 40 52" aria-hidden="true">${k === 'pickup'
