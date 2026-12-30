@@ -86,6 +86,12 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .ug-pick.up .ground { transform: scale(1.7); opacity: .55; }
 @keyframes ug-drop { 0% { transform: translateY(-18px); } 60% { transform: translateY(2px); } 80% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
 
+/* Minish joyidagi odam qo'l silkitadi: 45–55° */
+.ug-arm { transform-box: view-box; transform-origin: 20px 19.6px; }
+.ug-pick .ug-arm, .ug-hail .ug-arm { animation: ug-wave .7s ease-in-out infinite alternate; }
+@keyframes ug-wave { from { transform: rotate(0deg); } to { transform: rotate(-10deg); } }
+@media (prefers-reduced-motion: reduce) { .ug-arm { animation: none !important; } }
+
 /* Belgi va minish joyi izohi */
 .ug-pick .say { position: absolute; bottom: 67px; left: 0; transform: translateX(-50%); white-space: nowrap; }
 .ug-hail { filter: drop-shadow(0 2px 2.5px rgba(8, 40, 37, .38)); }
