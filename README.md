@@ -7,6 +7,7 @@
 - Tugma va fonlardagi qora o'rniga to'q feruza `#066057` (`src/index.css`, `--navy`), tushish joyi belgisi ham. Yozuvlar, logotip va minish joyidagi odamcha qora.
 - Minish joyidagi odamning qo'li 45–70° orasida tebranadi.
 - Belgi yozuvlari o'ng tomonda, shaffof fonda (balandligi belgi boshi bilan teng, belgiga yaqin 20 % da yo'qoladi). Marshrut chizig'i ingichkaroq.
+- Ilova nomi harakatli: «Shaharda» → «Shaharga» (`Wordmark` ui.tsx, harflar `src/components/word.ts`, harakat `index.css` `.word-*`, ochilish oynasi `index.html`). Harakatsiz rasmda ustun ham, dum ham turadi (`public/reklama.png`).
 
 ## v0.43 da nima yangi
 

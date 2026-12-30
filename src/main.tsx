@@ -15,9 +15,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   ),
 );
 
-// Kirish oynasi: logotip kamida 1,3 soniya ko'rinadi, keyin ohista yo'qoladi
+// Kirish oynasi: logotip kamida 1,7 soniya ko'rinadi, keyin ohista yo'qoladi
 setTimeout(() => {
   const s = document.getElementById('splash');
   s?.classList.add('off');
   setTimeout(() => s?.remove(), 400);
-}, Math.max(300, 1300 - performance.now()));
+}, Math.max(300, 1700 - performance.now()));

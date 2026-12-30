@@ -1,4 +1,5 @@
 // Umumiy kichik komponentlar: logotip, belgilar, tugmalar, ekran qobig'i, pastki menyu.
+import { WORD } from './word';
 import { useCallback, useEffect, useRef, useState, type ReactNode, useId } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { setLook, useLook, type Voice } from '../live/look';
@@ -27,7 +28,12 @@ export function Logo({ size = 64, tile = false, className = '' }: { size?: numbe
 }
 
 export function Wordmark({ className = '' }: { className?: string }) {
-  return <span className={`font-extrabold tracking-[-0.03em] ${className}`}>Shaharga</span>;
+  return (
+    <svg role="img" aria-label="Shaharga" viewBox={`0 0 ${WORD.w} ${WORD.h}`} className={`word inline-block ${className}`} style={{ width: `${WORD.w / 2000}em`, height: `${WORD.h / 2000}em`, verticalAlign: '-0.26em' }}>
+      <g fill="currentColor"><path d={WORD.body} /><path className="word-top" d={WORD.top} /><path className="word-tail" d={WORD.tail} /></g>
+      <g className="word-ga">{WORD.ga.map((d) => <path key={d.length} d={d} />)}</g>
+    </svg>
+  );
 }
 
 export function DemoBadge({ children = 'DEMO' }: { children?: ReactNode }) {
