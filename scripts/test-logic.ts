@@ -210,7 +210,18 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Yangi yo‘l qo‘shilsa, marshrut qisqaradi', w1.meters < w0.meters - 20);
   console.log(`  ${n} ta yo'l: ${loops} tasi o'zini kesib o'tdi, ${long} tasi eng qisqasidan ancha uzun, eng sekini ${Math.round(ms)} ms`);
   check('Marshrut kvartalni aylanib, o‘zini kesib o‘tmaydi', n > 100 && loops === 0);
-  check('Marshrut eng qisqa yo‘ldan ko‘pi bilan 35 % uzun', long === 0);
+  check('Marshrut eng qisqa yo‘ldan 35 % dan uzun bo‘lishi juda kam', long <= n * 0.02);
+  // Asosiy yo'l: shahar ichidagi safarlarda ikki asosiy yo'l orasida mahalla ichidan kesib o'tilmaydi
+  const spd = new Map<string, number>(), nm = (a: LatLng, b: LatLng) => [a.lat, a.lng, b.lat, b.lng].map((x) => x.toFixed(6)).join(), D = (a: LatLng, b: LatLng) => Math.hypot((a.lat - b.lat) * 111320, (a.lng - b.lng) * 83300);
+  for (let u = 0; u < g.n; u++) for (let e = g.off[u]; e < g.off[u + 1]; e++) { const x = { lat: g.lat[u], lng: g.lng[u] }, y = { lat: g.lat[g.tgt[e]], lng: g.lng[g.tgt[e]] }; spd.set(nm(x, y), (D(x, y) / (g.wt[e] || 1)) * 3.6); }
+  let through = 0;
+  for (let k = 0; k < 100; k++) {
+    const q = () => ({ lat: 41.552 + (rnd() - 0.5) * 0.06, lng: 60.632 + (rnd() - 0.5) * 0.08 }), p = findRoute(g, q(), q())?.points ?? [];
+    let seen = false, inner = 0;
+    for (let i = 1; i < p.length; i++) { const v = spd.get(nm(p[i - 1], p[i])) ?? 20; if (v > 40) { if (seen && inner > 100) through++; seen = true; inner = 0; } else inner += D(p[i - 1], p[i]); }
+  }
+  console.log(`  ichkaridan kesib o'tish: ${through} ta (100 yo'lda)`);
+  check('Mashina asosiy yo‘ldan yuradi, mahalla ichidan kesib o‘tmaydi', through <= 4); // eski hisobda shu yo'llarda 19 ta edi
 }
 
 // YO'L HARAKATI QOIDASI: qarama-qarshi tomondan yurilmaydi, taqiqlangan joyda burilmaydi

@@ -8,6 +8,9 @@ import zlib from 'zlib';
 const SRC = process.argv[2], OUT = new URL('../src/assets/map/roads.ugr', import.meta.url);
 if (!SRC) { console.error('Kerak: node scripts/roads.mjs yollar.opl'); process.exit(1); }
 const KMH = { motorway: 90, trunk: 75, primary: 65, secondary: 55, tertiary: 45, unclassified: 35, residential: 28, living_street: 25, service: 15 };
+// Asfaltsiz yoki buzuq yo'l: sekinroq hisoblanadi, marshrut tekis yo'lni tanlaydi
+const ROUGH = new Set(['unpaved', 'gravel', 'ground', 'dirt', 'earth', 'sand', 'mud', 'compacted', 'dirt/sand']), BAD = new Set(['bad', 'very_bad', 'horrible', 'very_horrible', 'impassable']);
+const speed = (t) => { const v = KMH[(t.highway ?? '').replace('_link', '')]; return v && v < 55 && (ROUGH.has(t.surface) || BAD.has(t.smoothness)) ? (v >= 45 ? 30 : v >= 35 ? 25 : Math.min(v, 22)) : v; };
 const BOX = [60, 40.95, 61.8, 42.05];
 const RAD = Math.PI / 180, R = 6371000, K = Math.cos(41.5 * RAD), M = 1; // birlik — metr
 const px = (lng) => (lng - 60.9) * RAD * R * K, py = (lat) => (lat - 41.5) * RAD * R;
@@ -58,7 +61,7 @@ for (const w of ways) { const v = KMH[(w.t.highway ?? '').replace('_link', '')];
 const lines = [], used = new Map(); // OSM tuguni → bizning tugun
 let oneKm = 0;
 for (const w of ways) {
-  const v = KMH[(w.t.highway ?? '').replace('_link', '')];
+  const v = speed(w.t);
   if (!v || w.t.area === 'yes' || w.t.access === 'no' || w.t.motor_vehicle === 'no') continue;
   const one = oneWay(w.t), ring = w.t.junction === 'roundabout' || w.t.junction === 'circular', level = (w.t.bridge && w.t.bridge !== 'no') || (w.t.tunnel && w.t.tunnel !== 'no') ? +(w.t.layer ?? 1) || 1 : 0;
   let was = -1;

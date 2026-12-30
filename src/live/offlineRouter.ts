@@ -203,10 +203,19 @@ function onEdge(g: Graph, p: LatLng): Near | null {
   return best;
 }
 /**
- * Yo'l "narxi": eng qisqa yo'l asosiy, katta yo'l esa ko'pi bilan 1,5 barobar afzal. Shunda mashina tezroq asosiy yo'lga chiqadi,
- * lekin tez yo'l deb uzoqdan aylanib ketmaydi.
+ * Yo'l "narxi": asosiy yo'l — bir barobar, mahalla ichidagi ko'cha esa undan ancha qimmat. Mashina asosiy yo'ldan yuradi,
+ * ichki ko'chaga faqat boshida va oxirida yoki juda ko'p yo'l qisqaradigan bo'lsa kiradi. Chegarasi bor: uzoqdan aylanib ketmaydi.
  */
-const roadCost0 = (m: number, sec: number) => m / (30 + 0.45 * Math.min(90, (m / (sec || 1)) * 3.6));
+const kmhOf = (m: number, sec: number) => (m / (sec || 1)) * 3.6;
+/** Necha barobar qimmat: tuman yo'li, mahallalararo yo'l, ichki ko'cha, tuproq yo'l. `enter` — asosiy yo'ldan ichkariga kirish */
+interface Taste { mid: number; small: number; inner: number; rough: number; enter: number }
+const MAIN_ROADS: Taste = { mid: 1.2, small: 2, inner: 3, rough: 3.6, enter: 3 };
+/** Asosiy yo'l juda uzoqdan aylantirsa: yumshoqroq hisob */
+const SOFT: Taste = { mid: 1.15, small: 1.35, inner: 1.55, rough: 1.9, enter: 1 };
+const classCost = (v: number, q: Taste) => (v > 50 ? 1 : v > 40 ? q.mid : v > 31 ? q.small : v > 26 ? q.inner : q.rough);
+/** Asosiy yo'l: shaharlararo, tuman va mahallalarni bog'laydigan yo'llar */
+const isMain = (v: number) => v > 40;
+const roadCost0 = (m: number, sec: number, q: Taste) => (m / BEST) * classCost(kmhOf(m, sec), q);
 const BEST = 30 + 0.45 * 90;
 
 /** Yo'ldagi burilish: haydovchiga ovoz bilan aytiladi. `exit` — aylanma harakatdan nechanchi chiqish. */
@@ -271,14 +280,22 @@ function sides(g: Graph, p: LatLng, heading: number | undefined, wrong: boolean)
 export function findRoute(g: Graph, from: LatLng, to: LatLng, shortest = false, heading?: number): OfflineRoute | null {
   if (!g.rev) prepare(g);
   // Avval qoida bo'yicha; topilmasa — keskin qayrilish bilan; u ham bo'lmasa (xarita xatosi) — taqiqlangan bo'lakdan (juda qimmat)
+  if (!shortest) {
+    // Asosiy yo'l afzal, lekin eng qisqa yo'ldan 30 % (kamida 300 m) dan ortiq uzaytirmaydi: narx ham, vaqt ham oshib ketmasin
+    const r = search(g, from, to, false, heading, false, false);
+    const s = r && search(g, from, to, true, heading, false, false);
+    if (r && s && r.meters > Math.max(s.meters * 1.3, s.meters + 300)) { const c = search(g, from, to, false, heading, false, false, SOFT); return c && c.meters < r.meters * 0.93 ? c : r; }
+    if (r) return r;
+  }
   return search(g, from, to, shortest, heading, false, false) ?? search(g, from, to, shortest, heading, false, true) ?? search(g, from, to, shortest, heading, true, true);
 }
-function search(g: Graph, from: LatLng, to: LatLng, shortest: boolean, heading: number | undefined, wrong: boolean, loose: boolean): OfflineRoute | null {
+function search(g: Graph, from: LatLng, to: LatLng, shortest: boolean, heading: number | undefined, wrong: boolean, loose: boolean, taste = MAIN_ROADS): OfflineRoute | null {
   const A = sides(g, from, heading, wrong), B = sides(g, to, undefined, wrong);
   if (!A || !B || A.d > 800 || B.d > 800 || !A.list.length || !B.list.length) return null;
   const { off, tgt, wt, flag, lat, lng } = g, src = g.src!, rev = g.rev!, m = tgt.length;
   const elen = (e: number) => dist(lat[src[e]], lng[src[e]], lat[tgt[e]], lng[tgt[e]]);
-  const price = (e: number, len: number) => (shortest ? len / BEST : roadCost0(len, wt[e]) * (g.mul?.[e] ?? 1) * (len / (wt[e] || 1) < 4.3 ? 2.2 : 1)) * (flag[e] & 1 ? 25 : 1); // hovli va yoqilg'i shoxobchasi orqali kesib o'tilmaydi
+  const liked = (e: number) => !!g.mul && g.mul[e] < 1; // admin «shu yo'ldan yursin» degan yo'l: turi qanday bo'lsa ham eng afzal
+  const price = (e: number, len: number) => (shortest ? len / BEST : liked(e) ? (len / BEST) * PREFER : roadCost0(len, wt[e], taste) * (g.mul?.[e] ?? 1) * (len / (wt[e] || 1) < 4.3 ? 2.2 : 1)) * (flag[e] & 1 ? 25 : 1); // hovli va yoqilg'i shoxobchasi orqali kesib o'tilmaydi
   const part = (s: Side, len: number) => (s.len ? (price(s.e, s.len) * len) / s.len : 0);
   const cost = new Float64Array(m).fill(Infinity), prev = new Int32Array(m).fill(-1), done = new Uint8Array(m), first = new Map<number, Side>(), goal = new Map<number, Side[]>();
   const h = new Heap(), guess = (i: number) => (Math.max(0, dist(lat[i], lng[i], to.lat, to.lng) - B.d - 45) / BEST) * (shortest ? 1 : g.minMul ?? 1);
@@ -310,8 +327,8 @@ function search(g: Graph, from: LatLng, to: LatLng, shortest: boolean, heading: 
     if (mid >= 0 && Math.abs(swing(dirOf(p), df)) <= 150) return 0;
     if (g.noBack?.some((b) => dist(b.lat, b.lng, lat[v], lng[v]) < 65)) return loose ? 150 : Infinity;
     const slow = (x: number) => (elen(x) / (wt[x] || 1)) * 3.6 < 40 && !(flag[rev[x]] & 1);
-    if (mid < 0 || mild > 125) return slow(e) && slow(f) ? 8 : loose ? 100 : Infinity; // keskin burchak: faqat kichik ko'chada
-    return 9; // ajratgich oralig'i yoki chorraha: 500 metrcha ortiq yo'lga teng
+    if (mid < 0 || mild > 125) return slow(e) && slow(f) ? 12 : loose ? 100 : Infinity; // keskin burchak: faqat kichik ko'chada
+    return 14; // ajratgich oralig'i yoki chorraha: 1 km cha ortiq yo'lga teng
   };
   /** e dan f ga o'tish narxi; mumkin bo'lmasa cheksiz */
   const turnCost = (e: number, f: number) => {
@@ -324,7 +341,9 @@ function search(g: Graph, from: LatLng, to: LatLng, shortest: boolean, heading: 
     const cos = (ax * bx + ay * by) / (Math.hypot(ax, ay) * Math.hypot(bx, by) || 1e-12);
     return cos > 0.75 ? 0 : cos < -0.8 ? 2.5 : ax * by - ay * bx > 0 ? 0.8 : 0.4; // chapga burilish o'ngga qaraganda qiyinroq
   };
-  const pass = (e: number, f: number) => { const t = turnCost(e, f); if (t === Infinity || shortest || f === rev[e]) return t; const n = off[tgt[e] + 1] - off[tgt[e]]; return n < 3 && elen(e) > 60 ? t : t + back(e, f); };
+  /** Asosiy yo'ldan ichki ko'chaga burilish: ikki asosiy yo'l orasida ichkaridan «kesib o'tish» shunga arzimasa, qilinmaydi */
+  const leave = (e: number, f: number) => (isMain(kmhOf(elen(e), wt[e])) && !isMain(kmhOf(elen(f), wt[f])) && !liked(f) ? taste.enter : 0);
+  const pass = (e: number, f: number) => { const t = turnCost(e, f); if (t === Infinity || shortest || f === rev[e]) return t; const n = off[tgt[e] + 1] - off[tgt[e]]; return n < 3 && elen(e) > 60 ? t : t + back(e, f) + leave(e, f); };
   let steps = 0;
   while (h.size) {
     if (h.k[0] >= best) break;

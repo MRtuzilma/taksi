@@ -1,6 +1,11 @@
-# SHAHARGA — sinov versiyasi (v0.41)
+# SHAHARGA — sinov versiyasi (v0.42)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.42 da nima yangi
+
+- Marshrut asosiy yo'ldan yuradi (`src/live/offlineRouter.ts`, `MAIN_ROADS`): ichki ko'cha 3 barobar, tuproq yo'l 3,6 barobar qimmat, asosiy yo'ldan ichkariga kirish ham qo'shimcha hisoblanadi. Eng qisqa yo'ldan 30 % (kamida 300 m) dan ortiq uzaysa, yumshoqroq hisob (`SOFT`) sinab ko'riladi.
+- Asfaltsiz va buzuq yo'llar (OpenStreetMap `surface`, `smoothness`) sekinroq hisoblanadi: `scripts/roads.mjs`, `roads.ugr` qayta yasaldi.
 
 ## v0.41 da nima yangi
 

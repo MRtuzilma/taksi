@@ -3,6 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
+  { v: '0.42', d: '30.12.2026', all: ['Mashina endi asosiy yo‘ldan yuradi: mahalla ichidagi ko‘chaga faqat boshida va oxirida kiradi.'] },
   { v: '0.41', d: '30.12.2026', all: ['Yordam markazida Telegram, Gmail, YouTube va Instagram bir joyda: video qo‘llanma va yangiliklar.'] },
   { v: '0.39', d: '30.12.2026', all: ['Tuman markaziga ketayotganda ovoz tuman nomini aytadi: «Siz Xonqa tuman markaziga ketyapsiz».'], dr: [] },
   { v: '0.38', d: '29.12.2026', all: [], dr: ['Yo‘nalish paroli: yo‘nalishni tanlagach, admin bergan parolni muddatida kiriting. Kiritmasangiz, odam olish foizi kamayadi, kiritsangiz darhol tiklanadi.', 'Yo‘nalishda yulduz endi hisobga olinmaydi: bekatda navbat, yo‘lda eng yaqin mashina. Yulduz faqat butun mashina buyurtmasida ta’sir qiladi.'] },
