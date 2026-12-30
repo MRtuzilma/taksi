@@ -44,6 +44,10 @@ export interface Line {
   adv?: number;
   damas?: number; // 1 kishi narxi (bo'lmasa umumiy narx)
   yengil?: number;
+  /** Yo'lovchida «shaharga» «mahallaga»ga almashadigan joy: shahar bekatidan shu nuqtagacha bo'lgan doira — shahar */
+  turn?: LatLng;
+  /** Uchlari qaysi tuman markazi (tuman raqami, 0 — markaz emas): a — boshi, c — oxiri. Bo'lmasa joyiga qarab */
+  ends?: { a?: number; c?: number };
   /** Aylanma yo'llar: bir tomon asosiy yo'ldan, ikkinchi tomon shu yo'ldan yuradigan joylar */
   loops?: Loop[];
 }

@@ -21,7 +21,8 @@ import { qOrder, queueOf } from '../live/queue';
 import { planSeats, usual, whenText } from '../live/plans';
 import { CITY_NEAR, ROAD, alightStop, boardOptions, habitKey, learn, rideEnds, stepOf, stopKey, turnTo, type Ends, type Habits, type Option, type Step } from '../live/ride';
 import { StopSheet } from '../components/Stops';
-import { PHRASES, nearStage, say, warmVoice, type Phrase } from '../live/voice';
+import { sayGo, PHRASES, nearStage, say, warmVoice, type Phrase } from '../live/voice';
+import { goesTo, whereText } from '../live/where';
 import { surNow, surText, withSur } from '../live/market';
 import { shortModel } from '../live/models';
 import { AT_ROAD, onPath, pathLength, walkToPath, walkToStops, type WalkResult } from '../live/walk';
@@ -213,7 +214,9 @@ export default function Yolovchi() {
   const [dirSel, setDirSel] = useState<Direction | null>(null);
   const from1 = pts && point ? onPath(pts, point).done : null, to1 = pts && drop ? onPath(pts, drop).done : null;
   const byDrop: Direction | null = from1 != null && to1 != null && Math.abs(to1 - from1) > 300 ? (to1 > from1 ? 'toCity' : 'toMahalla') : null;
-  const guess = dirFor(line, point);
+  const guessWas = useRef<{ l: string; d: Direction } | null>(null);
+  const guess = dirFor(line, point, line && guessWas.current?.l === line.id ? guessWas.current.d : undefined);
+  guessWas.current = line && point ? { l: line.id, d: guess } : null;
   useEffect(() => { if (drop) setDirSel(null); }, [drop]);
   useEffect(() => { setDirSel(null); }, [guess]); // shaharga kirdi yoki chiqdi
   const dir: Direction = whole ? 'toCity' : dirSel ?? byDrop ?? guess;
@@ -309,7 +312,7 @@ export default function Yolovchi() {
     live.noteDemand([slotOf(Date.now()), whole ? '' : line?.id ?? '', whole ? '' : endOf(dir), seats, 0, ...round(effPickup)]);
     if (!whole && line && dir === 'toMahalla' && !drop && !wontOk && !home && !byDoor) setAskDrop(id);
     if (whole ? effDrop : drop) saveRecent((whole ? effDrop : drop)!);
-    if (!whole) say(dir === 'toCity' ? 'go_city' : 'go_mfy');
+    if (!whole) sayGo(dir === 'toCity', goesTo(line, dir, effDrop));
     setMapPick(null);
     live.countTier(profile.id, tier);
     if (who.trim() && cleanPhone(whoPhone)) kv.set('ug-for-phone', JSON.stringify({ [id]: cleanPhone(whoPhone) }));
@@ -355,7 +358,7 @@ export default function Yolovchi() {
       live.noteDemand([slotOf(Date.now()), l.id, endOf(d.dir), k, 0, ...round(d)]);
       if (who.trim() && cleanPhone(whoPhone)) kv.set('ug-for-phone', JSON.stringify({ [id]: cleanPhone(whoPhone) }));
       setWho(''); setWhoPhone(''); setExpired(false); setCarSel(null); setPicked([]); setStopSel(null); setSwap(null);
-      say(d.dir === 'toCity' ? 'go_city' : 'go_mfy');
+      sayGo(d.dir === 'toCity', goesTo(l, d.dir, e.drop));
       live.countTier(profile.id, d.vehicle === 'damas' ? 'damas' : 'birga');
       if (d.dir === 'toMahalla' && !drop && !home && !drops[`${l.id}|toMahalla`]) setAskDrop(id);
       keepStop(id, point, true);
@@ -1137,7 +1140,7 @@ function Active({ bonus, fine, onTurn, opposite, o, line, split, onSplit, walkNo
       )}
       {o.dir && o.state !== 'done' && o.state !== 'riding' && (
         <div className="flex items-center gap-3 rounded-2xl bg-brand-soft py-2 pl-3.5 pr-2">
-          <b className="min-w-0 flex-1 text-[17px] text-brand-ink">Siz {o.dir === 'toCity' ? 'shaharga' : 'mahallaga'} ketyapsiz</b>
+          <b className="min-w-0 flex-1 text-[17px] text-brand-ink">Siz {whereText(o.dir, goesTo(line, o.dir, o.drop))} ketyapsiz</b>
           {onTurn && <button onClick={onTurn} className="h-11 flex-none rounded-xl bg-white px-3 text-sm font-extrabold">Almashtirish</button>}
         </div>
       )}

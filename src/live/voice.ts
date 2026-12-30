@@ -21,7 +21,7 @@ export async function say(k: Phrase, who: Voice = getLook().voice, soft = false)
     const c = audio(), id = who + k;
     let b = ready.get(id);
     if (!b) {
-      const raw = (await load())?.[who]?.[k];
+      const all = (await load())?.[who], raw = all?.[k] ?? (/^t\d/.test(k) ? all?.go_mfy : undefined); // tuman ovozi hali yasalmagan bo'lsa
       if (!raw) return soft ? undefined : alertBeep();
       b = await c.decodeAudioData(Uint8Array.from(atob(raw), (x) => x.charCodeAt(0)).buffer);
       ready.set(id, b);
@@ -32,6 +32,8 @@ export async function say(k: Phrase, who: Voice = getLook().voice, soft = false)
     s.buffer = b; s.connect(c.destination); s.start(at);
   } catch { if (!soft) alertBeep(); }
 }
+/** «Siz ... ketyapsiz» */
+export const sayGo = (city: boolean, id?: number) => say(id && `t${id}` in PHRASES ? (`t${id}` as Phrase) : city ? 'go_city' : 'go_mfy');
 /** Ovozlar oldindan yuklab qo'yiladi: birinchi gap kechikmasin */
 export const warmVoice = () => { void load(); };
 

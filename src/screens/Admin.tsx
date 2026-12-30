@@ -22,7 +22,7 @@ import { LineNo } from '../components/LinePicker';
 import { H, ConfirmButton, Icon, NightButton, Logo, Overlay, Row, Wordmark } from '../components/ui';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../live/config';
 import { ADV0, carsOn, isLive, doorFee, tierCfg, wholePrice } from '../live/dispatch';
-import { som } from '../live/geo';
+import { meters, som } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
 import type { Config, LatLng, Line } from '../live/types';
 
@@ -274,7 +274,7 @@ export default function Admin() {
         </main>
     </div>
       {mfy && <div className="absolute inset-0 z-[950]"><MahallaList title="Mahallalar joyi" extra={live.mfyCoords} {...mahallaTools} onClose={() => setMfy(false)} /></div>}
-      {line && <div className="absolute inset-0 z-[950]"><LineEditor key={line.id} line={cfg.lines.find((l) => l.id === line.id) ?? line} used={cfg.lines.filter((l) => l.id !== line.id).map((l) => l.no)} prices={{ damas: cfg.damasSeat, yengil: cfg.yengilSeat }} extra={live.mfyCoords} mahallaTools={mahallaTools} onRemoveStop={live.clearStop}
+      {line && <div className="absolute inset-0 z-[950]"><LineEditor key={line.id} line={cfg.lines.find((l) => l.id === line.id) ?? line} used={cfg.lines.filter((l) => l.id !== line.id).map((l) => l.no)} prices={{ damas: cfg.damasSeat, yengil: cfg.yengilSeat }} extra={live.mfyCoords} mahallaTools={mahallaTools} onRemoveStop={live.clearStop} onTurnAll={(p, at) => { const o = live.ready ? cfg.lines.filter((x) => x.id !== line.id && meters(x.city, at) < 300) : []; o.forEach((x) => live.saveLine({ ...x, turn: p })); return o.length; }}
         names={cfg.lines.filter((l) => l.id !== line.id).map((l) => l.name)} cityStop={cfg.lines[cfg.lines.length - 1]?.city} onSave={(l, next) => { const all = [...cfg.lines.filter((x) => x.id !== l.id), l]; live.saveLine(l); done(`${l.no}-yo‘nalish saqlandi va hamma telefonga yuborildi.`); if (next) setLine(blank(all)); }}
         onDelete={cfg.lines.some((l) => l.id === line.id) ? () => { live.dropLine(line.id); done('Yo‘nalish o‘chirildi.'); } : undefined} onClose={() => setLine(null)} /></div>}
       {msg && <p className="absolute bottom-24 left-1/2 z-[970] w-max max-w-[90%] -translate-x-1/2 rounded-xl bg-navy px-4 py-3 text-sm font-bold text-white shadow-lg" role="status">{msg}</p>}

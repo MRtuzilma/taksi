@@ -1,3 +1,5 @@
+import { CENTERS, goesTo, whereText } from '../src/live/where';
+import PHR from '../src/live/phrases.json';
 import { driverStars, missed, seeOf, served } from '../src/live/dispatch';
 import { balance, bonusRow, canPay, cashback, bornAt, cashStats, cleanLink, cleanStore, inviterOf, storeUrl, inviteUrl, dayFees, pctRow, findDriver, fineRow, giftRow, phoneTag, pulOf, refRows, refSum, tierOf } from '../src/live/pul';
 import { fromInput, dayInput, alarmStage, gameFor, gameIcs, leftText, maskPhone, titleOf, units, winPhone, newTicket, pickIndex, pool, ticketNo, tripsIn } from '../src/live/game';
@@ -105,6 +107,9 @@ const path = [{ lat: 41.4, lng: 60.8 }, { lat: 41.5, lng: 60.8 }, { lat: 41.6, l
 check('Haydovchi tomoni yo‘lda o‘zgarmaydi, faqat oxirida', dirAtEnd(path, { lat: 41.45, lng: 60.801 }) === undefined && dirAtEnd(path, { lat: 41.57, lng: 60.801 }) === undefined && dirAtEnd(path, { lat: 41.595, lng: 60.8 }) === 'toMahalla' && dirAtEnd(path, { lat: 41.402, lng: 60.8 }) === 'toCity');
 {
   const L = { city: { lat: 41.6, lng: 60.8, label: 'Shahar' } }, me = { lat: 41.56, lng: 60.8 }, car = (lat: number, x = {}) => ({ ...drv('q', lat), lng: 60.8, lineId: 'L', dir: 'toCity' as const, ...x });
+  { const C = { lat: 41.6, lng: 60.8, label: 'c' }, T = { city: C, turn: { lat: 41.65, lng: 60.8 } }, at = (km: number) => ({ lat: 41.6 + km / 111.2, lng: 60.8 });
+    check('Almashish joyi: admin belgilagan doira ichida mahallaga, tashqarisida shaharga', dirFor(T, at(5)) === 'toMahalla' && dirFor(T, at(6)) === 'toCity' && dirFor({ city: C }, at(5)) === 'toCity' && dirFor({ city: C }, at(2)) === 'toMahalla');
+    check('Chegarada GPS sakrasa, tomon almashib turmaydi', dirFor(T, at(5.65), 'toMahalla') === 'toMahalla' && dirFor(T, at(5.65), 'toCity') === 'toCity' && dirFor(T, at(5.8), 'toMahalla') === 'toCity' && dirFor(T, at(5.3), 'toCity') === 'toMahalla'); }
   check('Yo‘lning shaharga yaqin yarmida ham «shaharga» bo‘ladi, shahar bekatida «mahallaga»', dirFor(L, me) === 'toCity' && dirFor(L, { lat: 41.45, lng: 60.8 }) === 'toCity' && dirFor(L, { lat: 41.595, lng: 60.8 }) === 'toMahalla');
   check('O‘tib ketgan mashina chaqirilmaydi, kelayotgani chaqiriladi', passedBy(path, car(41.57), 'L', me) && !passedBy(path, car(41.5), 'L', me) && !passedBy(path, car(41.57, { dir: 'toMahalla' }), 'L', me) && !passedBy(path, car(41.561), 'L', me));
 }
@@ -443,6 +448,14 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Jarima: 5 ta chorniydek — 50%, haqiqiy chorniy bilan qo‘shiladi, chorniy o‘chiq bo‘lsa ham ishlaydi', shareWith(b, 0, true, 5) === 50 && shareWith(b, 0, true, 4) === 60 && shareWith(b, 7, true, 5) === 30 && shareWith(b, 0, false, 5) === 100 && shareWith({ ...b, on: false }, 9, true, 5) === 50 && shareWith(b, 12, true, 9) === 0);
   check('Parol izi: katta-kichik harf va bo‘sh joy farqsiz, boshqa parol va boshqa yo‘nalish — boshqa', await passHash(' Xonqa 24 ', 'a') === await passHash('xonqa 24', 'a') && await passHash('xonqa 25', 'a') !== await passHash('xonqa 24', 'a') && await passHash('xonqa 24', 'b') !== await passHash('xonqa 24', 'a') && !goodPass(' 12 ') && goodPass('1234'));
   check('Qolgan vaqt matni', passLeft(29 * 3600_000) === '1 kun 5 soat' && passLeft(90 * 60_000) === '1 soat 30 daqiqa' && passLeft(1000) === '1 daqiqa');
+}
+
+{ // TUMAN MARKAZI
+  const X = { lat: 41.47462, lng: 60.77685, label: 'x' }, U = { lat: 41.5506, lng: 60.6317, label: 'u' }, B = { lat: 41.35724, lng: 60.81851, label: 'b' }, l = { stops: [X], city: U }, mid = { lat: 41.51, lng: 60.70 };
+  check('Xonqa markaziga borsa — tuman nomi, shaharga — «shaharga», yo‘ldagi mahallaga — «mahallaga»', whereText('toMahalla', goesTo(l, 'toMahalla', X)) === 'Xonqa tuman markaziga' && whereText('toMahalla', goesTo(l, 'toMahalla')) === 'Xonqa tuman markaziga' && whereText('toCity', goesTo(l, 'toCity', U)) === 'shaharga' && whereText('toMahalla', goesTo(l, 'toMahalla', mid)) === 'mahallaga');
+  check('Oxiri tuman markazi bo‘lgan yo‘nalish va yo‘l ustidagi tuman', whereText('toCity', goesTo({ stops: [B], city: X }, 'toCity', mid)) === 'Xonqa tuman markaziga' && whereText('toCity', goesTo({ stops: [B], city: U }, 'toCity', X)) === 'Xonqa tuman markaziga');
+  check('Admin tanlagani ustun', goesTo({ ...l, ends: { a: 0 } }, 'toMahalla', X) === undefined && goesTo({ ...l, ends: { c: 192 } }, 'toCity', U) === 192);
+  check('Har bir tuman uchun ovoz gapi bor', CENTERS.length === 10 && CENTERS.every((c) => (PHR as Record<string, string>)[`t${c.id}`] === `Siz ${c.n} tuman markaziga ketyapsiz.`));
 }
 
 { // HISOB va cashback

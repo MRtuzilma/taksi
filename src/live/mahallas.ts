@@ -15,6 +15,7 @@ export interface Mahalla { id: number; d: number; n: string; lat?: number; lng?:
 const data = raw as { regions: string[]; active: string; districts: District[]; mahallas: Mahalla[] };
 export const REGIONS = data.regions;
 export const ACTIVE_REGION = data.active;
+export const ALL_DISTRICTS = data.districts;
 export const DISTRICTS = data.districts.filter((d) => data.mahallas.some((m) => m.d === d.id));
 export let MAHALLAS = data.mahallas;
 /** Admin qo'shgan mahallalar umumiy ro'yxatga qo'shiladi. */

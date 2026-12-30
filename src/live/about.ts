@@ -3,6 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
+  { v: '0.39', d: '30.12.2026', all: ['Tuman markaziga ketayotganda ovoz tuman nomini aytadi: «Siz Xonqa tuman markaziga ketyapsiz».'], dr: [] },
   { v: '0.38', d: '29.12.2026', all: [], dr: ['Yo‘nalish paroli: yo‘nalishni tanlagach, admin bergan parolni muddatida kiriting. Kiritmasangiz, odam olish foizi kamayadi, kiritsangiz darhol tiklanadi.', 'Yo‘nalishda yulduz endi hisobga olinmaydi: bekatda navbat, yo‘lda eng yaqin mashina. Yulduz faqat butun mashina buyurtmasida ta’sir qiladi.'] },
   { v: '0.37', d: '29.12.2026', all: ['Qora tugmalar yashil va oq bo‘ldi.'], dr: ['Xaritada «AI» belgili prognoz tugmasi: yarim soatdan keyin shaharda va mahallada nechta odam va nechta bo‘sh joy bo‘lishini ko‘rsatadi.', 'Yo‘nalishsiz yengil avtoda talab bor joylar xaritada pushti: qancha to‘q bo‘lsa, talab shuncha ko‘p. 4 yulduzdan ochiladi, prognozi 4,5 yulduzdan.'] },
   { v: '0.36', d: '29.12.2026', all: [], dr: ['Navbatda birinchi bo‘lsangiz, joyi bor mashina bilan bekatdan 1 km uzoqlashguncha birinchi bo‘lib turasiz.', 'To‘lmay qaytsangiz, bekatga yaqinlashganda 1-navbatingiz qaytariladi.', 'Mahallada turib shahardagi yo‘lovchilarni ko‘rasiz, ular yaqinlashganingizda beriladi. Shahardan mahallaga ham shunday.'] },

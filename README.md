@@ -1,6 +1,11 @@
-# SHAHARGA — sinov versiyasi (v0.38)
+# SHAHARGA — sinov versiyasi (v0.39)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.39 da nima yangi
+
+- Admin yo'nalishni tahrirlashda «Almashish joyi»ni xaritada belgilaydi: doira ichidagi yo'lovchida «Mahallaga», tashqarisida «Shaharga» o'zi tanlanadi (belgilanmasa 2,5 km). Bir bosishda shu bekatga boradigan hamma yo'nalishga qo'yiladi.
+- Tuman markaziga borsa, ovoz va yozuv tuman nomini aytadi. O'zi aniqlanadi, admin «Batafsil»da o'zgartira oladi. Gaplar: `phrases.json` (t187…), qoidasi: `src/live/where.ts`.
 
 ## v0.38 da nima yangi
 
