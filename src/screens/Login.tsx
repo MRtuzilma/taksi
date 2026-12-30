@@ -1,5 +1,6 @@
 // KIRISH (SINOV): faqat ism. Telefon raqami va SMS tasdiqlash keyingi bosqichda qo'shiladi.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { carKinds, svcOf } from '../live/svc';
 import { useNavigate, useParams } from 'react-router-dom';
 import { MahallaPicker } from '../components/MahallaPicker';
 import { Chip, Header, Icon, Overlay, PrimaryButton, Screen, SectionLabel } from '../components/ui';
@@ -31,9 +32,10 @@ export default function Login() {
   const [mfy, setMfy] = useState<{ id: number; n: string; d: number } | null>(profile?.mahallaId && profile.mahalla ? { id: profile.mahallaId, n: profile.mahalla, d: profile.districtId ?? 0 } : null);
   const [mfyOpen, setMfyOpen] = useState(false);
   const [name, setName] = useState(profile?.name ?? '');
-  const [vehicle, setVehicle] = useState<VehicleType>(profile?.vehicle ?? 'damas');
+  const svc = svcOf(cfg), kinds = carKinds(svc, cfg.lines), [veh, setVehicle] = useState<VehicleType>(profile?.vehicle ?? 'damas'), vehicle = kinds.includes(veh) || cur?.vehicle === veh ? veh : kinds[0];
   const [plate, setPlate] = useState(profile?.plate ?? '');
-  const [cap, setCap] = useState(profile?.capacity ?? CAPACITY.damas);
+  const [cap, setCap] = useState(profile && profile.vehicle === vehicle && profile.capacity ? profile.capacity : CAPACITY[vehicle]);
+  useEffect(() => { if (vehicle !== veh) setCap(CAPACITY[vehicle]); }, [vehicle, veh]); // tur o'zi tanlangan
   const [color, setColor] = useState(profile?.color);
   const [model, setModel] = useState(profile?.model);
   const [modelOpen, setModelOpen] = useState(false);
@@ -50,7 +52,7 @@ export default function Login() {
     if (isDriver && plate.trim().length < 4) return setErr('Avtomobil davlat raqamini yozing.');
     if (isDriver && vehicle === 'yengil' && !model) return setErr('Mashinangiz modelini tanlang.');
     if (isDriver && vehicle === 'yengil' && !color) return setErr('Avtomobil rangini tanlang.');
-    if (isDriver && vehicle === 'damas' && !line && cfg.lines.length) return setErr('Qaysi yo‘nalishda yurishingizni tanlang.');
+    if (isDriver && (vehicle === 'damas' || !svc.free) && !line && cfg.lines.length) return setErr('Qaysi yo‘nalishda yurishingizni tanlang.');
     setProfile({
       ...(isDriver ? {} : profile ?? {}),
       // Damas va yengil avto alohida raqam bilan yuradi: aks holda xaritada bittasi ikkinchisiga aylanib turadi
@@ -79,11 +81,11 @@ export default function Login() {
       </label>
       {isDriver && (
         <>
-          <SectionLabel>AVTOMOBIL TURI</SectionLabel>
+          {kinds.length > 1 && <><SectionLabel>AVTOMOBIL TURI</SectionLabel>
           <div className="grid grid-cols-2 gap-2">
             <Chip active={vehicle === 'damas'} onClick={() => { setVehicle('damas'); setCap(CAPACITY.damas); }} className="h-14 text-base"><span className="flex items-center justify-center gap-2.5"><Icon name="van" size={26} />Damas</span></Chip>
             <Chip active={vehicle === 'yengil'} onClick={() => { setVehicle('yengil'); setCap(CAPACITY.yengil); }} className="h-14 text-base"><span className="flex items-center justify-center gap-2.5"><Icon name="car" size={26} />Yengil avto</span></Chip>
-          </div>
+          </div></>}
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-bold">Davlat raqami</span>
             <span className="relative block">{lead('id')}<input className={input} value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="90 A 123 BC" /></span>
@@ -94,7 +96,7 @@ export default function Login() {
               <button onClick={() => { setBrand(null); setModelOpen(true); }} className="flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] border-line px-3 py-2 text-left">
                 <Icon name="car" className="flex-none text-brand-ink" />
                 <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{model ?? 'Modelni tanlang'}</span>
-                {model && cfg.comfort.includes(model) && <span className="flex-none rounded-full bg-brand px-2.5 py-1 text-[13px] font-extrabold text-ink">Komfort</span>}
+                {svc.free && model && cfg.comfort.includes(model) && <span className="flex-none rounded-full bg-brand px-2.5 py-1 text-[13px] font-extrabold text-ink">Komfort</span>}
                 <span className="flex-none text-sm font-extrabold text-brand-ink">{model ? 'Almashtirish' : 'Tanlash'}</span>
               </button>
               <div className="-mb-2 flex items-center justify-between"><SectionLabel>AVTOMOBIL RANGI</SectionLabel><span aria-hidden="true" className="block" style={{ width: 80, height: 46 }} dangerouslySetInnerHTML={{ __html: color ? sideView('yengil', color) : '' }} /></div>
@@ -108,6 +110,7 @@ export default function Login() {
               <p className="-mt-2 text-[13px] text-ink-2">Yo‘lovchi mashinangizni xaritada shu rangda ko‘radi.</p>
             </>
           )}
+          {svc.line && <>
           <SectionLabel>MAHALLANGIZ</SectionLabel>
           <button onClick={() => setMfyOpen(true)} className="flex min-h-14 items-center gap-3 rounded-2xl border-[1.5px] border-line px-3 py-2 text-left">
             <Icon name="home" className="flex-none text-brand-ink" />
@@ -121,7 +124,8 @@ export default function Login() {
             <span className="min-w-0 flex-1 text-[15px] font-extrabold">{line ? line.name : cfg.lines.length ? 'Yo‘nalish raqamini tanlang' : 'Admin hali yo‘nalish tuzmagan'}</span>
             <span className="flex-none text-sm font-extrabold text-brand-ink">{line ? 'Almashtirish' : 'Tanlash'}</span>
           </button>
-          {vehicle === 'yengil' && <p className="-mt-2 text-[13px] text-ink-2">{cfg.lines.length && !cfg.lines.some((l) => l.car !== false) ? 'Admin yengil avtolarni yo‘nalishga qo‘shmagan. ' : 'Birga ketadigan yo‘lovchilar shu yo‘nalish bo‘yicha keladi. '} Butun mashinani olganlar esa istalgan manzilga chaqiradi.</p>}
+          {vehicle === 'yengil' && <p className="-mt-2 text-[13px] text-ink-2">{cfg.lines.length && !cfg.lines.some((l) => l.car !== false) ? 'Admin yengil avtolarni yo‘nalishga qo‘shmagan. ' : 'Birga ketadigan yo‘lovchilar shu yo‘nalish bo‘yicha keladi. '}{svc.free ? ' Butun mashinani olganlar esa istalgan manzilga chaqiradi.' : ''}</p>}
+          </>}
           <div className="flex items-center justify-between">
             <span className="text-[15px] font-bold">Yo‘lovchi o‘rinlari</span>
             <span className="flex items-center gap-3">
@@ -139,7 +143,7 @@ export default function Login() {
     {(mfyOpen || picking || modelOpen) && <div className="absolute inset-0 z-[900] mx-auto max-w-[520px]">
           {modelOpen && <Overlay title={brand ?? 'Mashinangiz brendi'} onClose={() => (brand ? setBrand(null) : setModelOpen(false))}>
             {!brand ? <div className="grid grid-cols-2 gap-2">{brands(cfg.models).map(([b, l]) => <button key={b} onClick={() => setBrand(b)} className={`flex min-h-[72px] flex-col justify-center rounded-2xl border-2 px-4 text-left leading-tight ${model?.startsWith(b + ' ') ? 'border-brand bg-brand-soft' : 'border-line'}`}><b className="text-lg">{b}</b><span className="text-[13px] text-ink-2">{l.length} ta model</span></button>)}</div>
-              : <div className="flex flex-col">{(brands(cfg.models).find(([b]) => b === brand)?.[1] ?? []).map((n) => { const id = `${brand} ${n}`; return <button key={n} onClick={() => { setModel(id); setModelOpen(false); setErr(null); }} className="flex min-h-14 items-center gap-3 border-b border-hair text-left"><b className="min-w-0 flex-1 text-[17px]">{n}</b>{cfg.comfort.includes(id) && <span className="flex-none rounded-full bg-brand px-2.5 py-1 text-[13px] font-extrabold text-ink">Komfort</span>}{model === id && <Icon name="check" className="flex-none text-brand-ink" />}</button>; })}
+              : <div className="flex flex-col">{(brands(cfg.models).find(([b]) => b === brand)?.[1] ?? []).map((n) => { const id = `${brand} ${n}`; return <button key={n} onClick={() => { setModel(id); setModelOpen(false); setErr(null); }} className="flex min-h-14 items-center gap-3 border-b border-hair text-left"><b className="min-w-0 flex-1 text-[17px]">{n}</b>{svc.free && cfg.comfort.includes(id) && <span className="flex-none rounded-full bg-brand px-2.5 py-1 text-[13px] font-extrabold text-ink">Komfort</span>}{model === id && <Icon name="check" className="flex-none text-brand-ink" />}</button>; })}
                 <p className="pt-3 text-[13px] text-ink-2">Modelingiz yo‘q bo‘lsa, taksi parkiga ayting: admin ro‘yxatga qo‘shadi.</p></div>}
           </Overlay>}
           {mfyOpen && <Overlay title="Mahallangiz" onClose={() => setMfyOpen(false)}><MahallaPicker gps={gps.pos} gpsError={gps.error} extra={mfyCoords} onPick={(d, m, sure) => { setMfy({ id: m.id, n: m.n, d: d.id }); if (sure && gps.pos) publishMfyCoord(m.id, gps.pos); setMfyOpen(false); }} /></Overlay>}

@@ -1,6 +1,7 @@
 // KIRISH: logotip, admin almashtira oladigan rasm, rol tanlash
 import { Link } from 'react-router-dom';
 import { Icon, NightButton, Logo, Screen, Wordmark } from '../components/ui';
+import { svcOf } from '../live/svc';
 import { useLive } from '../live/LiveStore';
 
 export default function Kirish() {
@@ -30,7 +31,7 @@ export default function Kirish() {
           <span className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-2xl bg-white"><Icon name="wheel" size={30} /></span>
           <span className="flex flex-1 flex-col gap-0.5 text-left">
             <span className="text-[19px] font-extrabold">Haydovchiman</span>
-            <span className="text-[13px] text-ink-2">Damas yoki yengil avtomobilda yo‘lovchi tashiyman.</span>
+            <span className="text-[13px] text-ink-2">{svcOf(cfg).line ? 'Damas yoki yengil avtomobilda' : 'O‘z avtomobilimda'} yo‘lovchi tashiyman.</span>
           </span>
           <Icon name="next" />
         </Link>

@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.39)
+# SHAHARGA — sinov versiyasi (v0.40)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.40 da nima yangi
+
+- Admin → Sozlama → Taksi turlari: yo'nalishli (Damas, «Birga») va yo'nalishsiz («Butun», «Komfort») taksi alohida yoqiladi va o'chiriladi. Ikkalasi birga o'chmaydi.
+- O'chirilgan turdan yo'lovchi va haydovchi ilovasida iz qolmaydi (tugma, xarita, menyu, qo'llanma, yangiliklar, taklif matni). Boshlangan safar oxirigacha boradi. Qoidalar: `src/live/svc.ts`, `PublicLive` (LiveStore).
+- Yangi yozuv qo'shilganda: NEWS va GUIDE matnlari `fits` orqali o'zi saralanadi, test tekshiradi.
 
 ## v0.39 da nima yangi
 

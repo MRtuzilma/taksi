@@ -12,6 +12,7 @@ import { AdvBar, LineEditor, SeatCost } from '../components/LineEditor';
 import { GameAdmin, GameAlarm } from '../components/Game';
 import { HelpAdmin } from '../components/HelpAdmin';
 import { ZoneEditor } from '../components/ZoneEditor';
+import { SvcAdmin } from '../components/SvcAdmin';
 import { LockAdmin } from '../components/Lock';
 import { BlackAdmin } from '../components/Black';
 import { CashReport, CashSettings, DriverWallets, FeeSettings, LinkSettings } from '../components/Wallet';
@@ -55,7 +56,7 @@ const GROUPS = [
   { t: 'Narxlar', ic: 'tag', d: 'Tariflar, qor va yomg‘ir, Komfort', subs: [['price', 'Asosiy narxlar'], ['surge', 'Qo‘shimcha haq'], ['comfort', 'Komfort modellar']] },
   { t: 'Cashback', ic: 'coins', d: 'Safar va do‘st uchun, hisobot', subs: [['cash', 'Sozlash'], ['pulC', 'Hisobot'], ['link', 'Do‘st havolasi']] },
   { t: 'Yutuqli o‘yin', ic: 'gift', d: 'Shartlar, chiptalar, lototron', subs: [['game', 'Yutuqli o‘yin']] },
-  { t: 'Sozlama', ic: 'gear', d: 'Yordam raqamlari, rasm, xarita', subs: [['help', 'Yordam va aloqa'], ['more', 'Umumiy']] },
+  { t: 'Sozlama', ic: 'gear', d: 'Yordam raqamlari, rasm, xarita', subs: [['svc', 'Taksi turlari'], ['help', 'Yordam va aloqa'], ['more', 'Umumiy']] },
 ] as const;
 type Tab = (typeof GROUPS)[number]['subs'][number][0];
 
@@ -218,6 +219,7 @@ export default function Admin() {
         </>}
 
         {tab === 'game' && <GameAdmin say={say} auto={auto} onAuto={() => setAuto(false)} />}
+        {tab === 'svc' && <SvcAdmin say={say} />}
         {tab === 'lock' && <LockAdmin say={say} />}
         {tab === 'blk' && <BlackAdmin say={say} />}
         {tab === 'help' && <HelpAdmin say={say} />}

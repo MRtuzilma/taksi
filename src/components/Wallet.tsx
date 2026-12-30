@@ -1,4 +1,5 @@
 // HISOB OYNALARI: admin (haydovchilar ro'yxati va sozlama), haydovchi balansi, yo'lovchi cashbacki.
+import { slogan, svcOf } from '../live/svc';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import { cleanPhone, showPhone } from '../live/contact';
@@ -259,7 +260,7 @@ function DriverRow({ d, live1, open, onOpen, say }: { d: Reg; live1: boolean; op
 /** HAYDOVCHI: balansi, kunlik to'lovlari va harakatlar */
 export function DriverWallet({ me, vehicle, comfort, onClose }: { me: string; vehicle: VehicleType; comfort: boolean; onClose: () => void }) {
   const live = useLive(), p = pulOf(live.cfg.pul), w = live.walletOf(me), b = balance(w), tg = live.cfg.help?.tg ?? live.cfg.tg, tel = live.cfg.help?.tels[0] ?? p.tel;
-  const pct = pctOf(p, vehicle), tiers: Tier[] = vehicle === 'damas' ? ['damas'] : comfort ? ['birga', 'butun', 'komfort'] : ['birga', 'butun'];
+  const pct = pctOf(p, vehicle), s = svcOf(live.cfg), tiers = (vehicle === 'damas' ? ['damas'] : comfort ? ['birga', 'butun', 'komfort'] : ['birga', 'butun']).filter((t) => (t === 'damas' || t === 'birga' ? s.line : s.free)) as Tier[], tname = (t: Tier) => (!s.free && t === 'birga' ? 'Yo‘nalish' : !s.line && t === 'butun' ? 'Taksi' : TIER_NAME[t]);
   return (
     <Overlay title="Hisobim" onClose={onClose}>
       <div className="flex flex-col gap-4">
@@ -268,7 +269,7 @@ export function DriverWallet({ me, vehicle, comfort, onClose }: { me: string; ve
         {tg && <a href={`https://t.me/${tg}`} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-line text-[15px] font-extrabold"><Icon name="send" size={18} />Telegram orqali yozish</a>}
         {!tel && !tg && <p className="text-center text-[15px] text-ink-2">Hisobni to‘ldirish uchun adminga murojaat qiling.</p>}
         {pct.on && <div className="rounded-2xl bg-bg p-4"><div className="flex justify-between gap-3 text-[15px]"><b>Foizli tarif</b><b>{pctText(pct.n)}</b></div><p className="mt-1 text-[13px] text-ink-2">Har tugagan safaringiz narxidan yechiladi. Masalan, {som(10000)}lik safardan {som(pctSum(10000, pct.n))}. Bekor bo‘lgan buyurtmadan olinmaydi.{dailyOn(p, vehicle) ? '' : ' Kunlik summa olinmaydi.'}</p></div>}
-        {dailyOn(p, vehicle) && <div className="rounded-2xl bg-bg p-4"><b className="text-[15px]">Kunlik tarif</b>{tiers.map((t) => <div key={t} className="flex justify-between gap-3 pt-1.5 text-[15px]"><span className="text-ink-2">{TIER_NAME[t]}</span><span><b>{som(p.fee[t])}</b>{w?.[`k${dayKey(live.now)}-${t}`] ? <span className="text-brand-ink">, bugun yechildi</span> : ''}</span></div>)}<p className="mt-2 text-[13px] text-ink-2">Kuniga bir marta, shu tarifda birinchi safaringiz tugaganda yechiladi. Ishlamagan kuningiz yechilmaydi.</p></div>}
+        {dailyOn(p, vehicle) && tiers.length > 0 && <div className="rounded-2xl bg-bg p-4"><b className="text-[15px]">Kunlik tarif</b>{tiers.map((t) => <div key={t} className="flex justify-between gap-3 pt-1.5 text-[15px]"><span className="text-ink-2">{tname(t)}</span><span><b>{som(p.fee[t])}</b>{w?.[`k${dayKey(live.now)}-${t}`] ? <span className="text-brand-ink">, bugun yechildi</span> : ''}</span></div>)}<p className="mt-2 text-[13px] text-ink-2">Kuniga bir marta, shu tarifda birinchi safaringiz tugaganda yechiladi. Ishlamagan kuningiz yechilmaydi.</p></div>}
         <div><b className="text-base">Harakatlar</b><History rows={rowsOf(w, true)} /></div>
       </div>
     </Overlay>
@@ -283,7 +284,7 @@ export function CashbackSheet({ me, driver, onInvite, onClose }: { me: string; d
       <div className="flex flex-col gap-4">
         <div className="rounded-2xl bg-brand-soft p-5 text-center"><span className="block text-[15px] font-bold text-ink-2">Yig‘ilgan</span><b className="block text-[40px] leading-tight text-brand-ink">{som(driver ? driverCash(w) : cashback(w))}</b></div>
         {driver ? <p className="text-[15px] leading-relaxed">Bu yerda sizning mablag‘ingiz yig‘iladi. {p.ref > 0 ? `Do‘stingizni ilovaga chaqirsangiz, har biri uchun ${som(p.ref)} qo‘shiladi. ` : ''}Do‘stingiz haydovchi bo‘lsa ham, yo‘lovchi bo‘lsa ham hisoblanadi. Yig‘ilgan cashbackdan kelgusida ilova ichida pul o‘rnida foydalanasiz. Qancha ko‘p do‘st chaqirsangiz, shuncha ko‘p yig‘iladi, yo‘lovchingiz ham ko‘payadi.</p>
-          : <p className="text-[15px] leading-relaxed">{p.bonus > 0 ? `Har safaringiz uchun ${som(p.bonus)} cashback qo‘shiladi. ` : ''}{p.ref > 0 ? `Do‘stingizni chaqirsangiz, ${p.bonus > 0 ? 'yana ' : ''}${som(p.ref)} cashback olasiz. ` : ''}{p.on && p.cbPay ? 'Yo‘l haqiga yetganda, bekatga yaqinlashganingizda undan to‘lashni o‘zimiz so‘raymiz.' : 'Yig‘ilgan cashbackni keyinchalik yo‘l haqiga to‘laysiz, bu imkoniyat ochilganda ilovada ko‘rasiz.'} Masalan, {som(one)} yig‘ilsa, bitta Damas safariga yetadi.{p.bonus > 0 ? ` Haydovchi yo‘lga chiqqandan keyin bekor qilsangiz, ${som(p.bonus)} ayiriladi.` : ''}</p>}
+          : <p className="text-[15px] leading-relaxed">{p.bonus > 0 ? `Har safaringiz uchun ${som(p.bonus)} cashback qo‘shiladi. ` : ''}{p.ref > 0 ? `Do‘stingizni chaqirsangiz, ${p.bonus > 0 ? 'yana ' : ''}${som(p.ref)} cashback olasiz. ` : ''}{p.on && p.cbPay ? 'Yo‘l haqiga yetganda, bekatga yaqinlashganingizda undan to‘lashni o‘zimiz so‘raymiz.' : 'Yig‘ilgan cashbackni keyinchalik yo‘l haqiga to‘laysiz, bu imkoniyat ochilganda ilovada ko‘rasiz.'}{svcOf(live.cfg).line ? ` Masalan, ${som(one)} yig‘ilsa, bitta Damas safariga yetadi.` : ''}{p.bonus > 0 ? ` Haydovchi yo‘lga chiqqandan keyin bekor qilsangiz, ${som(p.bonus)} ayiriladi.` : ''}</p>}
         {p.ref > 0 && <button onClick={onInvite} className="flex h-14 items-center justify-center gap-2 rounded-xl2 bg-brand text-base font-extrabold text-ink"><Icon name="invite" size={21} />Do‘st chaqirib, cashback olish</button>}
         <History rows={rowsOf(w, !!driver).filter(([, m]) => !driver || m.k === 'ref' || m.k === 'game')} />
       </div>
@@ -301,7 +302,7 @@ export function InviteSheet({ me, phone: mine, onClose }: { me: string; phone?: 
   const live = useLive(), p = pulOf(live.cfg.pul), w = live.walletOf(me), [num, setNum] = useState('+998 '), [note, setNote] = useState<{ t: string; ok?: boolean } | null>(null);
   const paid = p.cash && p.ref > 0, site = p.link ?? (live.demo ? SITE_URL : location.origin + location.pathname), url = inviteUrl(site, me), sum = som(p.ref), friends = live.friendsOf(me);
   // Reklama havolasida kim chaqirgani yo'q: kanalga tarqalsa ham faqat raqami yozib qo'yilgan do'st hisoblanadi
-  const text = 'Shaharga: qishloqdan shaharga Damas va taksi. Mashina qayerdaligi xaritada ko‘rinadi, narxi oldindan ma’lum. Kiring va sinab ko‘ring!';
+  const text = `Shaharga: ${slogan(svcOf(live.cfg))}. ` + 'Mashina qayerdaligi xaritada ko‘rinadi, narxi oldindan ma’lum. Kiring va sinab ko‘ring!';
   const done = Object.entries(w ?? {}).filter(([id, m]) => m.k === 'ref' && id !== 'rf').length, wait = live.friendsWait(me);
   async function telegram() {
     const typed = num.replace(/\D/g, '').replace(/^998/, ''), ph = typed ? cleanPhone(num) : null;

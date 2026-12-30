@@ -1,3 +1,5 @@
+import { carKinds, guideFor, newsFor, privacyFor, pubDrivers, pubLines, slogan, svcOf, type Svc } from '../src/live/svc';
+import { GUIDE_D, GUIDE_P, NEWS, PRIVACY, type Part } from '../src/live/about';
 import { crosses, insertAt } from '../src/live/zone';
 import { CENTERS, goesTo, whereText } from '../src/live/where';
 import PHR from '../src/live/phrases.json';
@@ -459,6 +461,20 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Oxiri tuman markazi bo‘lgan yo‘nalish va yo‘l ustidagi tuman', whereText('toCity', goesTo({ stops: [B], city: X }, 'toCity', mid)) === 'Xonqa tuman markaziga' && whereText('toCity', goesTo({ stops: [B], city: U }, 'toCity', X)) === 'Xonqa tuman markaziga');
   check('Admin tanlagani ustun', goesTo({ ...l, ends: { a: 0 } }, 'toMahalla', X) === undefined && goesTo({ ...l, ends: { c: 192 } }, 'toCity', U) === 192);
   check('Har bir tuman uchun ovoz gapi bor', CENTERS.length === 10 && CENTERS.every((c) => (PHR as Record<string, string>)[`t${c.id}`] === `Siz ${c.n} tuman markaziga ketyapsiz.`));
+}
+
+{ // TAKSI TURLARI: o'chirilganidan iz qolmaydi
+  const all = svcOf({}), noFree = svcOf({ off: { free: true } }), noLine = svcOf({ off: { line: true } }), ALL = (l: Part[]) => l.flatMap(([t, x]) => [t, ...x]), news = (s: Svc) => newsFor(s, NEWS).flatMap((n) => [...(n.all ?? []), ...(n.p ?? []), ...(n.dr ?? [])]);
+  check('Taksi turlari: ikkalasi birga o‘chmaydi', all.line && all.free && !noFree.free && noFree.line && !noLine.line && svcOf({ off: { line: true, free: true } }).line);
+  const R = /yo‘nalish|damas|birga|bekat|navbat|reys|chorniy/i, F = /butun|komfort|yo‘nalishsiz/i;
+  const textL = [...news(noLine), ...ALL(guideFor(noLine, GUIDE_P)), ...ALL(guideFor(noLine, GUIDE_D)), ...ALL(privacyFor(noLine, PRIVACY)), slogan(noLine)], textF = [...news(noFree), ...ALL(guideFor(noFree, GUIDE_P)), ...ALL(guideFor(noFree, GUIDE_D)), slogan(noFree)];
+  check('Yo‘nalishli o‘chiq: matnlarda iz yo‘q ' + textL.filter((t) => R.test(t)).join(' | '), !textL.some((t) => R.test(t)) && ALL(guideFor(noLine, GUIDE_D)).length > 6);
+  check('Yo‘nalishsiz o‘chiq: matnlarda iz yo‘q ' + textF.filter((t) => F.test(t)).join(' | '), !textF.some((t) => F.test(t)) && textF.some((t) => t === 'Mashina turini bosing: Damas yoki Birga.'));
+  check('Qo‘llanmada bo‘sh bo‘lim qolmaydi, ikkalasi yoqiq bo‘lsa matn o‘zgarmaydi', [noLine, noFree].every((s) => [...guideFor(s, GUIDE_P), ...guideFor(s, GUIDE_D)].every(([, x]) => x.length > 0)) && guideFor(all, GUIDE_P) === GUIDE_P && news(all).length === NEWS.flatMap((n) => [...(n.all ?? []), ...(n.p ?? []), ...(n.dr ?? [])]).length);
+  const D = [{ ...drv('damas', 41.5), lineId: 'l' }, { ...y('erkin', 41.5), lineId: undefined }, { ...y('birga', 41.5), lineId: 'l' }], ids = (s: Svc, m: OrderView[] = []) => pubDrivers(s, D, m, 'men').map((d) => d.id).join();
+  check('Mashinalar: faqat yoqiq turdagisi ko‘rinadi, boshlangan safardagisi qoladi', ids(all) === 'damas,erkin,birga' && ids(noFree) === 'damas,birga' && ids(noLine) === 'erkin,birga' && ids(noLine, [{ ...order, state: 'taken', assign: { driverId: 'damas' } } as unknown as OrderView]) === 'damas,erkin,birga');
+  check('Yo‘nalishlar: boshlangan safarniki tugaguncha qoladi', pubLines(noLine, [{ id: 'l' }, { id: 'k' }], []).length === 0 && pubLines(noLine, [{ id: 'l' }, { id: 'k' }], [{ lineId: 'k' }])[0].id === 'k' && pubLines(noFree, [{ id: 'l' }], []).length === 1);
+  check('Ro‘yxatdan o‘tishda mashina turi', carKinds(noLine, []).join() === 'yengil' && carKinds(noFree, [{ car: false }]).join() === 'damas' && carKinds(noFree, [{ car: false }, {}]).length === 2 && carKinds(all, [{ car: false }]).length === 2);
 }
 
 { // HISOB va cashback

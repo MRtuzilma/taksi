@@ -344,6 +344,8 @@ export interface Config {
   /** Har yili o'zgaradigan bayram va dam olish kunlari, YYYYMMDD (hayitlar, ko'chirilgan kunlar) */
   hol?: string[];
   lpw?: LockCfg;
+  /** O'chirilgan taksi turi: line — yo'nalishli, free — yo'nalishsiz. Qoidasi svc.ts da */
+  off?: { line?: boolean; free?: boolean };
   /** SHAHAR CHEGARASI: admin nuqtalar bilan chizgan. Ichidagi yo'lovchida «mahallaga», tashqarisida «shaharga» o'zi tanlanadi. Faqat admin xaritasida ko'rinadi */
   zones?: Zone[];
   /** Yordam markazi: admin kiritadi */

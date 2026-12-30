@@ -42,6 +42,7 @@
 //   ROOT/cfg                        admin sozlamalari
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_CONFIG, TOPIC_ROOT } from './config';
+import { mineLive, pubDrivers, pubLines, svcOf } from './svc';
 import { assignWins, avgStars, driverStars, mergeOrder } from './dispatch';
 import { setRoads } from './offlineRouter';
 import { coordFits, setCustomMahallas } from './mahallas';
@@ -575,4 +576,12 @@ export function useLive(): Live {
   const v = useContext(Ctx);
   if (!v) throw new Error('useLive faqat LiveProvider ichida');
   return v;
+}
+/** YO'LOVCHI VA HAYDOVCHI OYNASI: admin o'chirgan taksi turi sozlama, mashina va reyslardan olib tashlanadi. Admin oynasi to'lig'ini ko'radi */
+export function PublicLive({ children }: { children: ReactNode }) {
+  const v = useLive(), s = svcOf(v.cfg), mine = mineLive(v.orders, v.profile?.id), all = s.line && s.free, key = mine.map((o) => `${o.id}${o.lineId ?? ''}${o.assign?.driverId ?? ''}`).join();
+  const cfg = useMemo(() => (all ? v.cfg : { ...v.cfg, lines: pubLines(s, v.cfg.lines, mine) }), [v.cfg, all, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const drivers = useMemo(() => pubDrivers(s, v.drivers, mine, v.profile?.id), [v.drivers, s.line, s.free, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const out = useMemo<Live>(() => (all ? v : { ...v, cfg, drivers, ...(s.line ? {} : { plans: [], wants: [], asks: [] }) }), [v, cfg, drivers, all, s.line]);
+  return <Ctx.Provider value={out}>{children}</Ctx.Provider>;
 }

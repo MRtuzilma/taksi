@@ -28,6 +28,7 @@ import { Trips } from '../components/Trips';
 import { VERSION } from '../live/version';
 import { DriverStops } from '../components/Stops';
 import { endOf, FUTURE_STAR, HEAT_STAR, heatOf, round, slotOf } from '../live/forecast';
+import { svcOf } from '../live/svc';
 import { LockCard } from '../components/Lock';
 import { AiButton, LineForecast, RoamForecast, useForecast } from '../components/Forecast';
 import { boardStops, canWork, dirAtEnd, moveOn, type Move, linePath, lineNet, lineWay, sidesAt, lineColor, lineTitle, routeAlong, wayOf } from '../live/lines';
@@ -91,7 +92,7 @@ export default function Haydovchi() {
 
   useEffect(() => { if (!profile || profile.role !== 'driver') nav('/', { replace: true }); }, [profile, nav]);
   const me = profile!;
-  const isDamas = me?.vehicle === 'damas';
+  const isDamas = me?.vehicle === 'damas', svc = svcOf(cfg);
   const pos: LatLng | null = sim ? simPos ?? gps.pos : gps.pos;
   const capacity = me?.capacity ?? 6;
   const setDir = (d: Direction) => { setDirState(d); kv.set(DIR_KEY, d); };
@@ -106,7 +107,7 @@ export default function Haydovchi() {
   // Admin yengil avtolarni qo'shmagan yo'nalishda yengil avto faqat butun mashina bo'lib ishlaydi
   const myLines = isDamas ? cfg.lines : cfg.lines.filter(carsOn);
   const home = myLines.find((l) => l.id === me?.lineId && l.stops.length) ?? null;
-  const line = off && !isDamas ? null : home;
+  const line = off && !isDamas && svc.free ? null : home;
   const street = streetBy[dir];
   const setStreet = (f: (l: number[]) => number[]) => setStreetBy((x) => ({ ...x, [dir]: f(x[dir]) }));
   // Bo'sh joy hozirgi tomon bo'yicha: eski tomondagilar unga yetguncha tushib bo'ladi. Butun mashina olingan bo'lsa, joy yo'q.
@@ -205,7 +206,7 @@ export default function Haydovchi() {
   const score = live.driverOf(me?.id), rating = score?.weight;
   const see = (o: Pick<OrderView, 'lineId'>) => seeOf(o, rating ?? 5); // yo'nalishsiz buyurtmada yulduziga qarab ko'rsatiladi
   // PROGNOZ: yo'nalishdagi haydovchi o'z yo'nalishining ikki uchini, yo'nalishsiz taksi esa pushti talab xaritasini ko'radi
-  const [ahead, setAhead] = useState(false), fx = useForecast(), star = rating ?? 5, roam = !line && !isDamas && star >= HEAT_STAR, canAhead = !!line || (roam && star >= FUTURE_STAR);
+  const [ahead, setAhead] = useState(false), fx = useForecast(), star = rating ?? 5, roam = svc.free && !line && !isDamas && star >= HEAT_STAR, canAhead = !!line || (roam && star >= FUTURE_STAR);
   const heat = useMemo(() => (roam ? heatOf(fx, ahead && canAhead) : null), [roam, fx, ahead, canAhead]);
   const comfort = !isDamas && !!me?.model && cfg.comfort.includes(me.model);
   // Joylashuvni serverga yuborish (har 3 soniyada)
@@ -585,14 +586,14 @@ export default function Haydovchi() {
             </button>
             <NightButton className="h-12 w-12 shadow-md" />
           </div>
-          {off && !isDamas && home ? (
+          {!svc.line && !line ? null : off && !isDamas && svc.free && home ? (
             <div className="flex min-h-12 items-center gap-2.5 rounded-[14px] bg-white py-1.5 pl-3 pr-1.5 shadow-md">
               <span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-[15px]">Yo‘nalishdan chiqqansiz</b><span className="block text-[13px]">{off === 'auto' ? 'Yo‘lovchi aytgan joyga borasiz' : 'Faqat butun mashina buyurtmasi keladi'}</span></span>
               {!jobs.length && <button onClick={() => setOff('')} className="h-10 flex-none rounded-xl bg-brand-soft px-3 text-sm font-extrabold text-brand-ink">{home.no}-yo‘nalishga qaytish</button>}
             </div>
           ) : <button disabled={jobs.length > 0 || !myLines.length} onClick={() => setLineSheet(true)} className="flex h-12 items-center gap-2.5 rounded-[14px] bg-white px-1.5 text-left shadow-md">
             {line ? <LineNo no={line.no} color={lineColor(line)} /> : <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold text-navy"><Icon name="swap" size={20} /></span>}
-            <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{line ? line.name : myLines.length ? 'Yo‘nalish raqamini tanlang' : 'Faqat butun mashina'}</span>
+            <span className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{line ? line.name : myLines.length ? 'Yo‘nalish raqamini tanlang' : svc.free ? 'Faqat butun mashina' : 'Yo‘nalish tanlanmagan'}</span>
             {!jobs.length && <Icon name="next" className="mr-1 flex-none text-ink-3" />}
           </button>}
           {line && (
@@ -674,7 +675,7 @@ export default function Haydovchi() {
                 {offered && <div className="h-2 overflow-hidden rounded-full bg-white" aria-hidden="true"><div className="h-full rounded-full bg-gold transition-[width] duration-1000 ease-linear" style={{ width: `${(secs / OFFER_SECONDS) * 100}%` }} /></div>}
                 <div className="flex items-baseline justify-between gap-2"><span className="text-[13px] font-extrabold text-ink-2">{offered ? `Sizga taklif, ${secs} soniya` : 'Kutayotgan yo‘lovchi'}</span><span className="text-xl font-extrabold">{see(chosen).sum ? som(chosen.price) : ''}</span></div>
                 <span className="text-lg font-extrabold leading-tight">{chosen.forName ?? chosen.pname}{live.ratingOf(chosen.pid) ? ` ${stars(live.ratingOf(chosen.pid))}` : ''}, {chosen.seats} kishi{pos && see(chosen).dist ? `, ${fmtKm(meters(pos, chosen.pickup) * 1.3)} narida` : ''}</span>
-                <span className="text-[15px] text-ink-2">{chosen.lineId ? '' : <b className="text-ink">{chosen.comfort ? 'Komfort' : 'Butun mashina'}{see(chosen).to ? `, ${fmtKm(chosen.km * 1000)}` : ''}. </b>}{chosen.door ? <b className="text-ink">{chosen.dir === 'toMahalla' ? 'Uyigacha olib borasiz' : 'Uyidan olib ketasiz'}: yo‘ldan {fmtKm(chosen.door.m)} ichkarida, +{som(chosen.door.fee)}. </b> : ''}{chosen.vehicle !== me.vehicle ? 'Damas yo‘lovchisi, yo‘l bo‘yida oladi. ' : ''}{chosen.forName ? `${chosen.pname} chaqirdi. ` : ''}{see(chosen).from ? chosen.pickup.label : ''}{see(chosen).to ? ` → ${chosen.drop.label}` : ''}</span>
+                <span className="text-[15px] text-ink-2">{chosen.lineId ? '' : <b className="text-ink">{chosen.comfort ? 'Komfort' : svc.line ? 'Butun mashina' : 'Taksi'}{see(chosen).to ? `, ${fmtKm(chosen.km * 1000)}` : ''}. </b>}{chosen.door ? <b className="text-ink">{chosen.dir === 'toMahalla' ? 'Uyigacha olib borasiz' : 'Uyidan olib ketasiz'}: yo‘ldan {fmtKm(chosen.door.m)} ichkarida, +{som(chosen.door.fee)}. </b> : ''}{chosen.vehicle !== me.vehicle ? 'Damas yo‘lovchisi, yo‘l bo‘yida oladi. ' : ''}{chosen.forName ? `${chosen.pname} chaqirdi. ` : ''}{see(chosen).from ? chosen.pickup.label : ''}{see(chosen).to ? ` → ${chosen.drop.label}` : ''}</span>
                 {!see(chosen).to && <span className="text-[13px] font-semibold text-ink-2">Yulduzingiz ★ {(rating ?? 5).toFixed(1).replace('.', ',')}. {!see(chosen).from ? 'Yo‘lovchi joyi' : !see(chosen).sum ? 'Narx va manzil' : 'Manzil'} olganingizdan keyin ochiladi.</span>}
                 {contacts.phones[chosen.id] && <b className="text-lg tracking-wide">{showPhone(contacts.phones[chosen.id])}</b>}
                 {!see(chosen).from ? null : people[chosen.id] && people[chosen.id].m > 30 ? <span className="text-[15px] font-bold text-brand-ink">Yo‘lovchi bekatdan {fmtKm(people[chosen.id].m)} narida, {Math.max(1, Math.ceil(people[chosen.id].sec / 60))} daqiqada {chosen.want === me.id ? 'yetib keladi' : 'chiqadi'}</span> : onRoadText(chosen, now) && <span className="text-[15px] font-bold text-brand-ink">{onRoadText(chosen, now)}</span>}
@@ -722,29 +723,29 @@ export default function Haydovchi() {
               );
             })}
 
-            {!line && !cfg.lines.length && !chosen && !jobs.length && <p className="rounded-2xl bg-gold-soft p-3.5 text-[15px] font-semibold text-gold-ink">Admin hali yo‘nalish tuzmagan. Tuzgach, shu yerda tanlaysiz.</p>}
-            {!line && !off && !!cfg.lines.length && !myLines.length && !chosen && !jobs.length && <p className="rounded-2xl bg-gold-soft p-3.5 text-[15px] font-semibold text-gold-ink">Admin yengil avtolarni yo‘nalishga qo‘shmagan. Sizga butun mashina buyurtmalari keladi.</p>}
-            {!line && !off && !!myLines.length && !chosen && !jobs.length && (
+            {svc.line && !line && !cfg.lines.length && !chosen && !jobs.length && <p className="rounded-2xl bg-gold-soft p-3.5 text-[15px] font-semibold text-gold-ink">Admin hali yo‘nalish tuzmagan. Tuzgach, shu yerda tanlaysiz.</p>}
+            {!line && !off && !!cfg.lines.length && !myLines.length && !chosen && !jobs.length && <p className="rounded-2xl bg-gold-soft p-3.5 text-[15px] font-semibold text-gold-ink">{svc.free ? 'Admin yengil avtolarni yo‘nalishga qo‘shmagan. Sizga butun mashina buyurtmalari keladi.' : 'Yengil avtolar uchun yo‘nalish hali ochilmagan.'}</p>}
+            {!line && (!off || !svc.free) && !!myLines.length && !chosen && !jobs.length && (
               <div className="flex flex-col gap-2 rounded-2xl bg-gold-soft p-3.5">
                 <span className="text-base font-extrabold text-gold-ink">Qaysi yo‘nalishda yurasiz?</span>
-                <span className="text-sm text-gold-ink">{isDamas ? 'Yo‘nalish raqamini tanlasangiz, shu yo‘nalishdagi yo‘lovchilar ko‘rinadi.' : 'Yo‘nalishsiz faqat butun mashinani olganlar keladi. Birga ketadiganlar uchun raqam tanlang.'}</span>
+                <span className="text-sm text-gold-ink">{isDamas || !svc.free ? 'Yo‘nalish raqamini tanlasangiz, shu yo‘nalishdagi yo‘lovchilar ko‘rinadi.' : 'Yo‘nalishsiz faqat butun mashinani olganlar keladi. Birga ketadiganlar uchun raqam tanlang.'}</span>
                 <button onClick={() => setLineSheet(true)} className="h-12 rounded-xl bg-brand text-[15px] font-extrabold text-ink">Yo‘nalishni tanlash</button>
               </div>
             )}
 
-            {!jobs.length && !chosen && !list.length && (line || off || !online) && (
+            {!jobs.length && !chosen && !list.length && (line || off || !online || !svc.line) && (
               <p className="text-[15px] text-ink-2">{!online ? 'Liniya o‘chiq, buyurtma kelmaydi. Tepadagi qizil tugmani bosing.' : !pos ? 'Joylashuvingiz aniqlanmoqda…' : line ? `${line.no}-yo‘nalishda ${view === 'toCity' ? 'shaharga' : 'mahallaga'} ketadigan yo‘lovchi hozircha yo‘q. Chaqirsa, ovoz chiqadi.` : 'Buyurtma kutilmoqda.'}</p>
             )}
             {!chosen && !jobs.length && (
               <>
               {wantFirst && <button onClick={() => setPlansOpen(true)} className="flex min-h-14 flex-none items-center gap-3 rounded-2xl py-2 bg-brand-soft px-3 text-left"><span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand text-xl font-extrabold text-ink">{wantAt}</span><span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">{whenText(wantFirst.at, now)} ga {wantAt} yo‘lovchi bor</b><span className="block text-[13px] text-ink-2">{wantN > wantAt ? `Hammasi bo‘lib ${wantN} kishi vaqt belgilagan` : 'Ko‘rish va qabul qilish'}</span></span><Icon name="next" className="flex-none text-ink-3" /></button>}
-              {(isDamas || home || myPlans.length > 0) && <button onClick={() => setPlansOpen(true)} className="flex min-h-14 flex-none items-center gap-3 rounded-2xl py-2 border-[1.5px] border-line px-3 text-left">
+              {svc.line && (isDamas || home || myPlans.length > 0) && <button onClick={() => setPlansOpen(true)} className="flex min-h-14 flex-none items-center gap-3 rounded-2xl py-2 border-[1.5px] border-line px-3 text-left">
                 <span className="min-w-0 flex-1 leading-tight"><span className="block text-[15px] font-bold">{myPlans[0] ? `Reja: ${whenText(myPlans[0].at, now)}` : 'Ketish vaqtini e’lon qilish'}</span><span className="text-[13px] text-ink-2">{myPlans[0] ? `${planSeats(myPlans[0], live.bookings(myPlans[0].id)).taken.length} joy band, ${planSeats(myPlans[0], live.bookings(myPlans[0].id)).free} bo‘sh${myPlans.length > 1 ? `. Yana ${myPlans.length - 1} ta reja` : ''}` : 'Masalan, ertalab 6:00. Yo‘lovchilar joy band qiladi'}</span></span>
                 <Icon name="clock" className="flex-none text-brand-ink" />
               </button>}
               </>
             )}
-            {!isDamas && home && !off && !chosen && !jobs.some((j) => j.lineId) && (
+            {svc.free && !isDamas && home && !off && !chosen && !jobs.some((j) => j.lineId) && (
               <button onClick={() => { setOff('manual'); flash('Yo‘nalishdan chiqdingiz. Istalgan tomonga yurishingiz mumkin.'); }} className="h-12 flex-none rounded-2xl border-[1.5px] border-line text-[15px] font-extrabold">Yo‘nalishdan chiqdim</button>
             )}
           </>
@@ -788,7 +789,7 @@ export default function Haydovchi() {
       {menu && (
         <Overlay title={me.name} onClose={() => setMenu(false)}>
           <div className="flex flex-col gap-2.5">
-            <p className="text-[15px] text-ink-2">{isDamas ? 'Damas' : 'Yengil avto'}, {me.plate}{line ? `. ${lineTitle(line)}` : ''}{me.model ? `. ${me.model}${comfort ? ', Komfort' : ''}` : ''}{score ? `. ${stars(score)} (${score.n} ta baho)` : ''}</p>
+            <p className="text-[15px] text-ink-2">{isDamas ? (svc.line ? 'Damas, ' : '') : 'Yengil avto, '}{me.plate}{line ? `. ${lineTitle(line)}` : ''}{me.model ? `. ${me.model}${comfort && svc.free ? ', Komfort' : ''}` : ''}{score ? `. ${stars(score)} (${score.n} ta baho)` : ''}</p>
             <button onClick={() => { setMenu(false); setTrips(true); }} className="flex items-center gap-3 rounded-2xl bg-brand-soft px-3.5 py-3 text-left"><span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand text-ink"><Icon name="chart" size={24} /></span><span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-bold text-ink-2">Bugungi tushum, {today.length} ta safar</span><b className="block text-2xl text-brand-ink">{som(sum(today))}</b></span><Icon name="next" size={18} className="flex-none text-ink-3" /></button>
             <MyStars score={score} list={live.starsOf(me.id)} act={live.actOf(me.id)} />
             <Prefs driver />
@@ -796,11 +797,11 @@ export default function Haydovchi() {
             : pul.ref > 0 || driverCash(live.walletOf(me.id)) > 0 ? <button onClick={() => { setMenu(false); setCashOpen(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-bg px-3.5 py-2.5 text-left"><span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon name="coins" size={24} /></span><span className="min-w-0 flex-1 leading-tight"><span className="block text-sm font-bold text-ink-2">Cashback</span><b className="text-2xl">{som(driverCash(live.walletOf(me.id)))}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button> : null}
             <div className="flex flex-col">
               <MenuRow icon="history" t="Safarlar" s={`Bugun ${today.length} ta. Haftalik, oylik, yillik hisob`} onClick={() => { setMenu(false); setTrips(true); }} />
-              <MenuRow icon="calendar" t="Rejali reyslarim" s={myPlans.length ? `${myPlans.length} ta reja` : 'Ketish vaqtini oldindan e’lon qilish'} onClick={() => { setMenu(false); setPlansOpen(true); }} />
-              <MenuRow icon="route" t="Yo‘nalishim" s={line ? lineTitle(line) : 'Tanlanmagan'} off={jobs.length > 0 || !myLines.length} onClick={() => { setMenu(false); setLineSheet(true); }} />
+              {svc.line && <MenuRow icon="calendar" t="Rejali reyslarim" s={myPlans.length ? `${myPlans.length} ta reja` : 'Ketish vaqtini oldindan e’lon qilish'} onClick={() => { setMenu(false); setPlansOpen(true); }} />}
+              {svc.line && <MenuRow icon="route" t="Yo‘nalishim" s={line ? lineTitle(line) : 'Tanlanmagan'} off={jobs.length > 0 || !myLines.length} onClick={() => { setMenu(false); setLineSheet(true); }} />}
               {line && <MenuRow icon="stop" t="Yo‘nalish bekatlari" s={`${boardStops(line).length + 1} ta bekat. Yangisini belgilash`} onClick={() => { setMenu(false); setStopsOpen(true); }} />}
               {line && blk.on && <MenuRow icon="ban" t="Chorniy" s="Begona mashinani belgilash yoki chiqarishni so‘rash" onClick={() => { setMenu(false); setBlackOpen(true); }} />}
-              <MenuRow icon="swap" t="Tomon o‘zi almashsin" s={autoDir ? 'Yoqilgan: yo‘l oxirida almashadi' : 'O‘chirilgan: o‘zingiz tanlaysiz'} onClick={() => { setAutoDir(!autoDir); kv.set('ug-driver-autodir', autoDir ? '0' : '1'); }} />
+              {svc.line && <MenuRow icon="swap" t="Tomon o‘zi almashsin" s={autoDir ? 'Yoqilgan: yo‘l oxirida almashadi' : 'O‘chirilgan: o‘zingiz tanlaysiz'} onClick={() => { setAutoDir(!autoDir); kv.set('ug-driver-autodir', autoDir ? '0' : '1'); }} />}
               <MenuRow icon="user" t="Ism, telefon va mashina" s="Ma’lumotlarni o‘zgartirish" off={jobs.length > 0} onClick={() => { goOffline(); nav('/kirish/driver'); }} />
               <MenuRow icon="locate" t="Joyimni qo‘lda ko‘rsatish" s="GPS ishlamasa yoki uydan sinash uchun" onClick={() => { setMenu(false); setPlacing('car'); }} />
               <MenuRow icon="play" t="Sinov harakati" s={sim ? 'Yoqilgan: mashina marshrut bo‘ylab o‘zi yuradi' : 'O‘chirilgan: haqiqiy GPS ishlaydi'} onClick={() => { setSim(!sim); if (sim) setSimPos(null); }} />

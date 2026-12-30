@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { cleanPhone } from '../live/contact';
 import { pulOf, storeUrl } from '../live/pul';
+import { slogan, svcOf } from '../live/svc';
 import { useLive } from '../live/LiveStore';
 import { Icon, Logo, Screen } from '../components/ui';
 
@@ -12,7 +13,7 @@ export const invitedBy = (): string | null => { const q = new URLSearchParams(lo
 
 const KEY = 'ug-inv-ok';
 export default function Dokon({ by, onSite }: { by: string; onSite: () => void }) {
-  const live = useLive(), p = pulOf(live.cfg.pul), apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  const live = useLive(), p = pulOf(live.cfg.pul), s = svcOf(live.cfg), apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
   const all = ([['play', 'Play Market', 'Android telefonlar uchun', p.play, 'android'], ['appstore', 'App Store', 'iPhone uchun', p.appstore, 'iphone']] as const).filter((x) => x[3]);
   const list = apple ? [...all].reverse() : all; // o'z telefoniniki birinchi turadi
   const [num, setNum] = useState('+998 '), [note, setNote] = useState(''), [done, setDone] = useState(() => !by || live.kv.get(KEY) === by);
@@ -25,8 +26,8 @@ export default function Dokon({ by, onSite }: { by: string; onSite: () => void }
   return (
     <Screen className="items-center justify-center gap-4 p-5 text-center">
       <Logo size={76} tile />
-      <h1 className="text-[26px] font-extrabold leading-tight">{by ? 'Do‘stingiz sizni Shaharga ilovasiga taklif qilyapti' : 'Shaharga: qishloqdan shaharga Damas va taksi'}</h1>
-      <p className="text-[15px] text-ink-2">{!by ? 'Ilovani o‘rnating yoki shu yerda, saytda oching.' : done ? 'Endi ilovani o‘rnating va shu raqamingiz bilan kiring.' : 'Qishloqdan shaharga Damas va taksi chaqirasiz. Boshlash uchun telefon raqamingizni yozing.'}</p>
+      <h1 className="text-[26px] font-extrabold leading-tight">{by ? 'Do‘stingiz sizni Shaharga ilovasiga taklif qilyapti' : `Shaharga: ${slogan(s)}`}</h1>
+      <p className="text-[15px] text-ink-2">{!by ? 'Ilovani o‘rnating yoki shu yerda, saytda oching.' : done ? 'Endi ilovani o‘rnating va shu raqamingiz bilan kiring.' : `${slogan(s)[0].toUpperCase()}${slogan(s).slice(1)} chaqirasiz. ` + 'Boshlash uchun telefon raqamingizni yozing.'}</p>
       <div className="flex w-full max-w-[420px] flex-col gap-3">
         {!done ? <form onSubmit={(e) => { e.preventDefault(); void next(); }} className="flex flex-col gap-3">
           <input type="tel" inputMode="tel" autoComplete="tel" aria-label="Telefon raqamingiz" value={num} onChange={(e) => { setNum(e.target.value); setNote(''); }} className="h-[60px] w-full rounded-[14px] border-2 border-line px-4 text-center text-xl font-extrabold tracking-wide outline-none focus:border-brand" />

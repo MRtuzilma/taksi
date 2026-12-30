@@ -1,3 +1,5 @@
+import { svcOf } from '../live/svc';
+import { useLive } from '../live/LiveStore';
 // SAFARNI BAHOLASH (yo'lovchi, ixtiyoriy) va haydovchining yulduzlari hisobi.
 import { useState } from 'react';
 import type { Act, RatePart, Star, VehicleType } from '../live/types';
@@ -35,7 +37,7 @@ export function MyStars({ score, list, act }: { score: { avg: number; n: number 
   const by = (k: RatePart) => { const l = list.map((s) => s.p?.[k]).filter((x): x is number => !!x); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null; };
   const f = (x: number) => x.toFixed(1).replace('.', ',');
   const s = score?.avg ?? 5, left = 5 - ((act?.run ?? 0) % 5);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), v = svcOf(useLive().cfg);
   return (
     <div className="rounded-2xl bg-bg px-3.5">
       <button aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-[52px] w-full items-center gap-2.5 text-left"><b className="min-w-0 flex-1 text-[15px]">Yulduzim</b><StarBar value={s} size={20} /><b className="w-8 text-right text-lg tabular-nums">{f(s)}</b><Icon name="next" size={16} className={`flex-none text-ink-3 ${open ? '-rotate-90' : 'rotate-90'}`} /></button>
@@ -45,7 +47,7 @@ export function MyStars({ score, list, act }: { score: { avg: number; n: number 
           <span className="flex justify-between gap-3"><span className="text-ink-2">Olib, voz kechganlaringiz</span><b>{act?.miss ?? 0} ta</b></span>
           <span className="flex justify-between gap-3"><span className="text-ink-2">Ketma-ket bajarganlaringiz</span><b>{act?.run ?? 0} ta</b></span>
         </div>
-        <p className="mt-2 text-[13px] leading-snug text-ink-2">{s < 5 ? `Yana ${left} ta safarni bajarsangiz, yulduz ${act && act.run >= 5 ? '0,5' : '0,1'} ga oshadi. ` : ''}Yo‘nalishda yulduz navbatga ta’sir qilmaydi. Butun mashina buyurtmasida manzil 4,7 dan, narx 4,0 dan baland yulduzda oldindan ko‘rinadi.</p>
+        <p className="mt-2 text-[13px] leading-snug text-ink-2">{s < 5 ? `Yana ${left} ta safarni bajarsangiz, yulduz ${act && act.run >= 5 ? '0,5' : '0,1'} ga oshadi. ` : ''}{!v.line ? 'Manzil 4,7 dan, narx 4,0 dan baland yulduzda oldindan ko‘rinadi.' : !v.free ? '' : 'Yo‘nalishda yulduz navbatga ta’sir qilmaydi. Butun mashina buyurtmasida manzil 4,7 dan, narx 4,0 dan baland yulduzda oldindan ko‘rinadi.'}</p>
       </div>}
     </div>
   );

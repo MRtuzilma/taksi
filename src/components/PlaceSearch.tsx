@@ -66,7 +66,7 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
           {item('map', 'map', 'Xaritadan belgilash', 'Xaritani surib, joyni aniq ko‘rsatasiz', () => onMap(null))}
           {gps && item('gps', 'locate', 'Turgan joyim', describe(gps), () => onPick('gps'))}
           {home && item('home', 'home', 'Uyim', home.label, () => onPick(home))}
-          {item('stop', 'pin', stop.label, 'Shahardagi Damas bekati', () => onPick(stop))}
+          {item('stop', 'pin', stop.label, /bekat/i.test(stop.label) ? 'Shahardagi Damas bekati' : 'Shahar markazi', () => onPick(stop))}
           {recent.map((r, i) => item('r' + i, 'clock', r.label, 'Oldin borgansiz', () => onPick(r)))}
         </div>
       )}

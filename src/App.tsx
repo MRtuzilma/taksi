@@ -4,7 +4,7 @@ import Login from './screens/Login';
 import Yolovchi from './screens/Yolovchi';
 import Haydovchi from './screens/Haydovchi';
 import Admin from './screens/Admin';
-import { useLive } from './live/LiveStore';
+import { PublicLive, useLive } from './live/LiveStore';
 import Dokon, { invitedBy } from './screens/Dokon';
 import { pulOf } from './live/pul';
 import { useState } from 'react';
@@ -26,10 +26,10 @@ export default function App() {
     <>
     {fresh && <button onClick={() => location.reload()} className="fixed left-1/2 top-2 z-[9998] flex h-12 -translate-x-1/2 items-center rounded-full bg-brand px-5 text-[15px] font-extrabold text-ink shadow-md">Yangi versiya chiqdi. Yangilash</button>}
     <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/kirish/:role" element={<Login />} />
-      <Route path="/yolovchi" element={<Yolovchi />} />
-      <Route path="/haydovchi" element={<Haydovchi />} />
+      <Route path="/" element={<PublicLive><Home /></PublicLive>} />
+      <Route path="/kirish/:role" element={<PublicLive><Login /></PublicLive>} />
+      <Route path="/yolovchi" element={<PublicLive><Yolovchi /></PublicLive>} />
+      <Route path="/haydovchi" element={<PublicLive><Haydovchi /></PublicLive>} />
       <Route path="/admin" element={<Admin />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
