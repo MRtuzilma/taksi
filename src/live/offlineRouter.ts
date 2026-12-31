@@ -171,8 +171,23 @@ export async function roadAt(p: LatLng, max: number): Promise<LatLng | null> {
 export async function curb(p: LatLng): Promise<{ at: LatLng; m: number } | null> {
   const g = await loadGraph();
   if (!g) return null;
+  if (!g.rev) prepare(g);
   const s = sides(g, p, undefined, false), b = s && s.d <= 800 && s.list.reduce((a, x) => (x.add < a.add ? x : a));
   return s && b ? { at: b.at, m: s.d } : null;
+}
+/** Atrofdagi (`max` metrgacha) mashina to'xtay oladigan joylar: har bir ochiq ko'chaning eng yaqin nuqtasi va ikki uchi, yaqinidan boshlab */
+export async function curbs(p: LatLng, max: number): Promise<LatLng[]> {
+  const g = await loadGraph();
+  if (!g) return [];
+  const k = Math.cos((p.lat * Math.PI) / 180), cx = Math.floor(p.lat / CELL), cy = Math.floor(p.lng / CELL), all: { at: LatLng; d: number }[] = [], seen = new Set<string>();
+  const add = (lat: number, lng: number) => { const d = dist(p.lat, p.lng, lat, lng), id = `${lat.toFixed(4)},${lng.toFixed(4)}`; if (d > max || seen.has(id)) return; seen.add(id); all.push({ at: { lat, lng }, d }); };
+  for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (const u of g.grid.get(x * 100000 + y) ?? []) for (let e = g.off[u]; e < g.off[u + 1]; e++) {
+    if (g.flag[e] & 5) continue;
+    const v = g.tgt[e], dx = (g.lng[v] - g.lng[u]) * k, dy = g.lat[v] - g.lat[u];
+    const t = Math.max(0, Math.min(1, ((p.lng - g.lng[u]) * k * dx + (p.lat - g.lat[u]) * dy) / (dx * dx + dy * dy || 1e-15)));
+    add(g.lat[u] + dy * t, g.lng[u] + (g.lng[v] - g.lng[u]) * t); add(g.lat[u], g.lng[u]); add(g.lat[v], g.lng[v]);
+  }
+  return all.sort((a, b) => a.d - b.d).slice(0, 60).map((x) => x.at);
 }
 
 /** Kichik ikkilik uyum (eng kichik ustuvorlik birinchi). */

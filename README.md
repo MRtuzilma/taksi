@@ -1,6 +1,11 @@
-# SHAHARGA — sinov versiyasi (v0.45)
+# SHAHARGA — sinov versiyasi (v0.46)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.46 da nima yangi
+
+- Mashina eshikkacha: hovli yo'li (`driveway`, `parking_aisle`) ochiq, faqat shaxsiy va darvozali yo'l yopiq. To'xtash joyi havodan yaqinligi bo'yicha emas, eng kam piyoda yuriladigani bo'yicha tanlanadi (`carStop`, `curbs`).
+- Ilova endi ochilganda to'xtash joyi hisoblanmay qolishi tuzatildi (`curb`).
 
 ## v0.45 da nima yangi
 

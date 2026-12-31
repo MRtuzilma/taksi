@@ -3,6 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
+  { v: '0.46', d: '31.12.2026', all: ['Mashina iloji boricha eshikkacha boradi: hovli yo‘llari ochildi, piyoda yurish kamaydi.'] },
   { v: '0.45', d: '31.12.2026', all: ['Mashina kira olmaydigan joygacha yo‘l chizilmaydi: mashina ko‘chada to‘xtaydi, qolgani uzuk chiziqda piyoda ko‘rinadi.', 'Ochilishda logotip harakati to‘liq ko‘rinadi.'], p: ['«Boshqaga chaqirish»: ismi va telefonini yozib, boshqa odamga taksi chaqirasiz.', 'Shaharda butun mashina uchun mahalla so‘ralmaydi.'] },
   { v: '0.44', d: '31.12.2026', all: ['Tugmalar va tushish joyi belgisi endi qora emas, ilova rangining to‘qrog‘ida.', 'Ilova nomi jonli: «Shaharda» yozuvi «Shaharga»ga aylanadi.'] },
   { v: '0.43', d: '31.12.2026', all: ['Xaritada minish joyi yashil odamcha, tushish joyi to‘q yashil bayroqcha bilan ko‘rsatiladi. Piyoda yo‘laklari xalaqit bermaydi.'] },

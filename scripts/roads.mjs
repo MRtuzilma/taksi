@@ -11,8 +11,8 @@ const KMH = { motorway: 90, trunk: 75, primary: 65, secondary: 55, tertiary: 45,
 // Asfaltsiz yoki buzuq yo'l: sekinroq hisoblanadi, marshrut tekis yo'lni tanlaydi
 const ROUGH = new Set(['unpaved', 'gravel', 'ground', 'dirt', 'earth', 'sand', 'mud', 'compacted', 'dirt/sand']), BAD = new Set(['bad', 'very_bad', 'horrible', 'very_horrible', 'impassable']);
 const speed = (t) => { const v = KMH[(t.highway ?? '').replace('_link', '')]; return v && v < 55 && (ROUGH.has(t.surface) || BAD.has(t.smoothness)) ? (v >= 45 ? 30 : v >= 35 ? 25 : Math.min(v, 22)) : v; };
-// Mashina kirmaydigan joy: hovli va shaxsiy kirish yo'li, avtoturargoh ichi, ruxsat bilan kiriladigan yo'l. Piyoda yuriladi.
-const NO = new Set(['private', 'permit', 'no', 'delivery', 'military']), INNER = new Set(['driveway', 'parking_aisle', 'emergency_access', 'drive-through']);
+// Mashina kirmaydigan joy: ruxsat bilan kiriladigan (shaxsiy) yo'l. Piyoda yuriladi. Ko'p qavatli uylar hovlisi ochiq: taksi eshikkacha boradi.
+const NO = new Set(['private', 'permit', 'no', 'delivery', 'military']), INNER = new Set(['emergency_access']);
 const shut = (t) => (KMH[t.highway] ?? 99) <= 28 && (INNER.has(t.service) || [t.access, t.vehicle, t.motor_vehicle, t.motorcar].some((x) => NO.has(x)));
 const GATE = new Set(['gate', 'lift_gate', 'swing_gate', 'sliding_gate', 'block', 'bollard', 'chain', 'jersey_barrier', 'log', 'sally_port', 'kissing_gate', 'turnstile', 'stile']);
 const BOX = [60, 40.95, 61.8, 42.05];

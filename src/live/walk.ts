@@ -2,7 +2,7 @@
 // Faqat ko'chalar va piyodalar uchun kichik yo'llar bo'ylab, ikki tomonga ham yuriladi.
 import { meters } from './geo';
 import { footVersion, footWays, ownFoot } from './foot';
-import { loadGraph, roadVersion } from './offlineRouter';
+import { curb, curbs, loadGraph, roadVersion } from './offlineRouter';
 /** Ko'cha yoki yo'lak o'zgarsa, piyoda yo'l qayta hisoblanadi */
 const ver = () => footVersion * 1000 + roadVersion;
 import type { LatLng } from './types';
@@ -194,12 +194,28 @@ function spread(adj: [number, number][][], dist: Float64Array, prev: Int32Array,
 }
 /** Bundan uzoq bo'lsa, piyoda qismi alohida ko'rsatiladi (metr) */
 export const ON_FOOT = 25;
+/** Yo'lak xaritada bo'lmasa, odam to'g'ri kesib o'tadi. Orada suv yoki devor bo'lishi mumkin, shuning uchun qimmatroq hisoblanadi */
+const direct = (air: number) => air * 2.2 + 40;
 /** Turgan joydan mashina to'xtaydigan ko'chagacha piyoda: yo'lak bo'lsa yo'lakdan, bo'lmasa to'g'ri. Yaqin bo'lsa null */
 export async function footLeg(from: LatLng, stop: LatLng): Promise<{ points: LatLng[]; m: number } | null> {
   const air = meters(from, stop);
   if (air <= ON_FOOT) return null;
-  const [w] = await walkToStops(from, [stop]), ok = w.points.length > 1 && w.m <= air * 3.5 + 60;
+  const [w] = await walkToStops(from, [stop]), ok = w.points.length > 1 && w.m <= direct(air);
   return ok ? { points: [from, ...w.points, stop], m: w.m } : { points: [from, stop], m: Math.round(air * 1.2) };
+}
+/**
+ * ESHIKKACHA: mashina to'xtaydigan joylar ichidan eng kam PIYODA yuriladigani. Havodan yaqin, lekin aylanib boriladigan ko'cha emas.
+ */
+export async function carStop(p: LatLng): Promise<LatLng | null> {
+  const c = await curb(p);
+  if (!c || c.m <= ON_FOOT) return c && c.at;
+  const list = await curbs(p, Math.min(700, c.m * 2 + 150));
+  if (!list.length) return c.at;
+  const w = await walkToStops(p, [c.at, ...list]);
+  const cost = (at: LatLng, x: WalkResult) => { const air = meters(p, at); return air <= ON_FOOT ? air : Math.min(x.points.length ? x.m : Infinity, direct(air)); };
+  let best = c.at, m = cost(c.at, w[0]);
+  list.forEach((at, i) => { const n = cost(at, w[i + 1]); if (n < m - 5) { best = at; m = n; } });
+  return best;
 }
 const result = (at: LatLng, m: number, points: LatLng[]): WalkResult => ({ at, m: Math.round(m), sec: Math.round(m / WALK_SPEED), points });
 /** Yurish chizig'i ko'chadan boshlanadi: hovlidan ko'chagacha chizilmaydi */

@@ -27,8 +27,7 @@ import { svcOf } from '../live/svc';
 import { goesTo, whereText } from '../live/where';
 import { surNow, surText, withSur } from '../live/market';
 import { shortModel } from '../live/models';
-import { curb } from '../live/offlineRouter';
-import { AT_ROAD, footLeg, ON_FOOT, onPath, pathLength, walkToPath, walkToStops, type WalkResult } from '../live/walk';
+import { AT_ROAD, carStop, footLeg, ON_FOOT, onPath, pathLength, walkToPath, walkToStops, type WalkResult } from '../live/walk';
 import { AboutSheet, aboutBack, type AboutPage } from '../components/About';
 import { GameLayer, giftOf, useOnAir } from '../components/Game';
 import { gameFor, titleOf } from '../live/game';
@@ -270,7 +269,7 @@ export default function Yolovchi() {
   useEffect(() => {
     if (!whole || active || !point) return;
     let off = false;
-    curb(point).then((c) => !off && c && setNear0({ k: near4(point), at: c.at }));
+    carStop(point).then((at) => !off && at && setNear0({ k: near4(point), at }));
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [whole, !!active, near4(point), cfg.roads]);
@@ -280,7 +279,7 @@ export default function Yolovchi() {
     let off = false;
     setPreview(null);
     if (!effPickup || !effDrop || active) return;
-    (line && !whole ? routeAlong(line, dir, effPickup, effDrop) : drive(effPickup, effDrop)).then((r) => !off && setPreview(r));
+    (line && !whole ? routeAlong(line, dir, effPickup, effDrop) : Promise.all([carStop(effPickup), carStop(effDrop)]).then(([a, b]) => drive(a ?? effPickup, b ?? effDrop))).then((r) => !off && setPreview(r));
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [near4(effPickup), near4(effDrop), !!active, line, whole, dir]);
