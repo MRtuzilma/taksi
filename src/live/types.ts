@@ -129,6 +129,8 @@ export interface Order {
   walk?: Walk;
   /** «Birga»: yo'nalishdan chiqib, uydan olib ketadi (yoki uygacha olib boradi). m — ichkariga masofa, fee — qo'shimcha haq */
   door?: { m: number; fee: number };
+  /** Butun mashina ko'chada to'xtaydi (`pickup`, `drop`), qolgani piyoda: yo'lovchi turgan joy va boradigan aniq joyi */
+  onFoot?: { from?: LatLng; to?: LatLng };
   /** Butun mashina: narx ichidagi kelish haqi */
   come?: number;
   /** Faqat «Komfort» mashina keladi */

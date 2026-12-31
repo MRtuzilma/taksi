@@ -5,7 +5,7 @@ import { cleanPhone } from '../live/contact';
 import { pulOf, storeUrl } from '../live/pul';
 import { slogan, svcOf } from '../live/svc';
 import { useLive } from '../live/LiveStore';
-import { Icon, Logo, Screen } from '../components/ui';
+import { Icon, Logo, Wordmark, Screen } from '../components/ui';
 
 /** Havolada kim chaqirgani bor (?do=…) va brauzerda ochilgan */
 /** null — oddiy kirgan; '' — reklama havolasidan (kim yuborgani hisoblanmaydi) */
@@ -26,6 +26,7 @@ export default function Dokon({ by, onSite }: { by: string; onSite: () => void }
   return (
     <Screen className="items-center justify-center gap-4 p-5 text-center">
       <Logo size={76} tile />
+      <span className="text-[34px] leading-none"><Wordmark /></span>
       <h1 className="text-[26px] font-extrabold leading-tight">{by ? 'Do‘stingiz sizni Shaharga ilovasiga taklif qilyapti' : `Shaharga: ${slogan(s)}`}</h1>
       <p className="text-[15px] text-ink-2">{!by ? 'Ilovani o‘rnating yoki shu yerda, saytda oching.' : done ? 'Endi ilovani o‘rnating va shu raqamingiz bilan kiring.' : `${slogan(s)[0].toUpperCase()}${slogan(s).slice(1)} chaqirasiz. ` + 'Boshlash uchun telefon raqamingizni yozing.'}</p>
       <div className="flex w-full max-w-[420px] flex-col gap-3">

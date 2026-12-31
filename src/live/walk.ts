@@ -192,6 +192,15 @@ function spread(adj: [number, number][][], dist: Float64Array, prev: Int32Array,
   }
   return n;
 }
+/** Bundan uzoq bo'lsa, piyoda qismi alohida ko'rsatiladi (metr) */
+export const ON_FOOT = 25;
+/** Turgan joydan mashina to'xtaydigan ko'chagacha piyoda: yo'lak bo'lsa yo'lakdan, bo'lmasa to'g'ri. Yaqin bo'lsa null */
+export async function footLeg(from: LatLng, stop: LatLng): Promise<{ points: LatLng[]; m: number } | null> {
+  const air = meters(from, stop);
+  if (air <= ON_FOOT) return null;
+  const [w] = await walkToStops(from, [stop]), ok = w.points.length > 1 && w.m <= air * 3.5 + 60;
+  return ok ? { points: [from, ...w.points, stop], m: w.m } : { points: [from, stop], m: Math.round(air * 1.2) };
+}
 const result = (at: LatLng, m: number, points: LatLng[]): WalkResult => ({ at, m: Math.round(m), sec: Math.round(m / WALK_SPEED), points });
 /** Yurish chizig'i ko'chadan boshlanadi: hovlidan ko'chagacha chizilmaydi */
 function trace(a: Area, u: number, at?: LatLng): LatLng[] {

@@ -15,12 +15,12 @@ export function Screen({ children, className = '' }: { children: ReactNode; clas
 }
 
 /** Logotip: «S» harfi yo'l bo'lib, uydagi nuqtadan shaharga ketadi. `tile` — ilova belgisi ko'rinishida. */
-export function Logo({ size = 64, tile = false, className = '' }: { size?: number; tile?: boolean; className?: string }) {
+export function Logo({ size = 64, tile = false, still = false, className = '' }: { size?: number; tile?: boolean; /** Qimirlamasin */ still?: boolean; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="Shaharga logotipi" className={`flex-none ${className}`}>
       {tile && <rect width="100" height="100" rx="24" fill="#12CDBB" />}
       <g transform={tile ? 'translate(16 16) scale(.68)' : undefined}>
-        <path d="M73 24H42.500a13 13 0 0 0 0 26H57.500a13 13 0 0 1 0 26H49" fill="none" stroke={tile ? '#101817' : '#12CDBB'} strokeWidth="16" strokeLinecap="round" />
+        <path className={still ? undefined : 'logo-road'} pathLength={100} d="M49 76H57.500a13 13 0 0 0 0-26H42.500a13 13 0 0 1 0-26H73" fill="none" stroke={tile ? '#101817' : '#12CDBB'} strokeWidth="16" strokeLinecap="round" />
         <circle cx="27" cy="76" r="9" fill={tile ? '#FFFFFF' : 'currentColor'} />
       </g>
     </svg>

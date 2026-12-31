@@ -13,7 +13,7 @@ import { SeatLegend, SeatMap } from '../components/SeatMap';
 import { ConfirmButton, Icon, NightButton, Overlay, Prefs, Sheet, Stars, Stepper, stars, useBack } from '../components/ui';
 import { ARRIVE_METERS, OFFER_SECONDS } from '../live/config';
 import { missed, seeOf, served, carsOn, giveSeats, isLive, nextTarget, onLine, seatsInUse, seatsTaken } from '../live/dispatch';
-import { fmtKm, fmtMin, meters, pointAt, route, som, type RouteResult } from '../live/geo';
+import { drive, fmtKm, fmtMin, meters, pointAt, som, type RouteResult } from '../live/geo';
 import { alertBeep, ticker, useAwake, useGps } from '../live/location';
 import { newId, readJson, useLive } from '../live/LiveStore';
 import { DriverPlans } from '../components/Plans';
@@ -247,7 +247,7 @@ export default function Haydovchi() {
     if (!pos || !tgt) { guide.current = null; setTurn(null); setRt(null); return; }
     // Damas doim yo'nalish bo'ylab yuradi. Yengil avto yo'lovchiga to'g'ri boradi, keyin yo'nalish bo'ylab ketadi.
     const along = line && target?.order.lineId === line.id && (isDamas || !target.order.door || target.kind === 'drop');
-    (along ? routeAlong(line, target.order.dir ?? dir, pos, tgt) : route(pos, tgt, heading())).then((r) => {
+    (along ? routeAlong(line, target.order.dir ?? dir, pos, tgt) : drive(pos, tgt, heading(), true)).then((r) => {
       if (off) return;
       // Burilishlar yo'nalishsiz safarda va yo'lovchining uyiga borayotganda aytiladi: yo'nalish yo'lini haydovchi biladi
       const was = guide.current;
@@ -278,7 +278,7 @@ export default function Haydovchi() {
   useEffect(() => {
     let dead = false;
     if (!wholeO) { setTrip(null); return; }
-    route(wholeO.pickup, wholeO.drop).then((r) => !dead && setTrip(r.points));
+    drive(wholeO.pickup, wholeO.drop).then((r) => !dead && setTrip(r.points));
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wholeO?.id, wholeO?.drop.lat]);

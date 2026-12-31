@@ -14,7 +14,7 @@
     <meta property="og:site_name" content="Shaharga" />
     <meta property="og:title" content="Shaharga: taksi chaqirish ilovasi" />
     <meta property="og:description" content="Mashina qayerdaligi xaritada ko‘rinadi, narxi oldindan ma’lum. Kiring va sinab ko‘ring." />
-    <meta property="og:image" content="https://mrtuzilma.github.io/taksi/reklama.png" />
+    <meta property="og:image" content="https://mrtuzilma.github.io/taksi/reklama-2.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -24,16 +24,19 @@
     <style>
       #splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #12cdbb; color: #101817; font: 800 38px/1 'Manrope Variable', Manrope, system-ui, sans-serif; letter-spacing: -.03em; transition: opacity .35s ease; }
       #splash svg { width: 132px; height: 132px; animation: sp-in .6s cubic-bezier(.2, .8, .2, 1) both; }
-      #splash .road { stroke-dasharray: 100 200; animation: sp-road .8s .1s ease-out both; }
+      #splash .road { stroke-dasharray: 100 200; stroke-dashoffset: 100; }
       #splash .word { width: 230px; height: auto; animation: none; }
-      .w-top { transform-origin: 8020px 440px; animation: w-top .22s .55s ease-in both; }
-      .w-tail { transform-origin: 8020px 1520px; animation: w-tail .3s .77s cubic-bezier(.2, .8, .3, 1) both; }
+      .w-top { transform-origin: 8020px 440px; }
+      .w-tail { transform-origin: 8020px 1520px; transform: scale(0); }
+      #splash.go .road { animation: sp-road .75s ease-in-out both; }
+      #splash.go .w-top { animation: w-top .26s .85s ease-in both; }
+      #splash.go .w-tail { animation: w-tail .36s 1.11s cubic-bezier(.2, .8, .3, 1) both; }
       @keyframes w-top { from { transform: scaleY(1); } to { transform: scaleY(0); } }
       @keyframes w-tail { from { transform: scale(0); } to { transform: scale(1); } }
       #splash.off { opacity: 0; pointer-events: none; }
       @keyframes sp-in { from { transform: scale(.8); opacity: 0; } }
       @keyframes sp-road { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
-      @media (prefers-reduced-motion: reduce) { #splash svg, #splash .road, #splash .w-top, #splash .w-tail { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { #splash svg, #splash.go .road, #splash.go .w-top, #splash.go .w-tail { animation: none; } #splash .road { stroke-dashoffset: 0; } #splash .w-top { transform: scaleY(0); } #splash .w-tail { transform: none; } }
     </style>
     <div id="splash" role="status" aria-label="Shaharga ochilmoqda">
       <svg viewBox="0 0 100 100" aria-hidden="true"><path class="road" d="M49 76H57.500a13 13 0 0 0 0-26H42.500a13 13 0 0 1 0-26H73" fill="none" stroke="#101817" stroke-width="16" stroke-linecap="round" pathLength="100"/><circle cx="27" cy="76" r="9" fill="#fff"/></svg>

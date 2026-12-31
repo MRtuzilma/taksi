@@ -3,6 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
+  { v: '0.45', d: '31.12.2026', all: ['Mashina kira olmaydigan joygacha yo‘l chizilmaydi: mashina ko‘chada to‘xtaydi, qolgani uzuk chiziqda piyoda ko‘rinadi.', 'Ochilishda logotip harakati to‘liq ko‘rinadi.'], p: ['«Boshqaga chaqirish»: ismi va telefonini yozib, boshqa odamga taksi chaqirasiz.', 'Shaharda butun mashina uchun mahalla so‘ralmaydi.'] },
   { v: '0.44', d: '31.12.2026', all: ['Tugmalar va tushish joyi belgisi endi qora emas, ilova rangining to‘qrog‘ida.', 'Ilova nomi jonli: «Shaharda» yozuvi «Shaharga»ga aylanadi.'] },
   { v: '0.43', d: '31.12.2026', all: ['Xaritada minish joyi yashil odamcha, tushish joyi to‘q yashil bayroqcha bilan ko‘rsatiladi. Piyoda yo‘laklari xalaqit bermaydi.'] },
   { v: '0.42', d: '30.12.2026', all: ['Mashina endi asosiy yo‘ldan yuradi: mahalla ichidagi ko‘chaga faqat boshida va oxirida kiradi.'] },
@@ -29,7 +30,7 @@ export const GUIDE_P: Part[] = [
   ['Mashina chaqirish', ['Xaritani suring: belgi turgan joydan ketasiz.', 'Shahar (binolar) yoki mahalla (hovli) belgisini bosing.', 'Mashina turini bosing: Damas, Birga, Butun yoki Komfort.', 'Pastdagi katta tugmani bosing. Eng yaqin haydovchiga xabar boradi.']],
   ['Mashina kelganda', ['Haydovchi qayerdaligi xaritada ko‘rinib turadi.', '«Hozir chiqaman»ni bossangiz, haydovchi kutib turadi.', 'Mashina raqamini tekshirib o‘tiring, keyin «Ketdik»ni bosing.', 'Yetib kelganda ko‘rsatilgan summani to‘laysiz.']],
   ['Oldindan joy olish', ['«Band qilish»ni bosing.', 'Tayyor reysni tanlang yoki vaqtni o‘zingiz belgilang.', 'O‘rindig‘ingizni tanlab, tasdiqlang.']],
-  ['Boshqa odam uchun', ['«O‘zim uchun» tugmasini bosib, ismini yozing.', 'Belgini o‘sha odam turgan joyga qo‘ying.']],
+  ['Boshqa odam uchun', ['«Boshqaga chaqirish» tugmasini bosib, ismi va telefonini yozing.', 'Belgini o‘sha odam turgan joyga qo‘ying.']],
   ['Narsangiz mashinada qolsa', ['Menyudan «Safarlarim»ni oching va o‘sha safarni bosing.', 'Haydovchiga qo‘ng‘iroq qiling yoki buyum haqida yozing.']],
 ];
 export const GUIDE_D: Part[] = [

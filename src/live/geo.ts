@@ -15,6 +15,8 @@ export function meters(a: LatLng, b: LatLng): number {
 
 export interface RouteResult {
   points: LatLng[];
+  /** Faqat mashina yuradigan qismi */
+  road?: LatLng[];
   meters: number;
   seconds: number;
   turns?: Turn[]; // burilishlar: ovozli yo'l ko'rsatish uchun
@@ -27,6 +29,19 @@ export function inRegion(p: LatLng): boolean {
 }
 
 const cache = new Map<string, RouteResult>();
+
+/**
+ * MASHINA YO'LI: chiziq ko'chada boshlanadi va ko'chada tugaydi. Mashina kira olmaydigan joygacha (hovli, bozor ichi) chizilmaydi,
+ * u yerdan yo'lovchi piyoda yuradi. `car` — chiziq mashinaning o'zidan boshlansin.
+ */
+export async function drive(from: LatLng, to: LatLng, heading?: number, car = false): Promise<RouteResult> {
+  const r = await route(from, to, heading);
+  if (!r.road?.length) return r;
+  const points = car && meters(from, r.road[0]) > 1 ? [from, ...r.road] : r.road.length > 1 ? r.road : [r.road[0], r.road[0]];
+  let m = 0;
+  for (let i = 1; i < points.length; i++) m += meters(points[i - 1], points[i]);
+  return { ...r, points, meters: m };
+}
 
 /** Yo'l bo'yicha marshrut. Narx ham shu masofadan hisoblanadi (to'g'ri chiziqdan emas). */
 export async function route(from: LatLng, to: LatLng, heading?: number): Promise<RouteResult> { // heading: mashina yurayotgan tomon, orqaga keskin qaytmasligi uchun

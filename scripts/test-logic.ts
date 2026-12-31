@@ -221,6 +221,12 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
     for (let i = 1; i < p.length; i++) { const v = spd.get(nm(p[i - 1], p[i])) ?? 20; if (v > 40) { if (seen && inner > 100) through++; seen = true; inner = 0; } else inner += D(p[i - 1], p[i]); }
   }
   console.log(`  ichkaridan kesib o'tish: ${through} ta (100 yo'lda)`);
+  // Mashina hovli va darvoza ortidagi yo'lga kirmaydi: chiziq faqat ochiq ko'chada
+  const shutAt = new Set<string>(), shutPts: LatLng[] = [];
+  for (let u = 0; u < g.n; u++) for (let e = g.off[u]; e < g.off[u + 1]; e++) if (g.flag[e] & 4) { shutAt.add(nm({ lat: g.lat[u], lng: g.lng[u] }, { lat: g.lat[g.tgt[e]], lng: g.lng[g.tgt[e]] })); if (Math.abs(g.lat[u] - 41.552) < 0.05 && Math.abs(g.lng[u] - 60.632) < 0.06) shutPts.push({ lat: g.lat[u], lng: g.lng[u] }); }
+  let into = 0, tried = 0;
+  for (let k = 0; k < 40; k++) { const r = findRoute(g, shutPts[Math.floor(rnd() * shutPts.length)], { lat: 41.552, lng: 60.632 }); if (!r) continue; tried++; for (let i = 1; i < r.road.length; i++) if (shutAt.has(nm(r.road[i - 1], r.road[i]))) into++; }
+  check('Mashina hovli va yopiq yo‘lga kirmaydi', shutPts.length > 1000 && tried > 25 && into === 0);
   check('Mashina asosiy yo‘ldan yuradi, mahalla ichidan kesib o‘tmaydi', through <= 4); // eski hisobda shu yo'llarda 19 ta edi
 }
 

@@ -5,7 +5,7 @@ import { LiveProvider } from './live/LiveStore';
 import Site from './Site';
 import './index.css';
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const start = () => ReactDOM.createRoot(document.getElementById('root')!).render(
   import.meta.env.VITE_DEMO ? <Site /> : (
     <HashRouter>
       <LiveProvider>
@@ -15,9 +15,15 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   ),
 );
 
-// Kirish oynasi: logotip kamida 1,7 soniya ko'rinadi, keyin ohista yo'qoladi
-setTimeout(() => {
-  const s = document.getElementById('splash');
-  s?.classList.add('off');
-  setTimeout(() => s?.remove(), 400);
-}, Math.max(300, 1700 - performance.now()));
+// KIRISH OYNASI: avval logotip harakati to'liq ko'rinadi (yo'l chiziladi, «Shaharda» «Shaharga»ga aylanadi), keyin ilova ochiladi.
+// Ilova harakat tugagach yig'iladi: aks holda og'ir hisob animatsiyani uzib qo'yadi.
+const splash = document.getElementById('splash'), wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+void (async () => {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  splash?.classList.add('go');
+  await wait(calm ? 300 : 1550);
+  start();
+  await wait(800);
+  splash?.classList.add('off');
+  setTimeout(() => splash?.remove(), 400);
+})();

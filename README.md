@@ -1,6 +1,14 @@
-# SHAHARGA — sinov versiyasi (v0.44)
+# SHAHARGA — sinov versiyasi (v0.45)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.45 da nima yangi
+
+- Mashina kirmaydigan yo'llar: hovli va shaxsiy kirish yo'li, avtoturargoh ichi, darvoza ortidagi yo'l (`scripts/roads.mjs`, `roads.ugr` da belgi 4). Mashina eng yaqin ko'chada to'xtaydi (`drive`, `curb`), qolgani piyoda uzuk chiziqda (`footLeg`). Buyurtmada `pickup` va `drop` — mashina to'xtaydigan joy, `onFoot` — asl joylar.
+- Adminda «Bu yo'ldan yurmasin» endi yo'lni butunlay yopadi, «Shu yo'ldan yursin» yopiq yo'lni ochadi.
+- «Boshqaga chaqirish»: ism va telefon majburiy, haydovchi o'sha raqamga qo'ng'iroq qiladi.
+- Shaharda birinchi marta kirgan yo'lovchidan mahalla so'ralmaydi, butun mashina tanlanadi. Damas yoki «Birga» tanlansa, so'raladi.
+- Logotip ilovada harakatli, ochilish oynasi harakat tugaguncha turadi (`main.tsx`). Telegram rasmi `reklama-2.png`: almashsa, `AD_VER` (pul.ts) va fayl nomi ham o'zgartiriladi.
 
 ## v0.44 da nima yangi
 

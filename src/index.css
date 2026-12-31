@@ -103,6 +103,11 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 @keyframes word-tail { 0%, 26% { transform: scale(0); } 31%, 93% { transform: scale(1); } 96%, 100% { transform: scale(0); } }
 @media (prefers-reduced-motion: reduce) { .word-top, .word-tail { animation: none; } }
 
+/* Logotip: yo'l har 7 soniyada boshidan oxirigacha qayta chiziladi */
+.logo-road { stroke-dasharray: 100 200; animation: logo-road 7s -2.300s ease-in-out infinite; }
+@keyframes logo-road { 0%, 5% { stroke-dashoffset: 100; } 20%, 93% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -100; } }
+@media (prefers-reduced-motion: reduce) { .logo-road { animation: none; } }
+
 /* Minish joyidagi odam qo'l silkitadi: 45–70° */
 .ug-arm { transform-box: view-box; transform-origin: 20px 19.6px; }
 .ug-pick .ug-arm, .ug-hail .ug-arm { animation: ug-wave .8s ease-in-out infinite alternate; }
@@ -115,6 +120,9 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .ug-pick .say, .ug-hail b { position: absolute; display: flex; align-items: center; box-sizing: border-box; width: max-content; text-align: left; color: rgb(var(--ink)); background: linear-gradient(to left, rgb(var(--surface) / .78) 80%, rgb(var(--surface) / 0) 100%); text-shadow: 0 0 3px rgb(var(--surface)), 0 0 3px rgb(var(--surface)); transition: opacity .45s ease; }
 .ug-pick .say { left: 100%; top: -2.5px; height: 46px; padding: 0 14px 0 12px; border-radius: 0 23px 23px 0; font: 800 13px/1.2 'Manrope Variable', Manrope, sans-serif; }
 .ug-hail b { left: 38px; top: 0; height: 39px; padding: 0 12px 0 10px; border-radius: 0 20px 20px 0; font: 800 12px/1.2 'Manrope Variable', Manrope, sans-serif; }
+/* Mashina to'xtaydigan yoki piyoda yetib boriladigan nuqta */
+.ug-halt i { position: absolute; inset: 1px; border-radius: 50%; background: #fff; border: 4.500px solid #066057; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.ug-halt b { left: 17px; top: -9px; }
 [data-quiet] .ug-hail b { opacity: 0; transition-duration: .12s; }
 /* Xarita surilganda yoki bosilganda birga yo'qolib, birga chiqadigan tugmalar */
 .hush { transition: opacity .55s ease, visibility 0s; }

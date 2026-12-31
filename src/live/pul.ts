@@ -52,8 +52,10 @@ export const cleanStore = (s: string, k: 'play' | 'appstore') => { const u = cle
 export function storeUrl(u: string, k: 'play' | 'appstore', by?: string | null): string { const x = new URL(u); if (k === 'play' && by) x.searchParams.set('referrer', `do=${by}`); return x.href; }
 /** RAQAM BILAN TAKLIF: shuncha kun kuchda, chaqirgan odam kuniga ko'pi bilan shuncha raqam yozadi */
 export const INV_DAYS = 30, INV_MAX = 20;
+/** Telegram havola rasmini manziliga qarab eslab qoladi: reklama rasmi almashsa, shu son ham, `index.html`dagi fayl nomi ham o'zgartiriladi */
+const AD_VER = '2';
 /** Telegramga ketadigan reklama havolasi: kim yuborgani yozilmaydi */
-export function adUrl(base: string): string { const u = new URL(base); u.searchParams.set('kanal', 'tg'); return u.href; }
+export function adUrl(base: string): string { const u = new URL(base); u.searchParams.set('kanal', 'tg'); u.searchParams.set('r', AD_VER); return u.href; }
 export const invLive = (x: Invite | undefined, now: number) => !!x && now - x.ts < INV_DAYS * 86400_000;
 /** Kim chaqirgan: raqami bilan yozilgani havoladan ustun (do'kon orqali kelsa, havola yo'qoladi) */
 export const inviterOf = (byPhone: Invite | undefined, byLink: string | null | undefined, now: number) => (invLive(byPhone, now) ? byPhone!.by : byLink || null);
