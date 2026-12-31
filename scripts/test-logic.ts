@@ -31,6 +31,7 @@ import { applyMessage } from '../src/live/LiveStore';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../src/live/config';
 import { MAHALLAS, describe, districtAt, guessMahalla, norm } from '../src/live/mahallas';
 import { findAddress, readBook, splitHouse } from '../src/live/address';
+import { billOf, meterPrice, startWait, stepMeter, stopWait, waitFee } from '../src/live/bill';
 import { ownFoot, setFoot } from '../src/live/foot';
 import { autoStops, addWay, boardStops, dirAtEnd, dirFor, passedBy, nearestStop, lanes, lineColor, linesHere, linesNear, snapStop, unspur } from '../src/live/lines';
 import { planSeats } from '../src/live/plans';
@@ -222,6 +223,21 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
     for (let i = 1; i < p.length; i++) { const v = spd.get(nm(p[i - 1], p[i])) ?? 20; if (v > 40) { if (seen && inner > 100) through++; seen = true; inner = 0; } else inner += D(p[i - 1], p[i]); }
   }
   console.log(`  ichkaridan kesib o'tish: ${through} ta (100 yo'lda)`);
+  // «O'zim ko'rsatib boraman» va kutish haqi
+  {
+    const R = { km: 2500, min: 10000, come: 2000 }, o = { meter: R, state: 'riding' }, at = (n: number) => ({ lat: 41.55 + n / 111320, lng: 60.63 });
+    check('Masofali narx: eng kamidan past emas, keyin km bo‘yicha', meterPrice(R, 0) === 10000 && meterPrice(R, 3000) === 10000 && meterPrice(R, 10_000) === 27000);
+    let m = {}; for (let i = 0; i <= 40; i++) m = stepMeter(m, o, at(i * 50), i * 4000).m;
+    check('Masofa: 2 km yurilsa 2 km', Math.abs((m as { run: number }).run - 2000) < 10);
+    let q = stepMeter({}, o, at(0), 0).m; for (let i = 1; i < 60; i++) q = stepMeter(q, o, at(i % 2 ? 15 : -8), i * 1000).m;
+    check('Masofa: turgan joyida GPS titrashi yozilmaydi', q.run === 0);
+    check('Masofa: uzilish bo‘lsa yo‘l bo‘yicha hisoblanadi', !!stepMeter({ run: 5, at: at(0) }, o, at(900), 1).gap);
+    let w = startWait({}, 'arrived', at(0), 0); for (let i = 1; i <= 185; i++) w = stepMeter(w, { state: 'arrived' }, at(3), i * 1000).m;
+    check('Kutish: 3 daqiqa 5 soniya = 3 daqiqa puli', Math.round(w.w!.n) === 185 && waitFee(w.w!.n, 500) === 1500 && billOf({ price: 12000, wr: 500 }, w).price === 13500);
+    const go = stepMeter(w, { state: 'riding' }, at(5), 186_000).m, far = stepMeter(w, { state: 'arrived' }, at(400), 186_000);
+    check('Kutish: «Ketdik» yoki mashina yursa o‘zi to‘xtaydi', !go.w!.on && !far.m.w!.on && !!far.stopped && Math.round(stopWait(go, 500_000).w!.n) === 186);
+    check('Kutish: yakuniy narx o‘zgarmaydi, narxi yo‘q bo‘lsa pul yozilmaydi', billOf({ price: 1, wr: 500 }, w, 9000).price === 9000 && billOf({ price: 12000 }, w).price === 12000);
+  }
   // Manzil qidiruvi
   {
     const P1 = [4155550, 6062841] as const, bk = readBook({ s: [['Pahlavon Maxmud ko‘chasi', ...P1, ['2', 0, 100, '3Г', 10, 200, '10', 0, 0, '48/1', 50, 50]], ['Pahlavon Maxmud ko‘chasi 2 yulak', ...P1, ['5', 5, 5]], ['P.Mahmud ko‘chasi', ...P1, []], ['Al-Xorazmiy ko‘chasi', ...P1, ['67', 1, 1]]], p: [['Xalq banki', 'Халк банк', 'bank', ...P1, '']] });

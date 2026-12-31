@@ -3,6 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
+  { v: '0.48', d: '01.01.2027', p: ['«O‘zim ko‘rsatib boraman»: manzilni oldindan aytmaysiz, haqi safar oxirida yurgan masofaga qarab chiqadi.', '«Qayerga borasiz?» bosilganda qidiruv darhol ochiladi. Xarita tugmasi qidiruv yonida.'], dr: ['Mijozni kutib qolsangiz, «Kutish»ni bosing: har daqiqasi yo‘l haqiga qo‘shiladi (narxini admin belgilaydi).', 'Manzilsiz safar: yo‘lni yo‘lovchi ko‘rsatadi, ilova masofani o‘zi hisoblaydi.'] },
   { v: '0.47', d: '31.12.2026', p: ['Butun mashinada manzil qidiriladi: ko‘cha va uy raqami, shifoxona, bozor, do‘kon. Masalan: Pahlavon Mahmud 10.'] },
   { v: '0.46', d: '31.12.2026', all: ['Mashina iloji boricha eshikkacha boradi: hovli yo‘llari ochildi, piyoda yurish kamaydi.'] },
   { v: '0.45', d: '31.12.2026', all: ['Mashina kira olmaydigan joygacha yo‘l chizilmaydi: mashina ko‘chada to‘xtaydi, qolgani uzuk chiziqda piyoda ko‘rinadi.', 'Ochilishda logotip harakati to‘liq ko‘rinadi.'], p: ['«Boshqaga chaqirish»: ismi va telefonini yozib, boshqa odamga taksi chaqirasiz.', 'Shaharda butun mashina uchun mahalla so‘ralmaydi.'] },
@@ -45,10 +46,10 @@ export const GUIDE_D: Part[] = [
   ['Yulduz', ['Olgan buyurtmangizdan voz kechsangiz, yulduzingiz kamayadi.', 'Ketma-ket safarlar uni qaytaradi.']],
 ];
 
-export const PRIVACY_DATE = '27.12.2026';
+export const PRIVACY_DATE = '01.01.2027';
 export const PRIVACY: Part[] = [
   ['Qisqasi', ['Ma’lumotlaringizni sotmaymiz va reklama uchun hech kimga bermaymiz.', 'Ular faqat sizga mashina yoki yo‘lovchi topish uchun ishlatiladi.']],
-  ['Nimalarni olamiz', ['Ismingiz va xohlasangiz telefon raqamingiz.', 'Joylashuvingiz: ilova ochiq turganda, mashina topish uchun.', 'Buyurtma: qayerdan, qayerga, narxi va baholar.', 'Haydovchidan yana: mashina turi, rangi va raqami.']],
+  ['Nimalarni olamiz', ['Ismingiz va xohlasangiz telefon raqamingiz.', 'Joylashuvingiz: ilova ochiq turganda, mashina topish uchun.', 'Buyurtma: qayerdan, qayerga, narxi, yurgan masofa, kutish vaqti va baholar.', 'Haydovchidan yana: mashina turi, rangi va raqami.']],
   ['Kim nimani ko‘radi', ['Yo‘lovchining telefoni va aniq turgan joyi shifrlab yuboriladi. Uni faqat buyurtmani olgan yoki buyurtma taklif qilingan haydovchi ocha oladi.', 'Haydovchining ismi, mashinasi va ishdagi joyi xaritada yo‘lovchilarga ko‘rinadi.', 'Admin buyurtmalarni, haydovchi telefonining oxirgi 4 raqamini, kuniga nechta odam tashiganini va kim kimga chorniy bosganini ko‘radi.', 'Yutuqli o‘yinda qatnashsangiz, ismingizni admin va o‘yin tashkilotchisi ko‘radi, telefoningiz unga shifrlab boradi. O‘yin paytida qatnashchilarning ismi va chipta raqami lototronda aylanib ko‘rinadi. G‘olibning ismi, chipta raqami va telefon raqami (o‘rtadagi 3 raqami yashirilgan holda) hammaga e’lon qilinadi.']],
   ['Telefoningizda nima turadi', ['Safarlar tarixi, uy manzili va sozlamalar faqat shu telefonda saqlanadi.', 'Sayt ma’lumotlarini tozalasangiz, ular o‘chadi.']],
   ['Tashqi xizmatlar', ['Ob-havo Open-Meteo’dan olinadi, unga ismingiz va joyingiz yuborilmaydi.', 'Yo‘l telefonning o‘zida hisoblanadi. Topilmasa, boshlanish va tugash nuqtasi OpenStreetMap yo‘l xizmatiga ismsiz yuboriladi.', 'Internet qo‘ng‘irog‘ini ulashda Google’ning yordamchi serveridan foydalaniladi, suhbat u orqali o‘tmaydi.']],

@@ -71,7 +71,7 @@ export function cloudConnect(onFail: (code: string) => void): Connect {
       for (const d of docs) {
         const path = dec(d.id), kind = path.split('/')[0], x = d.data() as { b?: string; t?: number } | undefined;
         let old = false;
-        if (['ord', 'ofr', 'asg', 'dec', 'msg', 'tel', 'loc', 'drv'].includes(kind)) old = Date.now() - (x?.t ?? 0) > DAY;
+        if (['ord', 'ofr', 'asg', 'dec', 'msg', 'tel', 'loc', 'drv', 'mtr'].includes(kind)) old = Date.now() - (x?.t ?? 0) > DAY;
         if (kind === 'pln' || kind === 'ask' || kind === 'wnt') { try { old = (JSON.parse(x?.b ?? '') as { at: number }).at < Date.now() - DAY; } catch { old = true; } }
         if (kind === 'dmd') old = Date.now() - (x?.t ?? 0) > 64 * DAY;
         if (kind === 'lst') old = Date.now() - (x?.t ?? 0) > 7 * DAY;

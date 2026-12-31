@@ -62,7 +62,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
     if (line) { boardStops(line).forEach((s, i) => m.push({ id: 's' + i, lat: s.lat, lng: s.lng, kind: s.main ? 'main' : 'stop', label: s.label })); m.push({ id: 'city', lat: line.city.lat, lng: line.city.lng, kind: 'city', label: line.city.label }); }
     for (const d of myCars) m.push({ id: d.id, lat: d.lat, lng: d.lng, kind: d.vehicle, color: d.color, label: String(d.freeNow ?? d.free), onClick: () => setPick(d.id) });
     for (const o of people) if (o.state !== 'riding') m.push({ id: o.id, lat: o.pickup.lat, lng: o.pickup.lng, kind: o.state === 'waiting' ? 'pass-green' : 'pass-yellow', label: String(o.seats), onClick: () => setPick(o.id) });
-    if (man) m.push({ id: 'drop', lat: man.drop.lat, lng: man.drop.lng, kind: 'drop' });
+    if (man && !man.meter) m.push({ id: 'drop', lat: man.drop.lat, lng: man.drop.lng, kind: 'drop' });
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [line, sel, pick, show, cars, active, cfg.lines]);

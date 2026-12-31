@@ -25,9 +25,11 @@ interface Props {
   onClose: () => void;
   /** Butun mashina: mahalla emas, ko'cha, uy raqami va tashkilot qidiriladi */
   addr?: boolean;
+  /** «O'zim ko'rsatib boraman»: manzil aytilmaydi */
+  onGuide?: () => void;
 }
 
-export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPick, onMap, onClose, addr = false }: Props) {
+export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPick, onMap, onClose, addr = false, onGuide }: Props) {
   const [q, setQ] = useState('');
   const [book, setBook] = useState<Book | null | undefined>(undefined), [street, setStreet] = useState<Street | null>(null);
   useEffect(() => { let off = false; if (addr) loadBook().then((b) => !off && setBook(b)); return () => { off = true; }; }, [addr]);
@@ -66,14 +68,17 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
   );
   return (
     <Overlay title={title} onClose={onClose}>
-      <label className="sticky top-0 z-10 flex h-[52px] items-center gap-2.5 rounded-[14px] border-2 border-brand bg-white px-3.5">
+      <div className="sticky top-0 z-10 flex gap-2 bg-white">
+      <label className="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-[14px] border-2 border-brand bg-white px-3.5">
         <Icon name="search" size={20} className="flex-none text-ink-3" />
         <input value={q} onChange={(e) => { setQ(e.target.value); setStreet(null); }} placeholder={addr ? 'Ko‘cha va uy raqami' : 'Qishloq yoki mahalla nomi'} autoComplete="off" className="min-w-0 flex-1 bg-transparent text-base font-semibold !outline-none" />
         {q && <button aria-label="Tozalash" onClick={() => { setQ(''); setStreet(null); }} className="flex h-10 w-10 items-center justify-center text-ink-3"><Icon name="close" size={18} /></button>}
       </label>
+      <button onClick={() => onMap(null)} aria-label="Xaritadan belgilash" className="flex h-[52px] w-[60px] flex-none flex-col items-center justify-center gap-0.5 rounded-[14px] bg-brand-soft text-[12px] font-extrabold leading-none text-brand-ink"><Icon name="map" size={22} />Xarita</button>
+      </div>
       {!q && (
         <div className="mt-1">
-          {item('map', 'map', 'Xaritadan belgilash', 'Xaritani surib, joyni aniq ko‘rsatasiz', () => onMap(null))}
+          {onGuide && item('guide', 'route', 'O‘zim ko‘rsatib boraman', 'Haqi safar oxirida, yurgan masofaga qarab', onGuide)}
           {gps && item('gps', 'locate', 'Turgan joyim', describe(gps), () => onPick('gps'))}
           {home && item('home', 'home', 'Uyim', home.label, () => onPick(home))}
           {item('stop', 'pin', stop.label, /bekat/i.test(stop.label) ? 'Shahardagi Damas bekati' : 'Shahar markazi', () => onPick(stop))}

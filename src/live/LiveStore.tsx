@@ -6,6 +6,7 @@
 //   ROOT/drv/<haydovchiId>          haydovchi joylashuvi va holati
 //   ROOT/ord/<buyurtmaId>           yo'lovchi buyurtmasi (faqat yo'lovchi yozadi)
 //   ROOT/ofr/<buyurtmaId>           navbatdagi taklif kimga (yo'lovchi ilovasi boshqaradi)
+//   ROOT/mtr/<buyurtmaId>           yurgan masofa va kutish (faqat haydovchi)
 //   ROOT/asg/<buyurtmaId>           kim oldi va safar holati (haydovchi va yo'lovchi)
 //   ROOT/dec/<buyurtmaId>/<hayd.Id> haydovchi rad etgan
 //   ROOT/msg/<buyurtmaId>/<xabarId> yo'lovchi va haydovchi yozishmasi
@@ -56,13 +57,14 @@ import { connectMqtt, type Connect, type Status, type Transport } from './transp
 import { addRow, compact, DAYS, type Dmd, type History, type Row } from './forecast';
 import { lockCfg, lockState, shareWith } from './lock';
 import { activeBlacks, blackCfg, blackKey, votersOf } from './queue';
-import type { Ask, Black, BlackVote, Carried, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, GameEntry, GameWin, Invite, LatLng, LinePass, Act, Line, Lost, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
+import type { Ask, Black, BlackVote, Carried, Assign, Booking, Config, Decline, DriverPresence, ExtraStop, FootPath, GameEntry, GameWin, Invite, LatLng, LinePass, Act, Line, Lost, Meter, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
   orders: Record<string, Order>;
   offers: Record<string, Offer>;
   assigns: Record<string, Assign>;
+  mets: Record<string, Meter>;
   declines: Record<string, Record<string, Decline>>;
   msgs: Record<string, Record<string, Msg>>;
   tels: Record<string, Record<string, string>>;
@@ -98,7 +100,7 @@ interface Raw {
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, blk: {}, blv: {}, cnt: {}, dmd: {}, pas: {}, phn: {}, ref: {}, inv: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, mets: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, blk: {}, blv: {}, cnt: {}, dmd: {}, pas: {}, phn: {}, ref: {}, inv: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -177,7 +179,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
           if (!g || !g.size) return;
           const r = rawRef.current;
           const keep = <T,>(kind: string, m: Record<string, T>) => Object.fromEntries(Object.entries(m).filter(([id]) => g.has(`${kind}/${id}`))) as Record<string, T>;
-          const n = { ...r, drivers: keep('drv', r.drivers), orders: keep('ord', r.orders), offers: keep('ofr', r.offers), assigns: keep('asg', r.assigns), plans: keep('pln', r.plans), asks: keep('ask', r.asks), wants: keep('wnt', r.wants), stops: keep('stp', r.stops), mains: keep('mst', r.mains),
+          const n = { ...r, drivers: keep('drv', r.drivers), orders: keep('ord', r.orders), offers: keep('ofr', r.offers), assigns: keep('asg', r.assigns), mets: keep('mtr', r.mets), plans: keep('pln', r.plans), asks: keep('ask', r.asks), wants: keep('wnt', r.wants), stops: keep('stp', r.stops), mains: keep('mst', r.mains),
             books: Object.fromEntries(Object.entries(r.books).map(([p, m]) => [p, Object.fromEntries(Object.entries(m).filter(([u]) => g.has(`bok/${p}/${u}`)))])) };
           rawRef.current = n;
           setRaw(n);
@@ -278,7 +280,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
 
   const orders: OrderView[] = useMemo(() => Object.values(raw.orders)
     .filter((o) => now - o.ts < 6 * 3600_000)
-    .map((o) => mergeOrder(o, raw.assigns[o.id], raw.offers[o.id], raw.declines[o.id] ?? {}, now))
+    .map((o) => mergeOrder(o, raw.assigns[o.id], raw.offers[o.id], raw.declines[o.id] ?? {}, now, raw.mets[o.id]))
     .sort((a, b) => b.ts - a.ts), [raw, now]);
   const drivers = useMemo(() => Object.values(raw.drivers), [raw.drivers]);
 
@@ -375,9 +377,12 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     publishOrder: (o: Order) => publish(`ord/${o.id}`, o),
     publishOffer: (o: Offer) => publish(`ofr/${o.orderId}`, o),
     publishAssign: (a: Assign) => publish(`asg/${a.orderId}`, a),
+    /** Haydovchi hisobi: yurgan masofa va kutish */
+    meterOf: (id: string) => rawRef.current.mets[id],
+    publishMeter: (id: string, m: Meter) => publish(`mtr/${id}`, m),
     publishDecline: (orderId: string, driverId: string, auto = false) => publish(`dec/${orderId}/${driverId}`, { ts: Date.now(), auto }),
     /** Haydovchi olgan buyurtmasidan voz kechdi: buyurtma yana qidiruvga qaytadi. */
-    releaseOrder: (o: OrderView, driverId: string) => { if (rawRef.current.locs[o.id]) publish(`loc/${o.id}`, null); Object.keys(rawRef.current.tels[o.id] ?? {}).forEach((m) => publish(`tel/${o.id}/${m}`, null)); Object.keys(rawRef.current.msgs[o.id] ?? {}).forEach((m) => publish(`msg/${o.id}/${m}`, null)); publish(`dec/${o.id}/${driverId}`, { ts: Date.now() }); publish(`ofr/${o.id}`, null); publish(`asg/${o.id}`, null); },
+    releaseOrder: (o: OrderView, driverId: string) => { if (rawRef.current.locs[o.id]) publish(`loc/${o.id}`, null); Object.keys(rawRef.current.tels[o.id] ?? {}).forEach((m) => publish(`tel/${o.id}/${m}`, null)); Object.keys(rawRef.current.msgs[o.id] ?? {}).forEach((m) => publish(`msg/${o.id}/${m}`, null)); if (rawRef.current.mets[o.id]) publish(`mtr/${o.id}`, null); publish(`dec/${o.id}/${driverId}`, { ts: Date.now() }); publish(`ofr/${o.id}`, null); publish(`asg/${o.id}`, null); },
     /** Serverdagi yozuvlar kelib bo'ldimi: admin shundan keyin o'zgartira oladi */
     ready: ready && status === 'ulandi',
     heal,
@@ -415,6 +420,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
       if (r.locs[id]) publish(`loc/${id}`, null);
       publish(`ofr/${id}`, null);
       publish(`asg/${id}`, null);
+      if (rawRef.current.mets[id]) publish(`mtr/${id}`, null);
       publish(`ord/${id}`, null);
     },
     /** CHORNIY yozuvlari va odam olish foizi (100 — kamaymagan) */
@@ -520,6 +526,7 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     }
     case 'ord': return { ...r, orders: put(r.orders) };
     case 'ofr': { const o = val as Offer | null; return { ...r, offers: put(r.offers, o && !retained ? { ...o, until: Date.now() + (o.until - o.ts) } : o) }; }
+    case 'mtr': return { ...r, mets: put(r.mets) };
     case 'asg': return { ...r, assigns: put(r.assigns) };
     case 'dec': return { ...r, declines: put2(r.declines) };
     case 'tel': return { ...r, tels: put2(r.tels) };

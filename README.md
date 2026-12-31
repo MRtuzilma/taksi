@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.47)
+# SHAHARGA — sinov versiyasi (v0.48)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.48 da nima yangi
+
+- «O'zim ko'rsatib boraman»: `Order.meter`, narxi yurgan masofadan (`src/live/bill.ts`). Hisobni haydovchi telefoni `mtr/<buyurtma>` ga yozadi, yakuniy narx `Assign.fin` da.
+- Kutish (ajidaniya) tugmasi: 1 daqiqa narxi `waitLine` (yo'nalishli) va `waitFree` (yo'nalishsiz), admin kiritadi. 0 bo'lsa tugma chiqmaydi.
+- «Qayerga borasiz?» darhol qidiruvni ochadi, minish joyi saqlanadi. Xaritadan belgilash qidiruv yonidagi kichik tugma.
 
 ## v0.47 da nima yangi
 

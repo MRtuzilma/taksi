@@ -2,8 +2,9 @@
 // Bu funksiyalar "toza": internet yoki xaritaga bog'liq emas, shuning uchun test bilan tekshiriladi.
 import { meters } from './geo';
 import { withSur } from './market';
+import { billOf } from './bill';
 import { blackMeters, byQueue } from './queue';
-import type { Act, Assign, Config, Decline, DriverPresence, LatLng, Line, Order, OrderView, TripStatus, VehicleType } from './types';
+import type { Act, Assign, Config, Decline, DriverPresence, LatLng, Line, Order, OrderView, TripStatus, VehicleType, Meter } from './types';
 
 /** Javob bermagan haydovchiga shuncha vaqtdan keyin yana taklif boradi. */
 export const RETRY_AUTO = 30_000;
@@ -171,7 +172,7 @@ export function splitPlan(o: Pick<OrderView, 'seats' | 'vehicle' | 'lineId' | 'd
  */
 export function nextTarget(myJobs: OrderView[], pos: LatLng | null = null, keepId?: string): { order: OrderView; kind: 'pickup' | 'drop' } | null {
   const pick = (state: OrderView['state'], at: (o: OrderView) => LatLng) => {
-    const l = myJobs.filter((o) => o.state === state);
+    const l = myJobs.filter((o) => o.state === state && !(state === 'riding' && o.meter)); // «o'zim ko'rsataman»: manzili yo'q
     // Yo'lda manzil almashib turmasligi uchun boshlangan yo'nalish saqlanadi
     const keep = l.find((o) => o.id === keepId);
     if (keep) return keep;
@@ -185,14 +186,14 @@ export function nextTarget(myJobs: OrderView[], pos: LatLng | null = null, keepI
 }
 
 /** Buyurtma, taklif, olish va rad etishlardan yagona ko'rinish yasaydi. */
-export function mergeOrder(o: Order, assign: Assign | undefined, offer: OrderView['offer'], declines: Record<string, Decline>, now: number): OrderView {
+export function mergeOrder(o: Order, assign: Assign | undefined, offer: OrderView['offer'], declines: Record<string, Decline>, now: number, meter?: Meter): OrderView {
   const declined = Object.keys(declines).filter((d) => now - declines[d].ts < (declines[d].auto ? RETRY_AUTO : RETRY_REFUSED));
   let state: OrderView['state'] = 'waiting';
   if (o.status === 'cancelled') state = 'cancelled';
   else if (assign) state = assign.status as TripStatus;
   const expired = state === 'waiting' && now - o.ts > WAIT_LIMIT;
   if (expired) state = 'cancelled';
-  return { ...o, state, assign, offer, declined, expired };
+  return { ...o, ...billOf(o, meter, assign?.fin), state, assign, offer, declined, expired };
 }
 
 /** Ikki haydovchi bir vaqtda olsa: oldin bosgani yutadi. Hamma telefonda natija bir xil chiqadi. */

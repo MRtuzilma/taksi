@@ -149,11 +149,19 @@ export interface Order {
   forName?: string;
   /** Yo'lovchi telefonining ochiq kaliti (raqam va qo'ng'iroqni shifrlash uchun) */
   pk?: string;
+  /** «O'zim ko'rsatib boraman»: manzil oldindan aytilmaydi, haq safar oxirida yurgan masofadan chiqadi. Chaqirilgan paytdagi narxlar */
+  meter?: MeterRate;
+  /** Kutish (ajidaniya) 1 daqiqasi, so'm: chaqirilgan paytdagi narx */
+  wr?: number;
   km: number;
   price: number;
   status: 'open' | 'cancelled';
   ts: number;
 }
+
+export interface MeterRate { km: number; min: number; come: number; sur?: Sur[] }
+/** Haydovchi telefoni yozadigan hisob: run — yurgan metr, w — kutish (n soniya, s — qaysi holatda boshlangan) */
+export interface Meter { run?: number; at?: LatLng; w?: { n: number; t: number; on: boolean; s: string; at?: LatLng } }
 
 export interface Walk { m: number; sec: number }
 
@@ -261,6 +269,8 @@ export interface Assign {
   off?: number;
   /** Haydovchi yetib kelgan vaqti */
   here?: number;
+  /** Yakuniy yo'l haqi: masofa va kutish bilan */
+  fin?: number;
   /** Haydovchi naqd pulni olgan vaqti */
   got?: number;
   /** Haydovchi mashinasida haqiqatda berilgan o'rindiqlar */
@@ -377,6 +387,9 @@ export interface Config {
   /** «Birga»da uydan olib ketish: yo'nalishdan har homeStep metr ichkariga homeFee so'm */
   homeStep: number;
   homeFee: number;
+  /** Haydovchi kutsa, 1 daqiqasi: yo'nalishli va yo'nalishsiz. 0 — kutish tugmasi chiqmaydi */
+  waitLine: number;
+  waitFree: number;
   /** Oxirgi o'zgartirilgan vaqti: yangisi eskisini almashtiradi */
   v?: number;
   commissionPct: number;
@@ -388,6 +401,12 @@ export interface Config {
 export type OrderState = 'waiting' | TripStatus | 'cancelled';
 
 export interface OrderView extends Order {
+  /** Chaqirilgandagi narx. price — hozirgi: masofa va kutish qo'shilgan */
+  base: number;
+  run: number;
+  waitSec: number;
+  waitFee: number;
+  waiting: boolean;
   state: OrderState;
   assign?: Assign;
   offer?: Offer;
