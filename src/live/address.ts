@@ -22,7 +22,11 @@ export function readBook(raw: { s: [string, number, number, (string | number)[]]
   return {
     streets: raw.s.map(([n, y, x, l]) => {
       const h: Street['h'] = [];
-      for (let i = 0; i < l.length; i += 3) h.push({ no: String(l[i]), at: { lat: (y + Number(l[i + 1])) / 1e5, lng: (x + Number(l[i + 2])) / 1e5 } });
+      for (let i = 0; i < l.length; i += 3) {
+        const no = String(l[i]), at = { lat: (y + Number(l[i + 1])) / 1e5, lng: (x + Number(l[i + 2])) / 1e5 };
+        // Bir uyning bir nechta binosi (hovli, garaj) bitta raqam bo'lib ko'rinadi
+        if (!h.some((o) => houseKey(o.no) === houseKey(no) && meters(o.at, at) < 120)) h.push({ no, at });
+      }
       return { n, key: streetKey(n), at: { lat: y / 1e5, lng: x / 1e5 }, h };
     }).filter((s) => s.key.length),
     pois: raw.p.map(([n, alt, kind, y, x, addr]) => ({ n, alt, kind, key: words(`${n} ${alt}`), at: { lat: y / 1e5, lng: x / 1e5 }, addr })),
@@ -49,7 +53,7 @@ function near(a: string, b: string): boolean {
 function like(q: string, w: string): number {
   if (q === w) return 1;
   if (/\d/.test(q) || /\d/.test(w)) return 0;
-  if (w.startsWith(q)) return q.length >= 3 ? 0.9 : 0.5;
+  if (w.startsWith(q)) return q.length >= 3 ? 0.9 : q.length === 1 && w.length > 3 ? 0.8 : 0.5;
   if (w.length === 1 && q[0] === w) return 0.6;
   if (q.length >= 5 && q.startsWith(w) && w.length >= 4) return 0.7;
   return q.length >= 5 && (near(q, w) || (w.length > q.length && near(q, w.slice(0, q.length)))) ? 0.65 : 0;
@@ -59,7 +63,7 @@ function match(q: string[], key: string[]): number {
   if (!q.length) return 0;
   let sum = 0, sure = false;
   const used = new Set<number>();
-  for (const w of q) { let b = 0, at = -1; key.forEach((k, i) => { if (used.has(i)) return; const v = like(w, k); if (v > b) { b = v; at = i; } }); if (!b) return 0; used.add(at); sum += b; if (b !== 0.6) sure = true; }
+  for (const w of q) { let b = 0, at = -1; key.forEach((k, i) => { if (used.has(i)) return; const v = like(w, k); if (v > b) { b = v; at = i; } }); if (!b) return 0; used.add(at); sum += b; if (w.length > 1 && b !== 0.6) sure = true; }
   if (!sure) return 0; // faqat bosh harfi («A.») mos kelgan
   return sum / q.length - Math.min(0.3, (key.length - used.size) * 0.08);
 }

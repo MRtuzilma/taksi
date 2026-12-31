@@ -81,7 +81,7 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
         </div>
       )}
       {addr && !q && <p className="mt-3 text-[14px] text-ink-2">Masalan: Pahlavon Mahmud 10. Shifoxona, bozor yoki do‘kon nomini yozsangiz ham bo‘ladi.</p>}
-      {!q && (!addr || found.length > 0) && <h2 className="mt-4 text-sm font-extrabold text-ink-3">{addr ? 'Ko‘p boriladigan joylar' : 'Yaqin joylar'}</h2>}
+      {!q && (!addr || found.length > 0) && <h2 className="mt-4 text-sm font-extrabold text-ink-3">Yaqin joylar</h2>}
       {addr && q.trim().length > 1 && book === undefined && <p className="py-6 text-center text-[15px] text-ink-2">Manzillar ochilmoqda…</p>}
       {addr && street && (
         <div className="mt-3">
