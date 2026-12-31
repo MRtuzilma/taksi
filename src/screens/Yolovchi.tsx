@@ -1,6 +1,7 @@
 // YO'LOVCHI: qayerdan → qayerga, o'rin tanlash, chaqirish, haydovchini kuzatish, yozishma, "Ketdik", baholash.
 // Damas va yengil avto («Birga») admin belgilagan raqamli yo'nalishda yuradi. Yengil avtoning hamma joyi olinsa,
 // yo'lovchi xohlagan manziliga ketadi. Sig'adigan mashina bo'lmasa, guruhni ikki mashinaga bo'lish taklif qilinadi.
+import { noBreak } from '../live/address';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CallButton, CallScreen, CallSheet, useContacts, type Peer } from '../components/Call';
@@ -882,7 +883,7 @@ export default function Yolovchi() {
             </span>
             {toPick && <div className="flex items-center gap-3 rounded-2xl bg-soft px-3.5 py-2.5">
               <span className="min-w-0 flex-1 leading-tight"><b className="block text-[26px] leading-none">{price != null ? som(price) : '…'}</b><span className="mt-1.5 block text-[13px] font-semibold text-ink-2">{preview ? `${fmtKm(preview.meters)}, ${fmtMin(preview.seconds)}${least ? '. Eng kam narx' : come ? `. Shundan kelishi ${som(come)}` : ''}${feetSay ? `. Piyoda: ${feetSay}` : ''}` : tooClose || !center ? 'Xaritani boradigan joyingizga suring' : 'Hisoblanmoqda…'}</span></span>
-              <button onClick={() => { setMapPick(null); setSearch('drop'); }} className="flex h-12 flex-none items-center gap-2 rounded-xl border-[1.5px] border-line px-3 text-sm font-extrabold"><Icon name="search" size={18} />Ro‘yxat</button>
+              <button onClick={() => { setMapPick(null); setSearch('drop'); }} className="flex h-12 flex-none items-center gap-2 rounded-xl border-[1.5px] border-line px-3 text-sm font-extrabold"><Icon name="search" size={18} />{whole ? 'Qidirish' : 'Ro‘yxat'}</button>
             </div>}
             {toPick ? <div className="flex gap-2">
               <button onClick={() => setMapPick(null)} className="h-14 flex-1 rounded-xl2 border-[1.5px] border-line font-extrabold">Orqaga</button>
@@ -927,7 +928,7 @@ export default function Yolovchi() {
               <button onClick={() => (whole ? chooseTo() : setSearch('drop'))} className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 rounded-2xl px-3.5 text-left">
                 <SpotBadge k="drop" />
                 {whole && !drop ? <b className="flex-1 text-lg">Qayerga borasiz?</b>
-                  : <span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-semibold text-ink-3">Qayerga borasiz?{!drop && wontOk && !whole ? ' Odatdagi joyingiz' : ''}</span><span className="block truncate text-base font-extrabold">{dest?.label ?? 'Manzilni tanlang'}</span></span>}
+                  : <span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-semibold text-ink-3">Qayerga borasiz?{!drop && wontOk && !whole ? ' Odatdagi joyingiz' : ''}</span><span className={`block font-extrabold ${(dest?.label?.length ?? 0) > 26 ? 'line-clamp-2 text-[15px]' : 'truncate text-base'}`}>{noBreak(dest?.label ?? 'Manzilni tanlang')}</span></span>}
                 {!drop && <Icon name="search" size={20} className="flex-none text-ink-3" />}
               </button>
               {drop && <button aria-label="Manzilni olib tashlash" onClick={() => setDrop(null)} className="flex h-12 w-12 flex-none items-center justify-center text-ink-3"><Icon name="close" size={18} /></button>}
@@ -992,7 +993,7 @@ export default function Yolovchi() {
       </Sheet>
 
       {search && (
-        <PlaceSearch title={search === 'pickup' ? 'Qayerdan ketasiz?' : 'Qayerga borasiz?'} from={point ?? gps.pos} gps={gps.pos} home={home} recent={svc.line ? recent : recent.filter((r) => !/bekat/i.test(r.label))} stop={city} extra={live.mfyCoords}
+        <PlaceSearch addr={whole} title={search === 'pickup' ? 'Qayerdan ketasiz?' : 'Qayerga borasiz?'} from={point ?? gps.pos} gps={gps.pos} home={home} recent={svc.line ? recent : recent.filter((r) => !/bekat/i.test(r.label))} stop={city} extra={live.mfyCoords}
           onPick={(p) => pick(search, p)} onMap={(near, name) => { if (search === 'pickup' && !near) { setSearch(null); flash('Xaritani suring, belgi turgan joydan olib ketadi.'); } else { setMapPick({ side: search, near, name }); setSearch(null); } }} onClose={() => setSearch(null)} />
       )}
       {lineSheet && (

@@ -30,6 +30,7 @@ import { avgStars, carsOn, isFresh, tierCfg, bookableCars, doorFee, wholePrice, 
 import { applyMessage } from '../src/live/LiveStore';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../src/live/config';
 import { MAHALLAS, describe, districtAt, guessMahalla, norm } from '../src/live/mahallas';
+import { findAddress, readBook, splitHouse } from '../src/live/address';
 import { ownFoot, setFoot } from '../src/live/foot';
 import { autoStops, addWay, boardStops, dirAtEnd, dirFor, passedBy, nearestStop, lanes, lineColor, linesHere, linesNear, snapStop, unspur } from '../src/live/lines';
 import { planSeats } from '../src/live/plans';
@@ -221,6 +222,15 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
     for (let i = 1; i < p.length; i++) { const v = spd.get(nm(p[i - 1], p[i])) ?? 20; if (v > 40) { if (seen && inner > 100) through++; seen = true; inner = 0; } else inner += D(p[i - 1], p[i]); }
   }
   console.log(`  ichkaridan kesib o'tish: ${through} ta (100 yo'lda)`);
+  // Manzil qidiruvi
+  {
+    const P1 = [4155550, 6062841] as const, bk = readBook({ s: [['Pahlavon Maxmud ko‘chasi', ...P1, ['2', 0, 100, '3Г', 10, 200, '10', 0, 0, '48/1', 50, 50]], ['Pahlavon Maxmud ko‘chasi 2 yulak', ...P1, ['5', 5, 5]], ['P.Mahmud ko‘chasi', ...P1, []], ['Al-Xorazmiy ko‘chasi', ...P1, ['67', 1, 1]]], p: [['Xalq banki', 'Халк банк', 'bank', ...P1, '']] });
+    const top = (q: string) => findAddress(bk, q, null, () => 'Urganch shahri')[0]?.name;
+    check('Manzil: «paxlavon maxmud ko’chasi 10-uy» topiladi', top('paxlavon maxmud ko’chasi 10-uy') === 'Pahlavon Maxmud ko‘chasi, 10-uy');
+    check('Manzil: kirillcha, qisqartma, harfli va kasrli uy', top('п махмуд 10') === 'Pahlavon Maxmud ko‘chasi, 10-uy' && top('pahlavon mahmud 3-g') === 'Pahlavon Maxmud ko‘chasi, 3Г-uy' && top('Pahlavon Mahmud 48/1') === 'Pahlavon Maxmud ko‘chasi, 48/1-uy');
+    check('Manzil: ko‘cha nomidagi son uy raqami emas', top('pahlavon mahmud 2 yulak 5') === 'Pahlavon Maxmud ko‘chasi 2 yulak, 5-uy' && top('al xorazmiy 67') === 'Al-Xorazmiy ko‘chasi, 67-uy' && top('alxorazmiy 67') === 'Al-Xorazmiy ko‘chasi, 67-uy');
+    check('Manzil: uy yo‘q bo‘lsa eng yaqini, tashkilot ham topiladi', /eng yaqini/.test(findAddress(bk, 'pahlavon mahmud 11', null, () => '')[0].sub) && top('халк банк') === 'Xalq banki' && splitHouse('10') === null);
+  }
   // Mashina hovli va darvoza ortidagi yo'lga kirmaydi: chiziq faqat ochiq ko'chada
   const shutAt = new Set<string>(), shutPts: LatLng[] = [];
   for (let u = 0; u < g.n; u++) for (let e = g.off[u]; e < g.off[u + 1]; e++) if (g.flag[e] & 4) { shutAt.add(nm({ lat: g.lat[u], lng: g.lng[u] }, { lat: g.lat[g.tgt[e]], lng: g.lng[g.tgt[e]] })); if (Math.abs(g.lat[u] - 41.552) < 0.05 && Math.abs(g.lng[u] - 60.632) < 0.06) shutPts.push({ lat: g.lat[u], lng: g.lng[u] }); }

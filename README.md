@@ -1,6 +1,11 @@
-# SHAHARGA — sinov versiyasi (v0.46)
+# SHAHARGA — sinov versiyasi (v0.47)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.47 da nima yangi
+
+- Butun mashinada qidiruv mahalla emas, manzil bo'yicha: ko'cha, uy raqami, tashkilot (`src/live/address.ts`, `PlaceSearch` `addr`). Internetsiz ishlaydi.
+- Ma'lumot: `src/assets/map/manzil.ugr`, OpenStreetMap'dan `scripts/addresses.mjs` yasaydi, «Xaritani yangilash» ishida yangilanadi.
 
 ## v0.46 da nima yangi
 

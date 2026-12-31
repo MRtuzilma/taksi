@@ -1,11 +1,14 @@
 // QAYERGA? — joyni ro'yxatdan, uy manzilidan, oxirgi joylardan yoki xaritadan tanlash.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { findAddress, loadBook, noBreak, popular, type Book, type Found, type Street } from '../live/address';
 import { fmtKm, meters } from '../live/geo';
 import { DISTRICTS, MAHALLAS, coordOf, describe, districtAt, districtName, norm } from '../live/mahallas';
 import { PLACES, inUrganch } from '../live/places';
 import type { LatLng, Place } from '../live/types';
 import { Icon, Overlay } from './ui';
 
+/** «Urganch shahri» yoki tuman nomi */
+const areaOf = (p: LatLng) => districtAt(p)?.n ?? 'Xorazm viloyati';
 interface Row { mfy?: number; key: string; name: string; sub: string; at: LatLng | null; near: LatLng | null }
 
 interface Props {
@@ -20,10 +23,15 @@ interface Props {
   /** Joyi noma'lum mahalla yoki "Xaritadan belgilash": xarita shu atrofda ochiladi */
   onMap: (near: LatLng | null, name?: string) => void;
   onClose: () => void;
+  /** Butun mashina: mahalla emas, ko'cha, uy raqami va tashkilot qidiriladi */
+  addr?: boolean;
 }
 
-export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPick, onMap, onClose }: Props) {
+export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPick, onMap, onClose, addr = false }: Props) {
   const [q, setQ] = useState('');
+  const [book, setBook] = useState<Book | null | undefined>(undefined), [street, setStreet] = useState<Street | null>(null);
+  useEffect(() => { let off = false; if (addr) loadBook().then((b) => !off && setBook(b)); return () => { off = true; }; }, [addr]);
+  const found = useMemo<Found[]>(() => (!addr || !book ? [] : q.trim().length < 2 ? popular(book, from, areaOf) : findAddress(book, q, from, areaOf)), [addr, book, q, from]);
   const all = useMemo<Row[]>(() => {
     const rows: Row[] = PLACES.filter((p) => p.kind !== 'city' && !inUrganch(p)).map((p) => ({ key: 'p' + p.name + p.lat, name: p.name, sub: districtAt(p)?.n ?? 'Xorazm viloyati', at: p, near: null }));
     const short = (n: string) => norm(n).replace(/ (mfy|qfy|shfy)$/, '').replace(/\byer\b/, 'er'); // «Madaniy er» va «Madaniy yer» bitta joy
@@ -41,16 +49,18 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
   const list = useMemo(() => {
     const nq = norm(q);
     const dist = (r: Row) => (r.at && from ? meters(from, r.at) : 9e9);
+    // Manzil qidiruvida mahalla chiqmaydi, faqat qishloq nomi oxirida
+    if (addr) return nq.length < 2 ? [] : all.filter((r) => r.key[0] === 'p' && norm(r.name).startsWith(nq)).sort((a, b) => dist(a) - dist(b)).slice(0, 4);
     if (nq.length < 2) return all.filter((r) => r.at).sort((a, b) => dist(a) - dist(b)).slice(0, 25);
     return all.filter((r) => norm(r.name).includes(nq) || norm(r.sub).startsWith(nq))
       .sort((a, b) => Number(norm(b.name).startsWith(nq)) - Number(norm(a.name).startsWith(nq)) || dist(a) - dist(b)).slice(0, 60);
-  }, [q, all, from]);
+  }, [q, all, from, addr]);
 
   const row = 'flex w-full items-center gap-3 border-b border-hair py-3 text-left active:bg-brand-soft';
   const item = (key: string, icon: string, name: string, sub: string, onClick: () => void, right = '') => (
     <button key={key} onClick={onClick} className={row}>
       <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon name={icon} size={20} /></span>
-      <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[16px] font-bold">{name}</span><span className="truncate text-[13px] text-ink-3">{sub}</span></span>
+      <span className="flex min-w-0 flex-1 flex-col"><span className="line-clamp-2 text-[16px] font-bold leading-tight">{noBreak(name)}</span><span className="truncate text-[13px] text-ink-3">{sub}</span></span>
       {right && <span className="flex-none text-[13px] font-semibold text-ink-3">{right}</span>}
     </button>
   );
@@ -58,8 +68,8 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
     <Overlay title={title} onClose={onClose}>
       <label className="sticky top-0 z-10 flex h-[52px] items-center gap-2.5 rounded-[14px] border-2 border-brand bg-white px-3.5">
         <Icon name="search" size={20} className="flex-none text-ink-3" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Qishloq yoki mahalla nomi" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-base font-semibold !outline-none" />
-        {q && <button aria-label="Tozalash" onClick={() => setQ('')} className="flex h-10 w-10 items-center justify-center text-ink-3"><Icon name="close" size={18} /></button>}
+        <input value={q} onChange={(e) => { setQ(e.target.value); setStreet(null); }} placeholder={addr ? 'Ko‘cha va uy raqami' : 'Qishloq yoki mahalla nomi'} autoComplete="off" className="min-w-0 flex-1 bg-transparent text-base font-semibold !outline-none" />
+        {q && <button aria-label="Tozalash" onClick={() => { setQ(''); setStreet(null); }} className="flex h-10 w-10 items-center justify-center text-ink-3"><Icon name="close" size={18} /></button>}
       </label>
       {!q && (
         <div className="mt-1">
@@ -70,11 +80,29 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
           {recent.map((r, i) => item('r' + i, 'clock', r.label, 'Oldin borgansiz', () => onPick(r)))}
         </div>
       )}
-      {!q && <h2 className="mt-4 text-sm font-extrabold text-ink-3">Yaqin joylar</h2>}
-      {list.map((r) => item(r.key, 'pin', r.name, r.at ? r.sub : `${r.sub}. Xaritada belgilaysiz`, () => (r.at ? onPick({ ...r.at, mfy: r.mfy, label: `${r.name}, ${r.sub}` }) : onMap(r.near, `${r.name}, ${r.sub}`)), r.at && from ? fmtKm(meters(from, r.at)) : ''))}
-      {q && !list.length && (
+      {addr && !q && <p className="mt-3 text-[14px] text-ink-2">Masalan: Pahlavon Mahmud 10. Shifoxona, bozor yoki do‘kon nomini yozsangiz ham bo‘ladi.</p>}
+      {!q && (!addr || found.length > 0) && <h2 className="mt-4 text-sm font-extrabold text-ink-3">{addr ? 'Ko‘p boriladigan joylar' : 'Yaqin joylar'}</h2>}
+      {addr && q.trim().length > 1 && book === undefined && <p className="py-6 text-center text-[15px] text-ink-2">Manzillar ochilmoqda…</p>}
+      {addr && street && (
+        <div className="mt-3">
+          <p className="text-base font-extrabold">{street.n}</p>
+          <p className="text-[14px] text-ink-3">{areaOf(street.at)}. Uy raqamini bosing.</p>
+          <div className="mt-2 flex max-h-[46vh] flex-wrap gap-2 overflow-y-auto">
+            {street.h.map((h, i) => <button key={i} onClick={() => onPick({ ...h.at, label: `${street.n} ${h.no}-uy, ${areaOf(h.at)}` })} className="h-11 min-w-12 rounded-xl border-[1.5px] border-line px-3 text-[15px] font-extrabold active:bg-brand-soft">{h.no}</button>)}
+          </div>
+          <button onClick={() => onMap(street.at, street.n)} className="mt-3 h-12 w-full rounded-xl2 border-[1.5px] border-line text-[15px] font-extrabold">Uyni xaritada ko‘rsatish</button>
+        </div>
+      )}
+      {addr && !street && found.map((f) => item(f.id, f.kind === 'uy' ? 'home' : f.kind === 'kocha' ? 'route' : 'pin', f.name, f.sub, () => {
+        if (!f.rough) return onPick({ ...f.at, label: f.kind === 'uy' ? `${f.name.replace(', ', ' ')}, ${areaOf(f.at)}` : f.name });
+        const s = book!.streets[Number(f.id.slice(1))];
+        if (f.id[0] === 's' && s.h.length) { setStreet(s); return; }
+        onMap(f.at, f.name);
+      }, from ? fmtKm(meters(from, f.at)) : ''))}
+      {!street && list.map((r) => item(r.key, 'pin', r.name, r.at ? r.sub : `${r.sub}. Xaritada belgilaysiz`, () => (r.at ? onPick({ ...r.at, mfy: r.mfy, label: `${r.name}, ${r.sub}` }) : onMap(r.near, `${r.name}, ${r.sub}`)), r.at && from ? fmtKm(meters(from, r.at)) : ''))}
+      {q && !list.length && !found.length && !street && (!addr || (q.trim().length > 1 && book !== undefined)) && (
         <div className="py-8 text-center">
-          <p className="text-[15px] text-ink-2">«{q}» topilmadi. Joyni xaritadan belgilang.</p>
+          <p className="text-[15px] text-ink-2">«{q}» topilmadi. {addr ? 'Ko‘cha nomini boshqacha yozib ko‘ring yoki joyni xaritadan belgilang.' : 'Joyni xaritadan belgilang.'}</p>
           <button onClick={() => onMap(null)} className="mt-3 h-12 rounded-xl bg-brand px-6 font-extrabold text-ink">Xaritadan belgilash</button>
         </div>
       )}

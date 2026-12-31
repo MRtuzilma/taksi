@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [urganchga-apk]
-    paths: [scripts/buildings.py, scripts/footpaths.mjs, scripts/roads.mjs, scripts/xarita-sxema.yml, .github/workflows/xarita.yml]
+    paths: [scripts/addresses.mjs, scripts/buildings.py, scripts/footpaths.mjs, scripts/roads.mjs, scripts/xarita-sxema.yml, .github/workflows/xarita.yml]
 
 permissions:
   contents: write
@@ -53,6 +53,10 @@ jobs:
           osmium tags-filter /tmp/xo.osm.pbf w/highway=footway,path,pedestrian,steps,track,service,cycleway,bridleway -o /tmp/foot.osm.pbf
           osmium export /tmp/foot.osm.pbf --geometry-types=linestring -f geojsonseq -o /tmp/foot.geojsonseq
           node scripts/footpaths.mjs /tmp/foot.geojsonseq
+          # Manzillar: ko'cha, uy raqami, tashkilot
+          osmium tags-filter /tmp/xo.osm.pbf nwr/addr:housenumber nwr/amenity nwr/shop nwr/tourism nwr/leisure nwr/healthcare nwr/office nwr/historic nwr/railway=station nwr/aeroway=aerodrome,terminal w/highway -o /tmp/manzil.osm.pbf
+          osmium export /tmp/manzil.osm.pbf -f geojsonseq -o /tmp/manzil.geojsonseq
+          MIN_UY=10000 node scripts/addresses.mjs /tmp/manzil.geojsonseq
       - name: Binolar
         run: |
           osmium tags-filter /tmp/xo.osm.pbf wr/building -o /tmp/bino.osm.pbf
