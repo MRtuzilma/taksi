@@ -3,7 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
-  { v: '0.53', d: '01.01.2027', all: ['Xaritani ikki barmoq bilan aylantirsa bo‘ladi. Kompas tugmasi uni to‘g‘rilaydi.'], dr: ['Ishga chiqish uchun qizil tugmani chapdan o‘ngga suring. To‘xtatish uchun bir marta bosing.', 'Xarita surilganda tugmalar yashirinadi, keyin qaytadi.'] },
+  { v: '0.53', d: '01.01.2027', all: ['Xaritani ikki barmoq bilan aylantirsa bo‘ladi. Kompas tugmasi uni to‘g‘rilaydi.'], dr: ['Ishga chiqish uchun qizil tugmani chapdan o‘ngga suring. To‘xtatish uchun bir marta bosing.', 'Odam qidirilayotganda xaritada mashinangizdan to‘lqin tarqaladi.', 'Xarita surilganda tugmalar yashirinadi, keyin qaytadi.'] },
   { v: '0.52', d: '01.01.2027', all: ['Xaritada katta yo‘llar yo‘g‘onroq, svetoforli chorrahalarda kichik svetofor belgisi.'], dr: ['Svetoforda yoki yo‘lda kamera bo‘lsa, yetmasdan ovoz bilan ogohlantiriladi.'] },
   { v: '0.51', d: '01.01.2027', p: ['Mahallaga butun mashina chaqirsangiz, buyurtma avval shu tomonlik haydovchiga boradi.', 'Shahardan chiqqach 1 km narxi biroz qimmatroq (admin belgilaydi). Narx oldindan ko‘rinadi.'], dr: ['Menyuda uyingiz qaysi mahallada ekanini belgilang: shu tomonga ketadigan yo‘lovchi birinchi sizga taklif qilinadi.', 'Butun mashina safari tugashiga oz qolganda keyingi buyurtma beriladi.'] },
   { v: '0.50', d: '01.01.2027', all: ['Burilish taqiqlangan joylarni admin belgilaydi, marshrut u yerdan burilmaydi.'], p: ['Topilmagan joyni xaritada bir marta ko‘rsatasiz: admin tasdiqlasa, hamma topadi.', 'Qidiruv ruscha va o‘zbekcha nomlarni bir-biriga moslaydi.'] },

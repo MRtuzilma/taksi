@@ -33,6 +33,8 @@ export interface Mark {
   color?: string;
   /** Hozir shu mashinaga taklif ketgan: atrofida to'lqin yuradi */
   ring?: boolean;
+  /** Haydovchi odam qidiryapti: mashinadan to'lqin tarqaladi */
+  seek?: boolean;
   onClick?: () => void;
 }
 
@@ -173,7 +175,7 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const markers = useRef(new Map<string, { m: maplibregl.Marker; el: HTMLElement; kind: MarkKind; label: string; color?: string; click?: () => void; k: Track; go: boolean; deg: number; shown: LatLng; to: LatLng }>());
-  const spin = (c: { el: HTMLElement; deg: number }) => c.el.style.setProperty('--deg', `calc(${c.deg}deg - var(--bear, 0deg))`);
+  const spin = (c: { el: HTMLElement; deg: number }) => (c.el.parentElement ?? c.el).style.setProperty('--deg', `calc(${c.deg}deg - var(--bear, 0deg))`); // tashqi qutida: to'lqin ham shu tomonga qaraydi
   /** Mashinalar sakramay yuradi: oldingi va yangi joy orasini YO'L BO'YLAB bosib o'tadi, burilishga yetgandagina buriladi */
   const glide = useRef(0);
   const cut = useRef<{ route: LatLng[]; d: number[]; seam: number; t: number } | null>(null);
@@ -447,6 +449,8 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
       }
       spin(cur);
       cur.el.classList.toggle('ug-ask', !!k.ring);
+      const box0 = cur.m.getElement(), wave = box0.querySelector(':scope > .ug-seek');
+      if (k.seek && !wave) { const w = document.createElement('div'); w.className = 'ug-seek'; w.setAttribute('aria-hidden', 'true'); w.innerHTML = '<i></i><i></i><i></i>'; box0.prepend(w); } else if (!k.seek && wave) wave.remove();
       cur.click = k.onClick;
       cur.el.classList.toggle('pick', !!k.onClick);
       const tap = !!k.onClick || NAMED(k.kind);

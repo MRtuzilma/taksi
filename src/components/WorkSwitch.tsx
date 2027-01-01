@@ -3,13 +3,13 @@ import { useRef, useState } from 'react';
 import { Icon } from './ui';
 
 const KNOB = 48, GAP = 4;
-export function WorkSwitch({ on, locked, text, onChange }: { on: boolean; /** Buyurtma bor: o'chirib bo'lmaydi */ locked: boolean; text: string; onChange: (on: boolean) => void }) {
+export function WorkSwitch({ on, locked, text, note, onChange }: { on: boolean; /** Ikkinchi qator */ note?: string; /** Buyurtma bor: o'chirib bo'lmaydi */ locked: boolean; text: string; onChange: (on: boolean) => void }) {
   const box = useRef<HTMLDivElement>(null), from = useRef<{ x: number; w: number } | null>(null);
   const [x, setX] = useState(0), [drag, setDrag] = useState(false), [nudge, setNudge] = useState(0);
   if (on) return (
-    <button role="switch" aria-checked disabled={locked} onClick={() => onChange(false)} aria-label="Liniyadasiz, o‘chirish" className="flex h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-[14px] bg-brand pl-4 pr-2 text-ink shadow-md">
-      <span className="truncate text-base font-extrabold">{text}</span>
-      <span className="flex h-9 w-[62px] flex-none items-center justify-end rounded-full bg-[#08857A] px-1"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#fff] text-[#08857A]"><Icon name="power" size={18} /></span></span>
+    <button role="switch" aria-checked disabled={locked} onClick={() => onChange(false)} aria-label="Liniyadasiz, o‘chirish" className={`flex h-12 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-[14px] bg-brand pr-2 text-ink shadow-md ${note ? 'pl-2' : 'pl-4'}`}>
+      {note && <span className="ug-pulse" aria-hidden="true"><i /><i /><i /><u /></span>}<span className="min-w-0 flex-1 text-left leading-tight"><b className={`block truncate font-extrabold ${note ? 'text-[14px]' : 'text-base'}`}>{note ?? text}</b>{note && <span className="block truncate text-[13px] font-semibold">{text}</span>}</span>
+      <span className="flex h-9 w-[54px] flex-none items-center justify-end rounded-full bg-[#08857A] px-1"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#fff] text-[#08857A]"><Icon name="power" size={18} /></span></span>
     </button>
   );
   const end = (go: boolean) => { const f = from.current; from.current = null; setDrag(false); const done = go && !!f && x >= f.w * 0.75; setX(0); if (done) { try { navigator.vibrate?.(40); } catch { /* */ } onChange(true); } };

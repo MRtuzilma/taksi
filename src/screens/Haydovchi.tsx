@@ -558,9 +558,11 @@ export default function Haydovchi() {
     return (o.state === 'waiting' || o.state === 'taken' || o.state === 'arrived') && !!line && (o.id === offered?.id || onLine({ lineId: line.id, dir: view }, o));
   }).sort((a, b) => Number(a.state !== 'waiting') - Number(b.state !== 'waiting') || (pos ? meters(pos, a.pickup) - meters(pos, b.pickup) : 0));
 
+  // Ishda, bo'sh joy bor, taklif kelmagan: ilova odam qidiryapti
+  const seeking = online && only && free > 0 && !offered && status === 'ulandi';
   const marks = useMemo<Mark[]>(() => {
     const m: Mark[] = [];
-    if (pos) m.push({ id: 'me', lat: pos.lat, lng: pos.lng, kind: me?.vehicle ?? 'damas', color: me?.color });
+    if (pos) m.push({ id: 'me', lat: pos.lat, lng: pos.lng, kind: me?.vehicle ?? 'damas', color: me?.color, seek: seeking });
     if (placing) return m;
     if (line) {
       m.push({ id: 'city', lat: line.city.lat, lng: line.city.lng, kind: 'city', label: line.city.label });
@@ -630,7 +632,7 @@ export default function Haydovchi() {
         <div className="topbar absolute top-3 z-[500] flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <button aria-label="Menyu" onClick={() => setMenu(true)} className="flex h-12 w-12 flex-none items-center justify-center rounded-[14px] bg-white shadow-md"><Icon name="menu" /></button>
-            <WorkSwitch on={online} locked={jobs.length > 0} text={freeNow ? `${freeNow} joy bo‘sh` : 'Joy to‘ldi'} onChange={(v) => { if (!v) goOffline(); setOnline(v); }} />
+            <WorkSwitch on={online} note={seeking ? 'Odam qidirilyapti' : undefined} locked={jobs.length > 0} text={freeNow ? `${freeNow} joy bo‘sh` : 'Joy to‘ldi'} onChange={(v) => { if (!v) goOffline(); setOnline(v); }} />
             <NightButton className="hush h-12 w-12 shadow-md" />
           </div>
           {!svc.line && !line ? null : off && !isDamas && svc.free && home ? (

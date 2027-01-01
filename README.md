@@ -5,6 +5,7 @@
 ## v0.53 da nima yangi
 
 - Haydovchi: ishga chiqish surib yoqiladi (`WorkSwitch`), bir bosishda o'chadi. Xarita surilganda Shaharga/Mahallaga, tungi rejim va AI tugmalari ham yashirinadi (`hush`).
+- Odam qidirilayotganda mashinadan to'lqin tarqaladi (`Mark.seek`, `ug-seek`).
 - Xarita ikki barmoq bilan aylantiriladi (2D va 3D), kompas tugmasi shimolga qaytaradi.
 
 ## v0.52 da nima yangi
