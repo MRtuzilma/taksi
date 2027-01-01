@@ -132,17 +132,23 @@ export function hours(h: Hist, line: string, e: End): { h: number; p: number; s:
 export interface Heat extends LatLng { w: number }
 /** Shu masofadagi buyurtmalar bitta joy hisoblanadi */
 const SPOT = 1500;
-/** Mashina topilmayapti: bir daqiqadan beri kutyapti yoki vaqti tugab, mashinasiz qolgan (yarim soatgacha eslab turiladi) */
-export const unmet = (o: Pick<OrderView, 'state' | 'ts' | 'expired'>, now: number) => (o.state === 'waiting' ? now - o.ts > 60_000 : !!o.expired && now - o.ts < 75 * 60_000);
+/** Mashina topilmayapti: yarim daqiqadan beri kutyapti yoki vaqti tugab, mashinasiz qolgan (yarim soatgacha eslab turiladi) */
+export const unmet = (o: Pick<OrderView, 'state' | 'ts' | 'expired'>, now: number) => (o.state === 'waiting' ? now - o.ts > 30_000 : !!o.expired && now - o.ts < 75 * 60_000);
+/** Mashina topildi, lekin uzoqdan kelyapti va yo'lovchi yonida bo'sh mashina yo'q: bu yerda ham mashina yetishmayapti */
+export function thin(o: Pick<OrderView, 'state' | 'assign' | 'pickup'>, drivers: DriverPresence[], now: number): boolean {
+  if (o.state !== 'taken') return false;
+  const on = drivers.filter((d) => d.online && now - (d.seen ?? d.ts) < 90_000), d = on.find((x) => x.id === o.assign?.driverId);
+  return !!d && meters(d, o.pickup) > 3000 && !on.some((x) => x.id !== d.id && x.free > 0 && meters(x, o.pickup) < 2500);
+}
 /**
  * PUSHTI XARITA. Hozir: yo'lovchilar chaqiryapti, lekin mashina topilmayapti. Bitta buyurtma bilan joy bo'yalmaydi: yaqin atrofda kamida ikki kishi
  * mashinasiz qolgan bo'lishi kerak. Ko'paygan va uzoq kutgan sari to'qroq, mashina topilgach o'chadi.
  * later — yarim soatdan keyin: o'tgan kunlar va vaqt belgilaganlar bo'yicha (kamida uch kishilik talab). w: 0 dan 1 gacha
  */
-export function heatOf(x: Pick<Ctx, 'orders' | 'wants' | 'hist' | 'now'>, later: boolean): Heat[] {
+export function heatOf(x: Pick<Ctx, 'orders' | 'drivers' | 'wants' | 'hist' | 'now'>, later: boolean): Heat[] {
   const { now } = x, raw: (Heat & { who?: string })[] = [], t = now + HALF;
   const add = (la: number, ln: number, w: number, who?: string) => { if (w > 0 && Number.isFinite(la) && Number.isFinite(ln)) raw.push({ lat: la, lng: ln, w, who }); };
-  for (const o of x.orders) if (unmet(o, now)) { const [a, b] = round(o.pickup); add(a, b, (1 + Math.min(1, (now - o.ts) / 900_000)) * (1 + 0.25 * (Math.min(o.seats, 4) - 1)), o.pid || o.id); }
+  for (const o of x.orders) if (unmet(o, now) || thin(o, x.drivers, now)) { const [a, b] = round(o.pickup); add(a, b, (1 + Math.min(1, (now - o.ts) / 900_000)) * (1 + 0.25 * (Math.min(o.seats, 4) - 1)), o.pid || o.id); }
   if (later) {
     for (const w of x.wants) if (w.at >= t - HALF / 2 && w.at < t + HALF) { const [a, b] = round(w.pickup); add(a, b, w.seats); }
     const f = around(t), W = x.hist.past.reduce((a, d) => a + d.w, 0);

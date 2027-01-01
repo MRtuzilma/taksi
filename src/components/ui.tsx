@@ -342,6 +342,12 @@ export function H({ icon, className = '', children }: { icon: string; className?
   return <h2 className={`flex items-center gap-2 text-lg font-extrabold leading-tight ${className}`}><Icon name={icon} size={21} className="flex-none text-brand-ink" /><span className="min-w-0">{children}</span></h2>;
 }
 
+/** UZUN IZOH: yig'ilgan turadi, kerak bo'lsa ochiladi. Sahifa faqat ish tugmalaridan iborat bo'lib ko'rinadi */
+export function Note({ children, t = 'Qanday ishlaydi?' }: { children: ReactNode; t?: string }) {
+  const [on, setOn] = useState(false);
+  return <div><button type="button" aria-expanded={on} onClick={() => setOn(!on)} className="-my-1 flex min-h-10 items-center gap-1.5 text-sm font-bold text-brand-ink"><Icon name="info" size={17} className="flex-none" />{t}<Icon name="next" size={14} className={`flex-none ${on ? '-rotate-90' : 'rotate-90'}`} /></button>{on && <div className="mt-1 rounded-xl bg-bg px-3 py-2.5 text-sm leading-snug text-ink-2">{children}</div>}</div>;
+}
+
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'demo'; children: ReactNode }) {
   const t = tone === 'demo' ? 'border border-gold bg-gold-soft text-gold-ink' : 'bg-brand-soft text-ink';
   return (

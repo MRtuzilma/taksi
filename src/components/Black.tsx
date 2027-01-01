@@ -4,7 +4,7 @@ import { useLive } from '../live/LiveStore';
 import { lineTitle } from '../live/lines';
 import { blackCfg, blackKey, carried, plateMid, whyNot, queueOf, shareBy, type End } from '../live/queue';
 import type { DriverPresence, Line, Reg } from '../live/types';
-import { H, ConfirmButton, Icon, Overlay, Stepper } from './ui';
+import { Note, H, ConfirmButton, Icon, Overlay, Stepper } from './ui';
 
 type Car = Pick<Reg, 'id' | 'name' | 'plate' | 'vehicle' | 'model' | 'lineId'>;
 const kind = (c: Car) => (c.vehicle === 'damas' ? 'Damas' : c.model || 'Yengil avto');
@@ -118,7 +118,7 @@ export function BlackAdmin({ say }: { say: (t: string) => void }) {
       </section>
       <section className="flex flex-col gap-2 rounded-2xl bg-white p-4">
         <H icon="stop">Bekat navbati</H>
-        <p className="text-sm text-ink-2">Birinchi mashina joyi bor holda yo‘lga chiqsa, bekatdan 1 km uzoqlashguncha birinchi bo‘lib turadi. To‘lsa, navbat keyingisiga o‘tadi. To‘lmay, mahalladan chiqmay 1 soat ichida qaytsa, bekatga 200 m qolganda 1-navbati qaytariladi.</p>
+        <Note>Birinchi mashina joyi bor holda yo‘lga chiqsa, bekatdan 1 km uzoqlashguncha birinchi bo‘lib turadi. To‘lsa, navbat keyingisiga o‘tadi. To‘lmay, mahalladan chiqmay 1 soat ichida qaytsa, bekatga 200 m qolganda 1-navbati qaytariladi.</Note>
         {num('Mahalla chegarasi', 'Bekatdan shuncha uzoqlashsa, mahalladan chiqqan hisoblanadi', 'edge', 1, 15, 'km')}
       </section>
       <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
@@ -128,7 +128,7 @@ export function BlackAdmin({ say }: { say: (t: string) => void }) {
             {num('Haftada nechta chorniydan keyin', 'Shungacha foiz kamaymaydi', 'from', 0, 50, 'ta')}
             {num('Keyingi har bir chorniy', 'Foizni shuncha kamaytiradi', 'step', 1, 100, '%')}
             <div className="grid grid-cols-4 gap-1.5 text-center">{[c.from, c.from + 1, c.from + 5, zero].map((n, i) => <span key={i} className="rounded-xl bg-bg py-2 leading-tight"><b className="block text-lg">{shareBy(c, n)}%</b><span className="text-[13px] text-ink-2">{n} ta</span></span>)}</div></div>
-          <p className="text-sm text-ink-2">Foizi past mashina yo‘lovchini foizi balandlardan keyin oladi. Boshqa mashina bo‘lmasa, unga ham beriladi. 0% da umuman berilmaydi. Har bir chorniy 7 kundan keyin o‘zi o‘chadi.</p>
+          <Note>Foizi past mashina yo‘lovchini foizi balandlardan keyin oladi. Boshqa mashina bo‘lmasa, unga ham beriladi. 0% da umuman berilmaydi. Har bir chorniy 7 kundan keyin o‘zi o‘chadi.</Note>
           <div><b className="text-base">Kim chorniy bosa oladi</b>
             {num('Yo‘nalishda kamida necha kun', 'Bitta yo‘nalishda uzluksiz. Almashsa, qaytadan sanaladi', 'days', 0, 365, 'kun')}
             <p className="text-sm text-ink-2">Faqat o‘z yo‘nalishidagi mashinaga. Chorniysi bor haydovchi bosa olmaydi. Muhlatni kutmasin desangiz, haydovchini qidirib «Ishonchli qilish»ni bosing.</p></div>

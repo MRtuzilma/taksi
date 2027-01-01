@@ -1,5 +1,5 @@
 // ADMIN: qo'shimcha haq. Ob-havo qoidasi yoqib qo'yilsa, narx o'zi ko'tariladi va havo yaxshilansa o'zi tushadi.
-import { H } from './ui';
+import { Note, H } from './ui';
 import { useEffect, useState } from 'react';
 import { RULE0, SUR_NAME, WEATHER, active, fuelPct, surNow, weatherText, withSur, type WKind } from '../live/market';
 import { som } from '../live/geo';
@@ -61,7 +61,7 @@ export function Surge({ say }: { say: (t: string) => void }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2"><H icon="weather">Qo‘shimcha haq</H><span className="text-sm text-ink-2">{w ? `Urganchda hozir: ${weatherText(w)}` : 'Ob-havo hali kelmadi'}</span></div>
       <p className="rounded-xl bg-brand-soft px-3 py-2.5 text-[15px] font-bold text-brand-ink">{on.length ? `Narx hozir qimmat: masalan, ${som(cfg.damasSeat)} o‘rniga ${som(withSur(cfg.damasSeat, cfg))}` : 'Hozir qo‘shimcha haq yo‘q. Narxlar odatdagidek.'}</p>
       <h3 className="mt-2 text-[15px] font-extrabold">Ob-havo bo‘yicha o‘zi</h3>
-      <p className="text-[13px] text-ink-2">Yoqib qo‘ysangiz, narx o‘zi ko‘tariladi va havo yaxshilansa o‘zi tushadi. O‘chirsangiz, darhol tushadi; qayta yoqsangiz, keyingi yog‘ingarchilikni kutadi.</p>
+      <Note>Yoqib qo‘ysangiz, narx o‘zi ko‘tariladi va havo yaxshilansa o‘zi tushadi. O‘chirsangiz, darhol tushadi; qayta yoqsangiz, keyingi yog‘ingarchilikni kutadi.</Note>
       {(['rain', 'snow', 'cold'] as WKind[]).map(rule)}
       <h3 className="mt-3 text-[15px] font-extrabold">Yoqilg‘i bo‘yicha</h3>
       <div className="border-b border-hair py-2.5">

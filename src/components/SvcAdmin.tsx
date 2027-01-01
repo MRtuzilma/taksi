@@ -1,7 +1,7 @@
 // ADMIN: yo'nalishli va yo'nalishsiz taksini alohida yoqish va o'chirish
 import { useLive } from '../live/LiveStore';
 import { svcOf } from '../live/svc';
-import { ConfirmButton, H, Icon } from './ui';
+import { Note, ConfirmButton, H, Icon } from './ui';
 
 export function SvcAdmin({ say }: { say: (t: string) => void }) {
   const live = useLive(), s = svcOf(live.cfg), go = live.orders.filter((o) => ['waiting', 'taken', 'arrived', 'riding'].includes(o.state)), plans = live.plans.filter((p) => p.at > live.now).length;
@@ -20,7 +20,7 @@ export function SvcAdmin({ say }: { say: (t: string) => void }) {
   };
   return (
     <>
-      <div><H icon="car">Taksi turlari</H><p className="mt-1 text-[15px] text-ink-2">O‘chirilgan tur yo‘lovchi va haydovchi ilovasida hech qayerda ko‘rinmaydi, o‘chirilgani ham aytilmaydi. Sozlamalari saqlanib turadi.</p></div>
+      <div><H icon="car">Taksi turlari</H><Note>O‘chirilgan tur yo‘lovchi va haydovchi ilovasida hech qayerda ko‘rinmaydi, o‘chirilgani ham aytilmaydi. Sozlamalari saqlanib turadi.</Note></div>
       {row('line', 'route', 'Yo‘nalishli taksi', 'Damas va «Birga»: raqamli yo‘nalish, bekat, navbat, oldindan band qilish.', 'O‘chiq bo‘lsa, faqat butun mashina chaqiriladi. Damas haydovchilariga buyurtma kelmaydi.')}
       {row('free', 'car', 'Yo‘nalishsiz taksi', '«Butun» va «Komfort»: istalgan manzilga.', 'O‘chiq bo‘lsa, faqat yo‘nalishdagi mashinalar chaqiriladi. Yengil avto haydovchisi yo‘nalish tanlashi kerak.')}
     </>

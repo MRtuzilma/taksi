@@ -10,7 +10,7 @@ import { som } from '../live/geo';
 import { newId, useLive } from '../live/LiveStore';
 import { MONEY_NAME, TIER_NAME, balance, cashStats, cashback, cleanLink, cleanStore, dailyOn, dayKey, driverCash, findDriver, adUrl, inviteUrl, pctOf, pctSum, pulOf, pulRaw, refSum, signed } from '../live/pul';
 import type { Money, OrderView, Pul, Reg, Tier, VehicleType } from '../live/types';
-import { H, ConfirmButton, Icon, Overlay } from './ui';
+import { Note, H, ConfirmButton, Icon, Overlay } from './ui';
 
 const input = 'h-12 w-full min-w-0 rounded-xl border-[1.5px] border-line px-3 text-base font-bold outline-none focus:border-brand';
 const digits = (s: string) => Number(s.replace(/\D/g, '').slice(0, 8)) || 0;
@@ -77,7 +77,7 @@ export function FeeSettings({ say, onHelp }: { say: (t: string) => void; onHelp:
         onClick={() => { save(live, { on: !saved.on }); say(saved.on ? 'O‘chirildi. Balanslar saqlanib turadi.' : 'Yoqildi. Haydovchilarda balans ochildi.'); }} />
       <section className="flex flex-col rounded-2xl bg-white p-4">
         <H icon="calendar">Kunlik tarif</H>
-        <p className="mb-1 text-sm text-ink-2">Haydovchi shu xizmatdan foydalansa, birinchi safari tugaganda kuniga bir marta yechiladi. Bir kunda ham yo‘nalishda, ham butun mashina bo‘lib ishlasa, ikkalasi bir martadan yechiladi. Ishlamagan kuni yechilmaydi.</p>
+        <Note>Haydovchi shu xizmatdan foydalansa, birinchi safari tugaganda kuniga bir marta yechiladi. Bir kunda ham yo‘nalishda, ham butun mashina bo‘lib ishlasa, ikkalasi bir martadan yechiladi. Ishlamagan kuni yechilmaydi.</Note>
         {(['damas', 'yengil'] as const).filter((v) => !dailyOn(saved, v)).map((v) => <p key={v} className="my-1 rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">{v === 'damas' ? 'Damas' : 'Yengil avto'} hozir foizli tarifda: kunlik summasi yechilmaydi.</p>)}
         <Sum icon="van" label="Damas" hint="Yo‘nalishda ishlasa" value={p.fee.damas} onChange={fee('damas')} />
         <Sum icon="car" label="Yengil avto: yo‘nalish" hint="«Birga» tarifida ishlasa" value={p.fee.birga} onChange={fee('birga')} />
@@ -85,7 +85,7 @@ export function FeeSettings({ say, onHelp }: { say: (t: string) => void; onHelp:
         <Sum icon="car" label="Yengil avto: Komfort" hint="Komfort buyurtmasini olsa" value={p.fee.komfort} onChange={fee('komfort')} />
       </section>
       <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-        <div><H icon="percent">Foizli tarif</H><p className="text-sm text-ink-2">Har tugagan safar narxidan foiz yechiladi, bekor bo‘lgan buyurtmadan olinmaydi. Damas va yengil avtoga alohida yoqiladi. Yoqilgan mashinadan kunlik summa olinmaydi, xohlasangiz ikkalasini birga yoqasiz.</p></div>
+        <div><H icon="percent">Foizli tarif</H><Note>Har tugagan safar narxidan foiz yechiladi, bekor bo‘lgan buyurtmadan olinmaydi. Damas va yengil avtoga alohida yoqiladi. Yoqilgan mashinadan kunlik summa olinmaydi, xohlasangiz ikkalasini birga yoqasiz.</Note></div>
         {!saved.on && <p className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">Tepadagi «Haydovchilar hisobi» o‘chiq: hozir hech narsa yechilmaydi.</p>}
         <PctCard v="damas" say={say} /><PctCard v="yengil" say={say} />
       </section>
@@ -120,7 +120,7 @@ export function CashSettings({ say }: { say: (t: string) => void }) {
       </section>
       {(saved.cbRef || saved.cbTrip) && <SaveBtn same={JSON.stringify([p.bonus, p.ref]) === sig} off={!live.ready} onClick={() => { save(live, p); say('Saqlandi.'); }} />}
       <section className="flex flex-col gap-2 rounded-2xl bg-white p-4">
-        <Toggle on={saved.cbPay && saved.on} disabled={!live.ready || !saved.on} title="Yo‘l haqini cashbackdan to‘lash" text={saved.on ? 'Yo‘l haqiga yetsa, bekatga yaqinlashganda so‘raladi. Pul haydovchi balansiga tushadi.' : 'Avval «Haydovchilar» bo‘limida haydovchilar hisobini yoqing: pul o‘sha balansga tushadi.'} onClick={flip('cbPay', 'Cashbackdan to‘lash')} />
+        <Toggle on={saved.cbPay && saved.on} disabled={!live.ready || !saved.on} title="Yo‘l haqini cashbackdan to‘lash" text={saved.on ? 'Yo‘l haqiga yetsa, bekatga yaqinlashganda so‘raladi. Pul haydovchi balansiga tushadi.' : 'Avval «Haydovchi tarifi» bo‘limida haydovchilar hisobini yoqing: pul o‘sha balansga tushadi.'} onClick={flip('cbPay', 'Cashbackdan to‘lash')} />
         {!(saved.cbPay && saved.on) && (saved.cbRef || saved.cbTrip) && <p className="px-1 text-sm text-ink-2">Hozir cashback faqat yig‘iladi. Foydalanuvchiga keyinchalik ishlatishi mumkinligi yozib qo‘yilgan.</p>}
       </section>
     </>
@@ -164,7 +164,7 @@ export function CashReport() {
   const big = (n: number, t: string, s: string) => <div className="mb-1 flex items-center justify-between gap-3 rounded-2xl bg-brand-soft p-4"><span className="leading-tight"><b className="block text-[32px] leading-none text-brand-ink">{n}</b><span className="text-[13px] text-ink-2">{t}</span></span><span className="text-right leading-tight"><b className="block whitespace-nowrap text-xl">{s}</b><span className="text-[13px] text-ink-2">jami berilgan</span></span></div>;
   return (
     <>
-      {!p.cash && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Cashback hozir o‘chiq. «Sozlash» bo‘limida yoqasiz.</p>}
+      {!p.cash && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Cashback hozir o‘chiq. «Cashback» bo‘limida yoqasiz.</p>}
       <div role="tablist" aria-label="Davr" className="grid grid-cols-4 gap-1 rounded-[14px] bg-white p-1">{['Bugun', '7 kun', '30 kun', 'Hammasi'].map((t, i) => <button key={t} role="tab" aria-selected={span === i} onClick={() => setSpan(i)} className={`h-11 rounded-[11px] text-sm font-extrabold ${span === i ? 'bg-brand text-ink' : 'text-ink-2'}`}>{t}</button>)}</div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl bg-white p-4"><H icon="wheel" className="mb-2">Haydovchilar</H>

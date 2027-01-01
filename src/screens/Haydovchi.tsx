@@ -2,7 +2,7 @@
 // marshrut, avtomatik "yetib keldim", "Ketdik", yakunlash, yo'ldan o'tirganlar, hisob-kitob.
 import { allCams, camAhead } from '../live/cams';
 import { SlideCancel, WorkSwitch } from '../components/WorkSwitch';
-import { limitAt } from '../live/signs';
+import { WARN, limitAt, warnSigns, type SignName } from '../live/signs';
 import { RainAsk } from '../components/RainAsk';
 import { addTrail, addYur, dirtPass, skippedTurn, tookTurn, type Trail } from '../live/learn';
 import { MahallaPicker } from '../components/MahallaPicker';
@@ -255,6 +255,7 @@ export default function Haydovchi() {
   // LOY: marshrut tuproq yo'lni chetlab o'tadi. Qisqasi ham ko'rsatiladi, haydovchi xohlasa o'shani tanlaydi
   const [alt, setAlt] = useState<{ points: LatLng[]; mud: LatLng[][]; save: number } | null>(null), [muddy, setMuddy] = useState<string | null>(null);
   // Marshrut: keyingi yo'lovchiga yoki manzilga
+  const roadSig = useMemo(() => (cfg.roads ?? []).map((r) => r.id + r.v).sort().join(), [cfg.roads]); // admin yo'lni yopsa, yo'ldagi marshrut ham qayta tuziladi
   const tgtKey = target ? `${target.order.id}:${target.kind}` : '';
   const tgt = target ? (target.kind === 'pickup' ? target.order.pickup : target.order.drop) : null;
   useEffect(() => {
@@ -276,7 +277,7 @@ export default function Haydovchi() {
     });
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target?.order.id, target?.kind, tgt?.lat, tgt?.lng, again, !!pos, muddy, !!live.mudAt]);
+  }, [target?.order.id, target?.kind, tgt?.lat, tgt?.lng, again, !!pos, muddy, !!live.mudAt, roadSig]);
   // AQLLI YO'L: haydovchi qayerda ilova aytganidan boshqacha yurdi va qaysi tuproq yo'ldan o'tdi (learn.ts). Iz telefondan chiqmaydi
   const trail = useRef<Trail>([]), dirt = useRef(new Map<string, number>()), skips = useRef<{ key: string; s: NonNullable<Yur['s']> }>({ key: '', s: {} });
   const note = (x: Omit<Yur, 'ts'>) => me && live.publishYur(me.id, addYur(live.yurOf(me.id), x, Date.now()));
@@ -308,14 +309,15 @@ export default function Haydovchi() {
     if (!l) { limTold.current = ''; return; }
     if (limTold.current !== l.id && (gps.speed ?? 0) * 3.6 > l.v + 5) { limTold.current = l.id; flash(`Bu yerda ${l.v} km/soatdan oshirmang`, 5000); }
   }, [pos?.lat, pos?.lng, cfg.roads]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cams = useMemo(() => allCams(live.camsRaw), [live.camsRaw]), camTold = useRef(new Set<string>());
+  const cams = useMemo(() => [...allCams(live.camsRaw), ...warnSigns(cfg.roads)], [live.camsRaw, cfg.roads]), camTold = useRef(new Set<string>());
   useEffect(() => {
     if (!pos || !track.current || Date.now() - track.current.t > 8000) return;
     const c = camAhead(cams, pos, track.current.dir, gps.speed ?? 11, camTold.current);
     if (!c) return;
     const far = `${Math.max(50, Math.round(c.m / 50) * 50)} metrdan keyin`;
+    if (c.c.k !== 'speed' && c.c.k !== 'light') { if (guideOn) say(`w_${c.c.k}` as Parameters<typeof say>[0], undefined, true); flash(`${WARN[c.c.k as SignName]}, ${far.replace(' keyin', '')}`, 6000); return; }
     if (guideOn) say(c.c.k === 'speed' ? 'camspeed' : 'cam', undefined, true);
-    flash(c.c.k === 'speed' ? `${far} tezlik kamerasi${c.c.v ? `, ${c.c.v} km/soat` : ''}` : `${far} svetoforda kamera bor`, 6000);
+    flash(c.c.k === 'speed' ? `${far} tezlik kamerasi${'v' in c.c && c.c.v ? `, ${c.c.v} km/soat` : ''}` : `${far} svetoforda kamera bor`, 6000);
   }, [pos?.lat, pos?.lng, cams]); // eslint-disable-line react-hooks/exhaustive-deps
   const mudWays = useMemo(() => { if (!rt?.mud?.length || !pos) return []; const at = onPath(rt.points, pos).done; return rt.mud.filter((w) => w.length > 1 && onPath(rt.points, w[w.length - 1]).done > at + 15); }, [rt, pos?.lat, pos?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   const mudM = mudWays.reduce((a, w) => a + pathLength(w), 0), mudSig = mudWays.length, mudMap = useMemo(() => (mudWays.length || alt ? { ways: [...mudWays, ...(alt?.mud ?? [])], alt: alt?.points } : null), [mudSig, rt, alt]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -677,7 +679,7 @@ export default function Haydovchi() {
         <div className="topbar absolute top-3 z-[500] flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <button aria-label="Menyu" onClick={() => setMenu(true)} className="flex h-12 w-12 flex-none items-center justify-center rounded-[14px] bg-white shadow-md"><Icon name="menu" /></button>
-            <WorkSwitch on={online} note={seeking ? 'Odam qidirilyapti' : undefined} locked={jobs.length > 0} text={freeNow ? `${freeNow} joy bo‘sh` : 'Joy to‘ldi'} onChange={(v) => { if (!v) goOffline(); setOnline(v); }} />
+            <WorkSwitch on={online} note={seeking ? 'Odam qidirilyapti' : undefined} locked={jobs.length > 0} text={seeking && !freeNow ? 'Keyingi buyurtma uchun' : freeNow ? `${freeNow} joy bo‘sh` : 'Joy to‘ldi'} onChange={(v) => { if (!v) goOffline(); setOnline(v); }} />
             <NightButton className="hush h-12 w-12 shadow-md" />
           </div>
           {!svc.line && !line ? null : off && !isDamas && svc.free && home ? (
@@ -704,7 +706,7 @@ export default function Haydovchi() {
             {canAhead && !ahead && <span className="hush"><AiButton on={false} onClick={() => setAhead(true)} /></span>}
           </div>}
           {view !== dir && !jobs.length && <div role="status" className="rounded-xl bg-white px-3 py-2 text-sm font-bold leading-snug shadow-md">{view === 'toMahalla' ? 'Shahardagi' : 'Mahalladagi'} yo‘lovchilarni faqat ko‘ryapsiz. {view === 'toMahalla' ? 'Shaharga' : 'Mahallaga'} yaqinlashganda ular sizga beriladi.</div>}
-          {soon && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">{jobs.length > 1 ? 'Keyingi yo‘lovchi sizni kutyapti. Avval mashinadagini yetkazing.' : 'Safar tugay deb qoldi: keyingi buyurtma qidirilyapti.'}</div>}
+          {soon && jobs.length > 1 && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Keyingi yo‘lovchi sizni kutyapti. Avval mashinadagini yetkazing.</div>}
           {lead != null && !soon && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yetib boryapsiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti, {free} joy.</div>}
           {!only && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">Siz boshqa oynada ham ishdasiz. Yo‘lovchilar o‘sha oynadagi joyingizni ko‘radi.<button onClick={() => { setSimPos(null); setBoot(Math.max(Date.now(), live.bootOf(me.id) + 1)); }} className="ml-2 h-9 rounded-lg bg-brand px-3 font-extrabold text-ink">Shu yerda ishlash</button></div>}
           {status !== 'ulandi' && <div className="rounded-xl bg-red-700 px-3 py-2 text-center text-sm font-bold text-white" role="status">{status === 'ulanmoqda' ? 'Serverga ulanmoqda…' : 'Internet yo‘q. Buyurtmalar kelmaydi.'}</div>}

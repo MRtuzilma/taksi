@@ -1,6 +1,14 @@
-# SHAHARGA — sinov versiyasi (v0.55)
+# SHAHARGA — sinov versiyasi (v0.56)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.56 da nima yangi
+- **Yana belgilar** (jami 25 ta, 4 turda): faqat to‘g‘riga / chapga / o‘ngga va ularning juftlari, aylanma harakat, yo‘l yopiq, yo‘l ta’mirlanyapti, STOP, yo‘l bering, asosiy yo‘l, maktab, notekis yo‘l, temir yo‘l, xavfli burilish, sirpanchiq yo‘l, to‘xtash va quvib o‘tish taqiqlangan.
+- **Yo‘l yopiq va ta’mir** vaqt bilan qo‘yiladi (1 soatdan 3 kungacha), vaqti tugagach o‘zi olinadi. Katta yo‘lda ikkala qatnov qismi ham yopiladi.
+- **Svetofor va kamera** bo‘limida piyodalar yo‘lagi ham qo‘yiladi (oddiy va kamerali), haydovchi ovoz bilan ogohlantiriladi (`w_*` gaplar).
+- **Pushti joy**: yarim daqiqadan keyin, shuningdek mashina uzoqdan kelayotgan va yaqinda bo‘sh mashina bo‘lmagan joyda.
+
+- **Admin tartibi.** Telefonda bo‘limlar qatori o‘rniga sarlavha bosiladi, uzun izohlar «Qanday ishlaydi?» ichida. Yo‘l belgilari xaritasida yo‘nalishlar ko‘rinmaydi; belgilar alohida ro‘yxatda, qo‘yilganlari ham.
 
 ## v0.55 da nima yangi
 - **Yo‘l belgilari.** Admin → Yo‘l va belgilar → Yo‘l belgilari: qayrilish, burilish, kirish va harakat taqiqlangan, bir tomonlama yo‘l, tezlik cheklovi. Haydovchi xaritasida ko‘rinadi, marshrutga ta’sir qiladi (`src/live/signs.ts`, `offlineRouter.ts`).

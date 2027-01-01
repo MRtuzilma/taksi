@@ -283,6 +283,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     for (const f of r.cfg.foot ?? []) if (!r.fot[f.id]) publish(`fot/${f.id}`, { ...f, v: 1 });
     for (const [k, m] of [['lin', r.lin], ['fot', r.fot], ['rod', r.rod], ['mfy', r.mfy], ['joy', r.spots], ['cam', r.cams]] as const) for (const [id, x] of Object.entries(m)) if (!heard.current.has(`${k}/${id}`)) publish(`${k}/${id}`, x);
     for (const [d, m] of Object.entries(r.blk)) for (const [k, b] of Object.entries(m)) if (Date.now() - b.ts > 30 * 86400_000) publish(`blk/${d}/${k}`, null); // eski chorniylar
+    for (const x of Object.values(r.rod)) if (!x.del && x.till && Date.now() > x.till + 86400_000) publish(`rod/${x.id}`, { id: x.id, kind: 'add', pts: [], del: true, v: Date.now() } satisfies RoadFix);
     for (const [d, y] of Object.entries(r.yogs)) if (Date.now() - y.ts > 3 * 86400_000) publish(`yog/${d}`, null);
     for (const [t, x] of Object.entries(r.inv)) if (!invLive(x, Date.now())) publish(`inv/${t}`, null);
     for (const [d, m] of Object.entries(r.blv)) for (const [k, b] of Object.entries(m)) if (Date.now() - b.ts > 30 * 86400_000) publish(`blv/${d}/${k}`, null);
@@ -306,13 +307,14 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const weather = raw.wx.urganch && raw.wx.urganch.ts < now + 600_000 ? raw.wx.urganch : null;
   const sky = JSON.stringify(autoSur(weather, raw.cfg.auto, now)); // o'zgargandagina qayta hisoblanadi
+  const gone = Object.values(raw.rod).filter((x) => x.till && x.till <= now).map((x) => x.id).sort().join(); // vaqti tugagan belgilar o'zi yo'qoladi
   const net = useMemo<Config>(() => ({
     ...raw.cfg,
     sur: [...(raw.cfg.sur ?? []).filter((s) => s.k === 'fuel' || s.k === 'gas'), ...JSON.parse(sky)],
     lines: [...raw.cfg.lines.filter((l) => !raw.lin[l.id]), ...Object.values(raw.lin).filter((l) => !l.del)].sort((a, b) => a.no - b.no),
     foot: [...(raw.cfg.foot ?? []).filter((f) => !raw.fot[f.id]), ...Object.values(raw.fot).filter((f) => !f.del)],
-    roads: Object.values(raw.rod).filter((x) => !x.del),
-  }), [raw.cfg, raw.lin, raw.fot, raw.rod, sky]);
+    roads: Object.values(raw.rod).filter((x) => !x.del && !gone.split(',').includes(x.id)),
+  }), [raw.cfg, raw.lin, raw.fot, raw.rod, gone, sky]);
   // AQLLI YO'L: haydovchilar yurishidan o'rganilgan chorrahalar va yomg'irdan keyingi loy. Ikkalasi ham hamma telefonda bir xil chiqadi
   const slot = Math.floor(now / 300_000), learned = useMemo(() => learnedTurns(raw.yurs, raw.cfg.learnCars, now, (id) => !!raw.rod[id]), [raw.yurs, raw.cfg.learnCars, raw.rod, slot]); // eslint-disable-line react-hooks/exhaustive-deps
   const says = useMemo(() => saysOf(raw.yogs, now), [raw.yogs, slot]); // eslint-disable-line react-hooks/exhaustive-deps

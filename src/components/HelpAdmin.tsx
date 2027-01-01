@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { cleanPhone, showPhone } from '../live/contact';
 import { socialUrl, type Pair } from '../live/social';
 import { useLive } from '../live/LiveStore';
-import { H, Icon } from './ui';
+import { Note, H, Icon } from './ui';
 
 export function HelpAdmin({ say }: { say: (t: string) => void }) {
   const live = useLive(), h = live.cfg.help, sig = JSON.stringify(h ?? null);
@@ -27,7 +27,7 @@ export function HelpAdmin({ say }: { say: (t: string) => void }) {
       </div>
       <label className="flex flex-col gap-1.5"><b className="text-[15px]">Telegram</b><input value={x.tg} onChange={(e) => setX({ ...x, tg: e.target.value })} placeholder="@shaharga_yordam yoki havolasi" className={input} /></label>
       <label className="flex flex-col gap-1.5"><b className="text-[15px]">Gmail yoki boshqa pochta</b><input type="email" value={x.mail} onChange={(e) => setX({ ...x, mail: e.target.value })} placeholder="yordam@gmail.com" className={input} /></label>
-      <div className="flex flex-col gap-2"><b className="text-[15px]">Video qo‘llanma va yangiliklar</b><p className="text-sm text-ink-2">Yo‘lovchi va haydovchi faqat o‘ziga tegishlisini ko‘radi. Kanal, pleylist yoki bitta video havolasi bo‘lishi mumkin. Ikkalasiga bir xil bo‘lsa, bir xil havola yozing.</p>
+      <div className="flex flex-col gap-2"><b className="text-[15px]">Video qo‘llanma va yangiliklar</b><Note>Yo‘lovchi va haydovchi faqat o‘ziga tegishlisini ko‘radi. Kanal, pleylist yoki bitta video havolasi bo‘lishi mumkin. Ikkalasiga bir xil bo‘lsa, bir xil havola yozing.</Note>
         <div className="grid gap-2 md:grid-cols-2">{soc('video', 'YouTube', 'youtube.com/@shaharga', 'yp', 'yd')}{soc('photo', 'Instagram', 'instagram.com/shaharga', 'ip', 'id')}</div></div>
       {bad && <p className="text-sm font-bold text-red-700">{bad}</p>}
       <button disabled={same || !!bad || !live.ready} onClick={() => { live.patchConfig({ help: next }); say('Saqlandi, hamma telefonda yangilandi.'); }} className="h-14 rounded-xl bg-brand text-base font-extrabold text-ink disabled:bg-hair disabled:text-ink-2">{same ? 'Saqlangan' : 'Saqlash'}</button>

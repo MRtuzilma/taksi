@@ -28,6 +28,8 @@ export interface Graph {
   mul?: Float32Array;
   /** Tezlik cheklovi: bo'lak odatdagidan necha barobar sekin */
   slow?: Float32Array;
+  /** Ta'mirdagi yo'l: o'tsa bo'ladi, lekin iloji bo'lsa chetlab o'tiladi */
+  works?: Uint8Array;
   minMul?: number;
 }
 
@@ -89,7 +91,7 @@ function baseGraph(): Promise<Graph | null> {
 let fixes: RoadFix[] = [], fixSrc: unknown = null, patched: { v: number; g: Graph | null } | null = null;
 export let roadVersion = 0;
 export function setRoads(list: RoadFix[] | undefined) {
-  const sig = JSON.stringify((list ?? []).map((r) => [r.id, r.v, r.kind, r.kmh, r.pts.length]));
+  const sig = JSON.stringify((list ?? []).map((r) => [r.id, r.v, r.kind, r.kmh, r.dirs, r.pts.length]));
   if (fixSrc === sig || (!fixSrc && !list?.length)) return;
   fixSrc = sig; fixes = (list ?? []).filter((r) => r.pts.length > (r.kind === 'noback' ? 0 : 1)); roadVersion++;
 }
@@ -166,7 +168,7 @@ export function patchGraph(g: Graph, list: RoadFix[]): Graph {
   const grid = new Map(g.grid);
   for (let i = g.n; i < n; i++) { const k = key(lat[i], lng[i]); grid.set(k, [...(grid.get(k) ?? []), i]); }
   const out: Graph = { n, lat: Float64Array.from(lat), lng: Float64Array.from(lng), off, tgt, wt, grid, flag, ban: g.ban, mul, minMul: 1, noBack: list.filter((r) => r.kind === 'noback').map((r) => r.pts[0]) };
-  for (const r of list) if (r.kind === 'use' || r.kind === 'ban' || r.kind === 'mud' || r.kind === 'one' || r.kind === 'speed') {
+  for (const r of list) if (r.kind === 'use' || r.kind === 'ban' || r.kind === 'mud' || r.kind === 'one' || r.kind === 'speed' || r.kind === 'works') {
     // Chiziqning shu joydagi yo'nalishi
     const lineDir = (a: number, b: number) => { let bd = Infinity, at = 0; r.pts.forEach((p, i) => { if (!i) return; const s = r.pts[i - 1], k = Math.cos((a * Math.PI) / 180), dx = (p.lng - s.lng) * k, dy = p.lat - s.lat, t = Math.max(0, Math.min(1, ((b - s.lng) * k * dx + (a - s.lat) * dy) / (dx * dx + dy * dy || 1e-15))), d = dist(a, b, s.lat + dy * t, s.lng + (p.lng - s.lng) * t); if (d < bd && meters0(s, p) > 0.5) { bd = d; at = bearing(s, p); } }); return at; };
     const near = (a: number, b: number) => { // nuqta chizilgan yo'l ustidami (10 m)
@@ -176,11 +178,21 @@ export function patchGraph(g: Graph, list: RoadFix[]): Graph {
     const la = r.pts.map((p) => p.lat), lo = r.pts.map((p) => p.lng), y0 = Math.min(...la) - 0.0002, y1 = Math.max(...la) + 0.0002, x0 = Math.min(...lo) - 0.0002, x1 = Math.max(...lo) + 0.0002;
     // Belgi uzun bo'lakning faqat bir qismiga qo'yilgan bo'lsa ham, o'sha bo'lak topiladi: chiziqning o'rtalari shu bo'lak ustida
     const whole = r.pts.reduce((a, p, i) => a + (i ? meters0(r.pts[i - 1], p) : 0), 0), mids = [0.3, 0.5, 0.7].map((k) => away(r.pts, 0, whole * k, 1));
-    const holds = (u: number, v: number) => r.kind !== 'use' && mids.filter((p) => { const k = Math.cos((p.lat * Math.PI) / 180), dx = (out.lng[v] - out.lng[u]) * k, dy = out.lat[v] - out.lat[u], t = Math.max(0, Math.min(1, ((p.lng - out.lng[u]) * k * dx + (p.lat - out.lat[u]) * dy) / (dx * dx + dy * dy || 1e-15))); return dist(p.lat, p.lng, out.lat[u] + dy * t, out.lng[u] + (out.lng[v] - out.lng[u]) * t) < 4; }).length >= 2;
+    const holds = (u: number, v: number, far = 4) => r.kind !== 'use' && mids.filter((p) => { const k = Math.cos((p.lat * Math.PI) / 180), dx = (out.lng[v] - out.lng[u]) * k, dy = out.lat[v] - out.lat[u], t = Math.max(0, Math.min(1, ((p.lng - out.lng[u]) * k * dx + (p.lat - out.lat[u]) * dy) / (dx * dx + dy * dy || 1e-15))); return dist(p.lat, p.lng, out.lat[u] + dy * t, out.lng[u] + (out.lng[v] - out.lng[u]) * t) < far; }).length >= 2;
+    // O'rtasi ajratilgan katta yo'l yopilsa yoki ta'mirlansa, qarama-qarshi qatnov qismi ham
+    const twin = (u: number, v: number, e: number, a: number, b: number) => {
+      if (!(r.closed || r.kind === 'works') || (dist(out.lat[u], out.lng[u], out.lat[v], out.lng[v]) / (wt[e] || 1)) * 3.6 < 42) return false;
+      let bk = 0; for (let q = off[v]; q < off[v + 1]; q++) if (tgt[q] === u) bk = flag[q] & 1;
+      if (!(flag[e] & 1) && !bk) return false;
+      const k = Math.cos((a * Math.PI) / 180), d = Math.min(...r.pts.slice(1).map((p, i) => { const s = r.pts[i], dx = (p.lng - s.lng) * k, dy = p.lat - s.lat, t = ((b - s.lng) * k * dx + (a - s.lat) * dy) / (dx * dx + dy * dy || 1e-15); return t < 0 || t > 1 ? Infinity : dist(a, b, s.lat + dy * t, s.lng + (p.lng - s.lng) * t); }));
+      const w = Math.abs(swing(lineDir(a, b), bearing({ lat: out.lat[u], lng: out.lng[u] }, { lat: out.lat[v], lng: out.lng[v] })));
+      return (d < 32 || holds(u, v, 32)) && Math.min(w, 180 - w) < 20;
+    };
     for (let x = Math.floor(y0 / CELL) - 1; x <= Math.floor(y1 / CELL) + 1; x++) for (let y = Math.floor(x0 / CELL) - 1; y <= Math.floor(x1 / CELL) + 1; y++) for (const u of grid.get(x * 100000 + y) ?? []) for (let e = off[u]; e < off[u + 1]; e++) {
       const v = tgt[e], ma = (out.lat[u] + out.lat[v]) / 2, mo = (out.lng[u] + out.lng[v]) / 2;
-      if (!holds(u, v) && (ma < y0 || ma > y1 || mo < x0 || mo > x1 || !near(ma, mo) || !near((out.lat[u] * 3 + out.lat[v]) / 4, (out.lng[u] * 3 + out.lng[v]) / 4) || !near((out.lat[u] + out.lat[v] * 3) / 4, (out.lng[u] + out.lng[v] * 3) / 4))) continue;
+      if (!holds(u, v) && !twin(u, v, e, ma, mo) && (ma < y0 || ma > y1 || mo < x0 || mo > x1 || !near(ma, mo) || !near((out.lat[u] * 3 + out.lat[v]) / 4, (out.lng[u] * 3 + out.lng[v]) / 4) || !near((out.lat[u] + out.lat[v] * 3) / 4, (out.lng[u] + out.lng[v] * 3) / 4))) continue;
       if (r.kind === 'mud') flag[e] |= 8;
+      else if (r.kind === 'works') { (out.works ??= new Uint8Array(off[n]))[e] = 1; (out.slow ??= new Float32Array(off[n]).fill(1))[e] *= 2; }
       else if (r.kind === 'one') { if (Math.abs(swing(lineDir(ma, mo), bearing({ lat: out.lat[u], lng: out.lng[u] }, { lat: out.lat[v], lng: out.lng[v] }))) > 90) flag[e] |= 1; else flag[e] &= ~1; }
       else if (r.kind === 'speed') { const k = ((dist(out.lat[u], out.lng[u], out.lat[v], out.lng[v]) / (wt[e] || 1)) * 3.6) / (r.kmh ?? 40); if (k > 1) { (out.slow ??= new Float32Array(off[n]).fill(1))[e] = k; mul[e] *= Math.min(1.5, k); } }
       else if (r.kind === 'use') { mul[e] = PREFER; flag[e] &= ~12; out.minMul = PREFER; } else flag[e] |= 4; // yurmasin: mashina umuman kirmaydi, faqat boshqa yo'l bo'lmasa
@@ -191,7 +203,28 @@ export function patchGraph(g: Graph, list: RoadFix[]): Graph {
     const from = edgesAt(out, a, bearing(a, r.pts[via])), to = edgesAt(out, b, bearing(r.pts[via], b));
     if (from.length && to.length) for (const e of to) { const m = (out.noTurn ??= new Map()); (m.get(e) ?? m.set(e, []).get(e)!).push({ from: new Set(from), span: 20, soft: r.soft }); }
   }
+  // «Faqat shu tomonga»: chorrahadan ruxsat etilmagan tomonga chiqadigan ko'chalar yopiladi (faqat belgi turgan ko'chadan kelganda)
+  for (const r of list) if (r.kind === 'must' && r.pts.length > 1) {
+    const J = crossOf(out, r.pts); if (J < 0) continue;
+    const c = { lat: out.lat[J], lng: out.lng[J] }, a = away(r.pts, r.pts.length - 1, 14, -1), dir = bearing(away(r.pts, r.pts.length - 1, 30, -1), c), from = new Set(edgesAt(out, a, dir)), ok = r.dirs ?? 's';
+    if (!from.size) continue;
+    const cx = Math.floor(c.lat / CELL), cy = Math.floor(c.lng / CELL), R = 32;
+    for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (const u of grid.get(x * 100000 + y) ?? []) {
+      if (dist(c.lat, c.lng, out.lat[u], out.lng[u]) > R) continue;
+      for (let e = off[u]; e < off[u + 1]; e++) {
+        const v = tgt[e], to = { lat: out.lat[v], lng: out.lng[v] }; if (meters0(c, to) <= R || from.has(e)) continue;
+        const w = swing(dir, bearing({ lat: out.lat[u], lng: out.lng[u] }, to)), side = Math.abs(w) < 35 ? 's' : Math.abs(w) > 150 ? 'b' : w < 0 ? 'l' : 'r';
+        if (side === 'b' || !ok.includes(side)) { const m = (out.noTurn ??= new Map()); (m.get(e) ?? m.set(e, []).get(e)!).push({ from, span: 90 }); }
+      }
+    }
+  }
   return out;
+}
+/** Chiziq oxiridagi chorraha (30 m ichida, eng yaqini), yo'q bo'lsa -1 */
+export function crossOf(g: Graph, pts: LatLng[]): number {
+  const p = pts[pts.length - 1], cx = Math.floor(p.lat / CELL), cy = Math.floor(p.lng / CELL); let best = -1, bd = 30;
+  for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (const u of g.grid.get(x * 100000 + y) ?? []) if (g.off[u + 1] - g.off[u] > 2) { const d = dist(p.lat, p.lng, g.lat[u], g.lng[u]); if (d < bd) { bd = d; best = u; } }
+  return best;
 }
 /** Chiziqdagi eng keskin burilgan nuqta: chorraha */
 export function turnAt(pts: LatLng[]): number {
@@ -411,7 +444,7 @@ function search(g: Graph, from: LatLng, to: LatLng, shortest: boolean, heading: 
   const { off, tgt, wt, flag, lat, lng } = g, src = g.src!, rev = g.rev!, m = tgt.length;
   const elen = (e: number) => dist(lat[src[e]], lng[src[e]], lat[tgt[e]], lng[tgt[e]]);
   const liked = (e: number) => !!g.mul && g.mul[e] < 1; // admin «shu yo'ldan yursin» degan yo'l: turi qanday bo'lsa ham eng afzal
-  const price = (e: number, len: number) => (shortest ? len / BEST : liked(e) ? (len / BEST) * PREFER : roadCost0(len, wt[e], taste) * (g.mul?.[e] ?? 1) * (len / (wt[e] || 1) < 4.3 ? 2.2 : 1)) * (flag[e] & 5 && !mode.draw ? 25 : 1) * muddy(e); // hovli va yoqilg'i shoxobchasi orqali kesib o'tilmaydi
+  const price = (e: number, len: number) => (shortest ? len / BEST : liked(e) ? (len / BEST) * PREFER : roadCost0(len, wt[e], taste) * (g.mul?.[e] ?? 1) * (len / (wt[e] || 1) < 4.3 ? 2.2 : 1)) * (flag[e] & 5 && !mode.draw ? 25 : 1) * muddy(e) * (g.works?.[e] && !mode.plain && !mode.draw && !shortest ? 3 : 1); // hovli va yoqilg'i shoxobchasi orqali kesib o'tilmaydi
   const muddy = (e: number) => (g.mud?.[e] && !mode.mud && !mode.plain && !shortest ? MUDDY : 1);
   const part = (s: Side, len: number) => (s.len ? (price(s.e, s.len) * len) / s.len : 0);
   const cost = new Float64Array(m).fill(Infinity), prev = new Int32Array(m).fill(-1), done = new Uint8Array(m), first = new Map<number, Side>(), goal = new Map<number, Side[]>();

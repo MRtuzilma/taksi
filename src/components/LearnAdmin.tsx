@@ -1,6 +1,6 @@
 // ADMIN: AQLLI YO'L. Loy holati va haydovchilar yurishidan o'rganilgan chorrahalar.
 import { useMemo, useState } from 'react';
-import { H, Stepper } from './ui';
+import { Note, H, Stepper } from './ui';
 import { LiveMap, type Mark } from './LiveMap';
 import { useLive } from '../live/LiveStore';
 import { turnSide } from '../live/signs';
@@ -25,12 +25,12 @@ export function LearnAdmin({ say }: { say: (t: string) => void }) {
         <p className={`rounded-xl px-3 py-2.5 text-[15px] font-bold ${mudAt ? 'bg-[#F4EBE1] text-[#5B3A18]' : 'bg-brand-soft text-brand-ink'}`}>{mudAt ? `Hozir tuproq yo‘llar chetlab o‘tilyapti.${mudAt > 1 ? ` ${cfg.mud === 'on' ? 'Yoqilgan' : 'Oxirgi yomg‘ir'}: ${clock(mudAt)}.` : ''}${live.opened ? ` Mashinalar o‘tib, ${live.opened} bo‘lak yana ochildi.` : ''}` : cfg.mud === 'off' ? 'O‘chirilgan. Yomg‘irda ham marshrut o‘zgarmaydi.' : weather ? 'Hozir loy yo‘q. Marshrutlar odatdagidek.' : 'Ob-havo hali kelmadi.'}</p>
         <span role="radiogroup" aria-label="Loy holati" className="flex gap-1 rounded-xl bg-soft p-1">{MUD.map(([k, t]) => <button key={k} role="radio" aria-checked={cfg.mud === k} disabled={!live.ready} onClick={() => { live.patchConfig({ mud: k, mudAt: k === 'on' ? Date.now() : undefined }); say(k === 'auto' ? 'Loyni ilova ob-havoga qarab o‘zi biladi.' : k === 'on' ? 'Tuproq yo‘llar chetlab o‘tiladi.' : 'Loy hisobga olinmaydi.'); }} className={`h-11 flex-1 rounded-lg text-sm font-extrabold ${cfg.mud === k ? 'bg-white shadow-sm' : 'text-ink-2'}`}>{t}</button>)}</span>
         {cfg.mud === 'auto' && <p className="text-[15px] font-bold">{r.yes + r.no ? `Oxirgi 2 soatda: ${r.yes} kishi «yog‘yapti»${r.level ? ` (${LEVELS[r.level - 1].toLowerCase()})` : ''}, ${r.no} kishi «yo‘q» dedi.` : 'Oxirgi 2 soatda yomg‘ir haqida javob yo‘q.'}</p>}
-        <p className="text-sm text-ink-2">1 soat yomg‘ir yog‘sa yoqiladi va tingach yana bir yarim kun turadi. Yomg‘ir ehtimoli bo‘lsa, haydovchi va yo‘lovchilardan ham so‘raladi: ikki kishi «ha» desa, o‘sha atrofda hisobga olinadi. Juda past yomg‘ir loy qilmaydi, juda kuchlisidan keyin 2 kun chetlab o‘tiladi. Qaysi ko‘cha tuproq ekani xaritada kam yozilgan: «Yo‘l chizish» bo‘limida «Tuproq yo‘l» bilan belgilang.</p>
+        <Note>1 soat yomg‘ir yog‘sa yoqiladi va tingach yana bir yarim kun turadi. Yomg‘ir ehtimoli bo‘lsa, haydovchi va yo‘lovchilardan ham so‘raladi: ikki kishi «ha» desa, o‘sha atrofda hisobga olinadi. Juda past yomg‘ir loy qilmaydi, juda kuchlisidan keyin 2 kun chetlab o‘tiladi. Qaysi ko‘cha tuproq ekani xaritada kam yozilgan: «Yo‘l chizish» bo‘limida «Tuproq yo‘l» bilan belgilang.</Note>
         <div className="flex items-center justify-between gap-3"><span className="text-[15px] font-bold leading-snug">Nechta mashina o‘tsa, yo‘l yana ochiladi</span><Stepper label="Nechta mashina" value={cfg.mudCars} min={1} max={20} onChange={(n: number) => live.patchConfig({ mudCars: n })} /></div>
       </section>
       <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
         <H icon="route">Haydovchilardan o‘rgangani</H>
-        <p className="text-sm text-ink-2">Ilova aytgan tomonga burilmay, boshqacha yurib manziliga yetgan haydovchilar sanaladi. Yetarli bo‘lsa, keyingi marshrutlar u yerni chetlab o‘tadi. {KEEP} kun takrorlanmasa, unutiladi.</p>
+        <Note>Ilova aytgan tomonga burilmay, boshqacha yurib manziliga yetgan haydovchilar sanaladi. Yetarli bo‘lsa, keyingi marshrutlar u yerni chetlab o‘tadi. {KEEP} kun takrorlanmasa, unutiladi.</Note>
         <div className="flex items-center justify-between gap-3"><span className="text-[15px] font-bold leading-snug">Nechta haydovchi bir xil yursa, o‘zgaradi</span><Stepper label="Nechta haydovchi" value={cfg.learnCars} min={0} max={20} onChange={(n: number) => live.patchConfig({ learnCars: n })} /></div>
         {cfg.learnCars === 0 && <p className="text-sm font-bold text-red-700">0: o‘rganish marshrutga ta’sir qilmaydi.</p>}
         {!learned.length ? <p className="rounded-xl bg-soft px-3 py-3 text-[15px] text-ink-2">Hali o‘rganilgan joy yo‘q.</p> : <>

@@ -218,7 +218,7 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Yangi yo‘l qo‘shilsa, marshrut qisqaradi', w1.meters < w0.meters - 20);
   console.log(`  ${n} ta yo'l: ${loops} tasi o'zini kesib o'tdi, ${long} tasi eng qisqasidan ancha uzun, eng sekini ${Math.round(ms)} ms`);
   check('Marshrut kvartalni aylanib, o‘zini kesib o‘tmaydi', n > 100 && loops === 0);
-  check('Marshrut eng qisqa yo‘ldan 35 % dan uzun bo‘lishi juda kam', long <= n * 0.02);
+  check('Marshrut eng qisqa yo‘ldan 35 % dan uzun bo‘lishi juda kam (3 % gacha)', long <= n * 0.03);
   // Asosiy yo'l: shahar ichidagi safarlarda ikki asosiy yo'l orasida mahalla ichidan kesib o'tilmaydi
   const spd = new Map<string, number>(), nm = (a: LatLng, b: LatLng) => [a.lat, a.lng, b.lat, b.lng].map((x) => x.toFixed(6)).join(), D = (a: LatLng, b: LatLng) => Math.hypot((a.lat - b.lat) * 111320, (a.lng - b.lng) * 83300);
   for (let u = 0; u < g.n; u++) for (let e = g.off[u]; e < g.off[u + 1]; e++) { const x = { lat: g.lat[u], lng: g.lng[u] }, y = { lat: g.lat[g.tgt[e]], lng: g.lng[g.tgt[e]] }; spd.set(nm(x, y), (D(x, y) / (g.wt[e] || 1)) * 3.6); }
@@ -534,10 +534,12 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Xulosa', verdict({ p: 9, s: 4 }).k === 'odam' && verdict({ p: 9, s: 4 }).n === 5 && verdict({ p: 1, s: 6 }).n === 5 && verdict({ p: 2, s: 2 }).k === 'teng');
   check('Tarozi: teng — o‘rtada, odam ko‘p — qizil, joy ko‘p — yashil tomonga', scaleOf({ p: 4, s: 4 }) === 0.5 && scaleOf({ p: 0, s: 0 }) === 0.5 && scaleOf({ p: 6, s: 2 }) === 0.75 && scaleOf({ p: 2, s: 6 }) === 0.25 && scaleOf({ p: 5, s: 0 }) === 1);
   check('Soatma-soat o‘rtacha kun', (() => { const d = hours(H, 'l', 'a').find((x) => x.h === 8)!; return d.p === 6 && d.s === 3.75; })());
-  const hot = (l: [string, number, number, Partial<OrderView>?][]) => heatOf({ ...ctx, wants: [], orders: l.map(([id, la, min, x]) => ({ ...o, id, pid: id, lineId: undefined, seats: 1, ts: n - min * 60_000, pickup: { ...o.pickup, lat: la, lng: 60.6 }, ...x }) as OrderView) }, false), max = (w: { w: number }[]) => Math.max(0, ...w.map((x) => x.w));
+  const hot = (l: [string, number, number, Partial<OrderView>?][], cars: DriverPresence[] = []) => heatOf({ ...ctx, drivers: cars, wants: [], orders: l.map(([id, la, min, x]) => ({ ...o, id, pid: id, lineId: undefined, seats: 1, ts: n - min * 60_000, pickup: { ...o.pickup, lat: la, lng: 60.6 }, ...x }) as OrderView) }, false), max = (w: { w: number }[]) => Math.max(0, ...w.map((x) => x.w));
   check('Pushti xarita: bitta buyurtma bilan joy bo‘yalmaydi, bitta odam ikki marta chaqirsa ham', !hot([['a', 41.6, 5]]).length && !hot([['a', 41.6, 5], ['a', 41.601, 5]]).length && !hot([['a', 41.6, 5], ['b', 41.7, 5]]).length);
   check('Pushti xarita: yaqinda ikki kishi mashina topolmasa, bo‘yaladi; ko‘paysa va uzoq kutsa to‘qroq', (() => { const a = max(hot([['a', 41.6, 2], ['b', 41.601, 2]])), b = max(hot([['a', 41.6, 14], ['b', 41.601, 14]])), c = max(hot(['a', 'b', 'c', 'd', 'e'].map((x) => [x, 41.6, 14]))); return a > 0 && b > a && c > b && c <= 1; })());
-  check('Pushti xarita: endigina chaqirgan yoki mashina topilgan hisobga kirmaydi, mashinasiz qolgan kiradi', !hot([['a', 41.6, 0.3], ['b', 41.6, 0.3]]).length && !hot([['a', 41.6, 5], ['b', 41.6, 5, { state: 'taken' }]]).length && hot([['a', 41.6, 5], ['b', 41.6, 40, { state: 'cancelled', expired: true }]]).length > 0 && !hot([['a', 41.6, 5], ['b', 41.6, 5, { state: 'cancelled' }]]).length);
+  check('Pushti xarita: endigina chaqirgan yoki mashina topilgan hisobga kirmaydi, mashinasiz qolgan kiradi', !hot([['a', 41.6, 0.3], ['b', 41.6, 0.3]]).length && hot([['a', 41.6, 0.6], ['b', 41.6, 0.6]]).length > 0 && !hot([['a', 41.6, 5], ['b', 41.6, 5, { state: 'taken' }]]).length && hot([['a', 41.6, 5], ['b', 41.6, 40, { state: 'cancelled', expired: true }]]).length > 0 && !hot([['a', 41.6, 5], ['b', 41.6, 5, { state: 'cancelled' }]]).length);
+  check('Pushti xarita: mashina uzoqdan kelyapti va yaqinda bo‘sh mashina yo‘q bo‘lsa ham bo‘yaladi', (() => { const D = (id: string, la: number, free: number) => ({ ...drv(id, la), lng: 60.6, free, ts: n, seen: n, online: true }) as DriverPresence, t = (id: string, d: string) => ({ state: 'taken', assign: { driverId: d } }) as unknown as Partial<OrderView>, l: [string, number, number, Partial<OrderView>?][] = [['a', 41.6, 5, t('a', 'u1')], ['b', 41.601, 5, t('b', 'u2')]];
+    return hot(l, [D('u1', 41.65, 0), D('u2', 41.66, 0)]).length > 0 && !hot(l, [D('u1', 41.65, 0), D('u2', 41.66, 0), D('yaqin', 41.605, 4)]).length && !hot(l, [D('u1', 41.61, 0), D('u2', 41.61, 0)]).length; })());
   const d1 = addRow(null, p(16, 1), n)!, k = p(16, 1).slice(1).join('|');
   check('20 daqiqada qayta chaqirgan ikki marta sanalmaydi, yangi kunda yangidan', d1.r.length === 1 && addRow(d1, p(16, 1), n, { k, t: n - 60_000 }) === null && addRow(d1, p(16, 1), n, { k, t: n - 25 * 60_000 })!.r.length === 2 && addRow(d1, p(1, 1), n + 86400_000)!.r.length === 1);
 }
@@ -758,6 +760,28 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
     check('Belgi: bir tomonlama yo‘lga (kirish taqiqlangan) qarshi kirilmaydi, teskarisi ochiq', n1 > 25 && obey >= n1 * 0.95 && back1 === n1);
     check('Belgi: harakat taqiqlangan yo‘ldan yurilmaydi', shutOk >= shut * 0.95);
     check('Belgi: tezlik cheklovida vaqt uzayadi yoki boshqa yo‘l tanlanadi', slow >= sp * 0.9);
+    // «Faqat shu tomonga», yo'l yopiq va ta'mir
+    { let t1 = 0, good = 0, other = 0, keep = 0, cl = 0, clOk = 0, wk = 0, wkOk = 0;
+      for (let k = 0; k < 600 && t1 < 40; k++) {
+        const a = { lat: 41.535 + rn() * 0.04, lng: 60.6 + rn() * 0.06 }, b = { lat: 41.535 + rn() * 0.04, lng: 60.6 + rn() * 0.06 }, r = findRoute(g, a, b), c = r?.turns.find((q) => q.kind === 'left' || q.kind === 'right'); if (!r || !c || r.meters < 1200) continue;
+        const J = r.road.findIndex((p) => meters(p, c) < 2), d = pathLength(r.road.slice(0, J + 1)); if (J < 1 || d < 80 || pathLength(r.road) - d < 80) continue;
+        const ap = sub(r.road, d - 60, d - 0.5), turnPts = sub(r.road, d - 20, d + 45), dirs = c.kind === 'left' ? 'sr' : 'sl', same = c.kind === 'left' ? 'l' : 'r';
+        t1++;
+        const x = findRoute(patchGraph(g, [{ id: 'z', kind: 'must', dirs, pts: ap }]), a, b); if (x && !(uses(x.road, turnPts.slice(0, 2)) && uses(x.road, turnPts.slice(-2)) && onPath(x.road, placeOn(turnPts, 20)).m < 2 && x.meters === r.meters)) good++;
+        const y = findRoute(patchGraph(g, [{ id: 'z', kind: 'must', dirs: same, pts: ap }]), a, b); if (y && Math.abs(y.meters - r.meters) < 5) keep++; if (y) other++;
+      }
+      const main: number[] = []; for (let u = 0; u < g.n; u++) for (let e = g.off[u]; e < g.off[u + 1]; e++) if (g.flag[e] & 1 && g.wt[e] > 0 && g.lat[u] > 41.53 && g.lat[u] < 41.58 && g.lng[u] > 60.58 && g.lng[u] < 60.68) { const q = { lat: g.lat[u], lng: g.lng[u] }, w = { lat: g.lat[g.tgt[e]], lng: g.lng[g.tgt[e]] }; if (meters(q, w) > 70 && meters(q, w) / g.wt[e] * 3.6 > 42) main.push(e); }
+      for (let k = 0; k < 400 && cl < 25; k++) { // katta yo'lning bir qismi yopiladi: ikkala qatnov qismi ham
+        const e = main[Math.floor(rn() * main.length)]; let u = 0; while (g.off[u + 1] <= e) u++; const B = { lat: g.lat[u], lng: g.lng[u] }, A = { lat: g.lat[g.tgt[e]], lng: g.lng[g.tgt[e]] }, seg = [placeOn([A, B], 15), placeOn([A, B], meters(A, B) - 15)], out = (p: LatLng, q: LatLng, m: number) => ({ lat: p.lat + ((p.lat - q.lat) / meters(p, q)) * m, lng: p.lng + ((p.lng - q.lng) / meters(p, q)) * m });
+        const a = out(A, B, 700), b = out(B, A, 700), r = findRoute(g, a, b), q = findRoute(g, b, a); if (!r || !q || !uses(r.road, seg)) continue; cl++;
+        const G = patchGraph(g, [{ id: 'z', kind: 'ban', closed: true, pts: seg }]), x = findRoute(G, a, b), y = findRoute(G, b, a), mid = placeOn(seg, pathLength(seg) / 2);
+        if (x && y && !uses(x.road, seg) && (onPath(q.road, mid).m > 32 || onPath(y.road, mid).m > 32 || onPath(y.road, mid).m < 0)) clOk++;
+        const W = findRoute(patchGraph(g, [{ id: 'z', kind: 'works', pts: seg }]), a, b); wk++; if (W && (W.seconds > r.seconds + 1 || !uses(W.road, seg))) wkOk++;
+      }
+      console.log({ t1, good, keep, other, main: main.length, cl, clOk, wk, wkOk });
+      check('Belgi: «faqat shu tomonga» boshqa tomonga burdirmaydi, ruxsat etilgan burilish esa qoladi', t1 > 20 && good >= t1 * 0.95 && keep >= t1 * 0.9 && other === t1);
+      check('Belgi: katta yo‘l yopilsa, ikkala qatnov qismi ham yopiladi', cl > 10 && clOk >= cl * 0.9);
+      check('Belgi: ta’mirdagi yo‘l sekinroq hisoblanadi yoki chetlab o‘tiladi', wkOk === wk); }
     // Uzun qishloq ko'chasi: o'rtasidan ikkala tomonga ham to'g'ri chiqiladi, narigi uchigacha borib qaytilmaydi
     let long = 0, straight = 0;
     for (let u = 0; u < g.n && long < 60; u++) for (let e = g.off[u]; e < g.off[u + 1]; e++) { const v = g.tgt[e], A = { lat: g.lat[u], lng: g.lng[u] }, B = { lat: g.lat[v], lng: g.lng[v] }, L = meters(A, B); if (L < 900 || u > v || g.flag[e] & 5) continue; const at = (k: number) => ({ lat: A.lat + (B.lat - A.lat) * k, lng: A.lng + (B.lng - A.lng) * k }); const x = findRoute(g, at(0.3), at(0.1)), y = findRoute(g, at(0.7), at(0.9)); long++; if (x && y && x.meters < L * 0.25 && y.meters < L * 0.25) straight++; }

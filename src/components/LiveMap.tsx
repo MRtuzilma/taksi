@@ -10,7 +10,7 @@ import { meters, zoomForSpeed } from '../live/geo';
 import { lanes } from '../live/lines';
 import { footWays } from '../live/foot';
 import { allCams, allLights } from '../live/cams';
-import { signSvg, signsOf, type SignName } from '../live/signs';
+import { shutWays, signSvg, signsOf, type SignAt, type SignName } from '../live/signs';
 import { setLook, useLook } from '../live/look';
 import { useLive } from '../live/LiveStore';
 import { MAHALLAS, coordOf, norm } from '../live/mahallas';
@@ -367,6 +367,8 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
           m.addImage('svetofor', lamp(), { pixelRatio: 4 });
           m.addSource('lights', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addImage('kamera', eye(), { pixelRatio: 4 });
+          m.addSource('yopiq', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          m.addLayer({ id: 'yopiq', type: 'line', source: 'yopiq', minzoom: 11, layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 15, 4.5], 'line-dasharray': [1.6, 1], 'line-opacity': 0.8 } });
           m.addSource('belgi', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           for (const flat of [false, true]) m.addLayer({ id: flat ? 'belgi-oq' : 'belgi', type: 'symbol', source: 'belgi', minzoom: 13.5, filter: flat ? ['has', 'rot'] : ['!', ['has', 'rot']], layout: { 'icon-image': ['get', 'n'], 'icon-rotate': flat ? ['get', 'rot'] : 0, 'icon-rotation-alignment': flat ? 'map' : 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, 0.38, 15, 0.56, 17, 0.9], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
           m.addSource('cams', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -536,21 +538,22 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
   // YO'L BELGILARI: admin qo'ygani haydovchi xaritasida ham turadi
   useEffect(() => {
     const m = map.current; if (!m || !loaded) return;
-    const l = cams ? signsOf(cfg.roads) : []; let off = false;
+    const l: SignAt[] = cams ? [...signsOf(cfg.roads), ...allCams(camsRaw).filter((c) => c.k === 'zebra' || c.k === 'zebracam').map((c): SignAt => ({ id: c.id, n: c.k as SignName, lat: c.lat, lng: c.lng }))] : []; let off = false;
+    (m.getSource('yopiq') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: (cams ? shutWays(cfg.roads) : []).map((r) => ({ type: 'Feature' as const, properties: { c: r.kind === 'works' ? '#E08A00' : '#D63A2C' }, geometry: { type: 'LineString' as const, coordinates: r.pts.map((p) => [p.lng, p.lat]) } })) });
     Promise.all([...new Set(l.map((s) => s.n))].filter((n) => !m.hasImage(`belgi-${n}`)).map((n) => new Promise<void>((ok) => {
       const img = new Image(102, 102); img.onerror = () => ok();
       img.onload = () => { if (!off && !m.hasImage(`belgi-${n}`)) m.addImage(`belgi-${n}`, img, { pixelRatio: 3 }); ok(); };
       img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(signSvg(n).replace('width="34" height="34"', 'width="102" height="102"'))}`;
     }))).then(() => { if (!off) (m.getSource('belgi') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: l.map((s) => ({ type: 'Feature' as const, properties: { n: `belgi-${s.n}`, ...(s.rot == null ? {} : { rot: s.rot }) }, geometry: { type: 'Point' as const, coordinates: [s.lng, s.lat] } })) }); });
     return () => { off = true; };
-  }, [cfg.roads, cams, loaded]);
+  }, [cfg.roads, camsRaw, cams, loaded]);
 
   // Svetofor va kameralar
   useEffect(() => {
     const m = map.current; if (!m || !loaded) return;
     const all = allCams(camsRaw), dot = (p: LatLng, on = false) => ({ type: 'Feature' as const, properties: { on }, geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] } });
     (m.getSource('lights') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: allLights(all).map((p) => dot(p)) });
-    (m.getSource('cams') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: cams ? all.filter((c) => c.k !== 'lamp').map((c) => dot(c, c.k === 'light')) : [] });
+    (m.getSource('cams') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: cams ? all.filter((c) => c.k === 'light' || c.k === 'speed').map((c) => dot(c, c.k === 'light')) : [] });
   }, [camsRaw, cams, loaded]);
 
   useEffect(() => {

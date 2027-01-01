@@ -10,7 +10,7 @@ import { say } from '../live/voice';
 import { download, makeXlsx } from '../live/xlsx';
 import { PrizeEditor, PrizeList } from './Prizes';
 import { Stage } from './Stage';
-import { H, ConfirmButton, Icon, Overlay } from './ui';
+import { Note, H, ConfirmButton, Icon, Overlay } from './ui';
 
 const dmy = (t: number) => { const d = new Date(t); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
 const input = 'w-full min-w-0 rounded-xl border-[1.5px] border-line px-3 text-base font-bold outline-none focus:border-brand';
@@ -180,7 +180,7 @@ export function GameAdmin({ say: tell, auto, onAuto }: { say: (t: string) => voi
       {g && <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
         <H icon="trophy">Lototron</H>
         <button onClick={() => setStage(true)} className="ug-stage relative flex min-h-[132px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl p-4 text-center text-[#fff]"><b className="relative text-xl">Lototron oynasini ochish</b><span className="relative text-sm text-[#BFEFE9]">{waiting(g, now) ? `Boshlanishiga ${leftText(g.at! - now)} qoldi` : left.length ? `${left.length} ta chipta tayyor` : 'Hali qatnashchi yo‘q, lekin sinab ko‘rsa bo‘ladi'}</span></button>
-        <p className="text-sm text-ink-2">Alohida to‘liq oyna ochiladi, foydalanuvchilar aynan shu ekranni ko‘radi: mikrofon va kamerani yoqib, hammaga jonli gapirasiz, keyin «Aylantirish»ni bosasiz. Uni ekrandan videoga olib, guruhlarga tashlashingiz mumkin. Telefon raqamlari u yerda ko‘rinmaydi.</p>
+        <Note>Alohida to‘liq oyna ochiladi, foydalanuvchilar aynan shu ekranni ko‘radi: mikrofon va kamerani yoqib, hammaga jonli gapirasiz, keyin «Aylantirish»ni bosasiz. Uni ekrandan videoga olib, guruhlarga tashlashingiz mumkin. Telefon raqamlari u yerda ko‘rinmaydi.</Note>
         {left.length > 0 && now < g.to && !wins.length && <p className="text-sm text-ink-2">O‘yin muddati {dmy(g.to)} da tugaydi. G‘olib undan oldin tanlansa, keyin yangi qatnashchi qo‘shilmaydi.</p>}
         {wins.length > 0 && <div>{wins.map((w, i) => <div key={w.tag} className="flex items-baseline justify-between gap-3 border-b border-hair py-2 text-[15px] last:border-0"><span className="min-w-0"><b>{i + 1}. {w.n}</b>{w.pz ? `, ${w.pz.n}` : ''}, № {ticketNo(w.tag)}{tel[w.tag] ? `, ${showPhone(tel[w.tag])}` : ''}</span><span className="flex-none text-[13px] text-ink-2">{dmy(w.ts)}, {w.of} kishidan</span></div>)}</div>}
         <p className="text-[13px] text-ink-2">Natija darhol yoziladi, uni o‘chirib yoki o‘zgartirib bo‘lmaydi. G‘olibning o‘ziga ham xabar chiqadi.</p>

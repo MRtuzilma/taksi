@@ -9,12 +9,12 @@ const BASE: Cam[] = (JSON.parse(camsRaw || '[]') as [number, number, number][]).
 /** Xaritadagi va admin qo'shgan belgilar; admin o'chirgani chiqmaydi */
 export const allCams = (own: Record<string, Cam>): Cam[] => [...BASE.filter((c) => !own[c.id]), ...Object.values(own).filter((c) => !c.del)];
 /** Svetoforlar: xaritadagilar va admin qo'shganlari (kamerali svetofor ham svetofor) */
-export const allLights = (cams: Cam[]): LatLng[] => [...LIGHTS, ...cams.filter((c) => c.k !== 'speed' && !LIGHTS.some((l) => meters(l, c) < 50))];
+export const allLights = (cams: Cam[]): LatLng[] => [...LIGHTS, ...cams.filter((c) => (c.k === 'light' || c.k === 'lamp') && !LIGHTS.some((l) => meters(l, c) < 50))];
 
 /** Oldinda, haydash tomonida turgan kamera: bir o'tishda bir marta aytiladi. told — aytilganlari (uzoqlashsa unutiladi) */
-export function camAhead(cams: Cam[], pos: LatLng, dir: number | undefined, speed: number, told: Set<string>): { c: Cam; m: number } | null {
+export function camAhead<T extends LatLng & { id: string; k: string }>(cams: T[], pos: LatLng, dir: number | undefined, speed: number, told: Set<string>): { c: T; m: number } | null {
   const reach = Math.max(150, Math.min(350, speed * 14));
-  let best: { c: Cam; m: number } | null = null;
+  let best: { c: T; m: number } | null = null;
   for (const c of cams) {
     if (c.k === 'lamp') continue;
     const m = meters(pos, c);
