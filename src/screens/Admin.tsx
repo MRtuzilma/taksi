@@ -24,7 +24,7 @@ import { MahallaList } from '../components/MahallaList';
 import { MAHALLAS, coordOf } from '../live/mahallas';
 import { lineColor } from '../live/lines';
 import { LineNo } from '../components/LinePicker';
-import { H, ConfirmButton, Icon, NightButton, Logo, Overlay, Row, Wordmark } from '../components/ui';
+import { H, ConfirmButton, Icon, NightButton, Logo, Overlay, Wordmark } from '../components/ui';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../live/config';
 import { ADV0, carsOn, isLive, doorFee, tierCfg, wholePrice } from '../live/dispatch';
 import { som } from '../live/geo';
@@ -50,16 +50,15 @@ function shrink(file: File, maxW: number, q: number): Promise<string> {
   });
 }
 
-// BO'LIMLAR: har birida bitta ish. d — nima borligi (telefondagi ro'yxatda ko'rinadi)
+// BO'LIMLAR: bir xil ishlar bir joyda. Telefonda hammasi bitta ro'yxatda ochiladi, kompyuterda chap ustunda
 const GROUPS = [
-  { t: 'Xarita', ic: 'map', d: 'Mashinalar va buyurtmalar jonli', subs: [['map', 'Xarita']] },
-  { t: 'Haydovchilar', ic: 'wheel', d: 'Ro‘yxat, balans va tariflar', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['fee', 'Tariflar']] },
-  { t: 'Chorniy', ic: 'ban', d: 'Begona mashinalar va odam olish foizi', subs: [['blk', 'Chorniy']] },
-  { t: 'Yo‘nalishlar', ic: 'route', d: 'Yo‘nalish, mahalla va yo‘llar', subs: [['lines', 'Yo‘nalishlar'], ['lock', 'Parollar'], ['mfy', 'Mahallalar'], ['spot', 'Joylar'], ['road', 'Mashina yo‘li'], ['learn', 'Aqlli yo‘l'], ['cam', 'Kameralar'], ['foot', 'Piyoda yo‘lak'], ['zone', 'Shahar chegarasi']] },
-  { t: 'Narxlar', ic: 'tag', d: 'Tariflar, qor va yomg‘ir, Komfort', subs: [['price', 'Asosiy narxlar'], ['surge', 'Qo‘shimcha haq'], ['comfort', 'Komfort modellar']] },
-  { t: 'Cashback', ic: 'coins', d: 'Safar va do‘st uchun, hisobot', subs: [['cash', 'Sozlash'], ['pulC', 'Hisobot'], ['link', 'Do‘st havolasi']] },
-  { t: 'Yutuqli o‘yin', ic: 'gift', d: 'Shartlar, chiptalar, lototron', subs: [['game', 'Yutuqli o‘yin']] },
-  { t: 'Sozlama', ic: 'gear', d: 'Yordam raqamlari, rasm, xarita', subs: [['svc', 'Taksi turlari'], ['help', 'Yordam va aloqa'], ['more', 'Umumiy']] },
+  { t: 'Xarita', ic: 'map', subs: [['map', 'Jonli xarita']] },
+  { t: 'Haydovchilar', ic: 'wheel', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['blk', 'Chorniy']] },
+  { t: 'Yo‘nalishlar', ic: 'route', subs: [['lines', 'Yo‘nalishlar'], ['lock', 'Parollar'], ['mfy', 'Mahallalar'], ['spot', 'Joylar'], ['zone', 'Shahar chegarasi']] },
+  { t: 'Yo‘l va belgilar', ic: 'sign', subs: [['sign', 'Yo‘l belgilari'], ['cam', 'Kameralar'], ['road', 'Yo‘l chizish'], ['foot', 'Piyoda yo‘lak'], ['learn', 'Loy va aqlli yo‘l']] },
+  { t: 'Narx va tarif', ic: 'tag', subs: [['price', 'Yo‘l haqi'], ['surge', 'Qo‘shimcha haq'], ['fee', 'Haydovchi tarifi'], ['comfort', 'Komfort modellar']] },
+  { t: 'Cashback va o‘yin', ic: 'gift', subs: [['cash', 'Cashback'], ['pulC', 'Hisobot'], ['link', 'Do‘st havolasi'], ['game', 'Yutuqli o‘yin']] },
+  { t: 'Sozlama', ic: 'gear', subs: [['svc', 'Taksi turlari'], ['help', 'Yordam va aloqa'], ['more', 'Umumiy']] },
 ] as const;
 type Tab = (typeof GROUPS)[number]['subs'][number][0];
 
@@ -114,7 +113,7 @@ export default function Admin() {
   const blank = (all: Line[]): Line => ({ id: newId('l'), no: Math.max(0, ...all.map((l) => l.no)) + 1, name: '', stops: [], city: { lat: 41.5506, lng: 60.6317, label: '' } });
   const [auto, setAuto] = useState(false);
   const [drawer, setDrawer] = useState(false);
-  const group = GROUPS.find((g) => g.subs.some(([k]) => k === tab))!, net = live.ready ? 'Serverga ulangan' : status === 'ulandi' ? 'Ma’lumot yuklanmoqda…' : 'Server ulanmagan';
+  const group = GROUPS.find((g) => g.subs.some(([k]) => k === tab))!, page = group.subs.find(([k]) => k === tab)![1], net = live.ready ? 'Serverga ulangan' : status === 'ulandi' ? 'Ma’lumot yuklanmoqda…' : 'Server ulanmagan';
   const go = (k: Tab) => { setTab(k); setLine(null); setMfy(false); };
   const add = () => (live.ready ? setLine(blank(cfg.lines)) : say('Bir oz kuting: yo‘nalishlar serverdan yuklanmoqda.'));
   return (
@@ -124,7 +123,7 @@ export default function Admin() {
         {/* Telefon: bitta tugma hamma bo'limni ochadi */}
         <div className="flex items-center gap-3 px-3 py-2.5 lg:hidden">
           <button aria-label="Bo‘limlar" aria-expanded={drawer} onClick={() => setDrawer(true)} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-soft"><Icon name="menu" /></button>
-          <button onClick={() => setDrawer(true)} className="min-w-0 flex-1 text-left leading-tight"><b className="block truncate text-lg">{group.t}</b><span className="block truncate text-[13px] text-ink-3" role="status">{net}</span></button>
+          <button onClick={() => setDrawer(true)} className="min-w-0 flex-1 text-left leading-tight"><b className="block truncate text-lg">{page}</b><span className="block truncate text-[13px] text-ink-3" role="status">{group.subs.length > 1 ? `${group.t}. ` : ''}{net}</span></button>
           <NightButton className="h-11 w-11 border border-line" />
         </div>
         <nav aria-label="Admin bo‘limlari" className="hidden flex-col gap-0.5 px-2 pb-2 lg:flex">
@@ -139,18 +138,20 @@ export default function Admin() {
         <Link to="/" className="hidden px-5 py-4 text-sm font-bold underline lg:block">Chiqish</Link>
       </header>
       {drawer && <div className="fixed inset-0 z-[980] lg:hidden"><Overlay title="Admin bo‘limlari" onClose={() => setDrawer(false)}>
-        <div className="flex flex-col">{GROUPS.map((g) => <Row key={g.t} icon={g.ic} t={g.t} s={g.d} onClick={() => { go(g.subs[0][0]); setDrawer(false); }} />)}
+        <div className="flex flex-col gap-4">{GROUPS.map((g) => <section key={g.t} className="flex flex-col gap-2"><h3 className="flex items-center gap-2 text-[15px] font-extrabold text-ink-2"><Icon name={g.ic} size={19} className="flex-none text-brand-ink" />{g.t}</h3>
+          <div className="grid grid-cols-2 gap-2">{g.subs.map(([k, t]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { go(k); setDrawer(false); }} className={`flex min-h-12 items-center rounded-xl px-3.5 py-2 text-left text-[15px] font-bold leading-tight ${tab === k ? 'bg-brand text-ink' : 'bg-soft'} ${g.subs.length % 2 && k === g.subs[g.subs.length - 1][0] ? 'col-span-2' : ''}`}>{t}</button>)}</div></section>)}
           <Link to="/" className="mt-4 flex h-12 items-center justify-center rounded-xl border-[1.5px] border-line text-sm font-extrabold">Admin panelidan chiqish</Link></div>
       </Overlay></div>}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col"><GameAlarm onOpen={() => { go('game'); setAuto(true); }} /><SurTip say={say} />
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
       {tab === 'map' && <AdminMap onEdit={setLine} onAdd={add} />}
       {tab === 'zone' && <ZoneEditor say={say} />}
-      {tab === 'road' && <RoadEditor say={say} />}
+      {tab === 'road' && <RoadEditor key="r" say={say} />}
+      {tab === 'sign' && <RoadEditor key="s" signs say={say} />}
       {tab === 'cam' && <CamEditor say={say} />}
       {tab === 'spot' && <Spots say={say} />}
       {tab === 'foot' && <FootEditor onSave={(f) => { live.saveFoot(f); say('Yo‘lak saqlandi. Yo‘lovchilar endi shu yerdan ham yuradi.'); }} onDrop={(id) => { live.dropFoot(id); say('Yo‘lak o‘chirildi.'); }} />}
-    <div className={`h-full overflow-y-auto ${tab === 'map' || tab === 'foot' || tab === 'road' || tab === 'cam' || tab === 'spot' || tab === 'zone' ? 'hidden' : ''}`}>
+    <div className={`h-full overflow-y-auto ${tab === 'map' || tab === 'foot' || tab === 'road' || tab === 'sign' || tab === 'cam' || tab === 'spot' || tab === 'zone' ? 'hidden' : ''}`}>
       <main className="mx-auto flex max-w-[1100px] flex-col gap-4 p-4 lg:p-6">
         
         {tab === 'lines' && <>

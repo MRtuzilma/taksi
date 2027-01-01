@@ -46,7 +46,7 @@ export async function drive(from: LatLng, to: LatLng, heading?: number, car = fa
 
 /** Yo'l bo'yicha marshrut. Narx ham shu masofadan hisoblanadi (to'g'ri chiziqdan emas). */
 export async function route(from: LatLng, to: LatLng, heading?: number, way?: Way): Promise<RouteResult> { // heading: mashina yurayotgan tomon, orqaga keskin qaytmasligi uchun
-  const key = roadVersion + (way?.plain ? 'p' : way?.mud ? 'm' : '') + ':' + [from.lat, from.lng, to.lat, to.lng].map((n) => n.toFixed(heading == null ? 4 : 5)).join(',') + (heading == null ? '' : `@${Math.round(heading / 20)}`);
+  const key = roadVersion + (way?.draw ? 'd' : way?.plain ? 'p' : way?.mud ? 'm' : '') + ':' + [from.lat, from.lng, to.lat, to.lng].map((n) => n.toFixed(heading == null ? 4 : 5)).join(',') + (heading == null ? '' : `@${Math.round(heading / 20)}`);
   const hit = cache.get(key);
   if (hit) return hit;
   // 1) Internetsiz: ilova ichidagi yo'l tarmog'i

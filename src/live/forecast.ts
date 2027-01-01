@@ -130,17 +130,33 @@ export function hours(h: Hist, line: string, e: End): { h: number; p: number; s:
 }
 
 export interface Heat extends LatLng { w: number }
-/** PUSHTI XARITA: qayerda talab ko'p. later — yarim soatdan keyingi holat. Butun mashina buyurtmasi ikki baravar og'ir. w: 0 dan 1 gacha */
+/** Shu masofadagi buyurtmalar bitta joy hisoblanadi */
+const SPOT = 1500;
+/** Mashina topilmayapti: bir daqiqadan beri kutyapti yoki vaqti tugab, mashinasiz qolgan (yarim soatgacha eslab turiladi) */
+export const unmet = (o: Pick<OrderView, 'state' | 'ts' | 'expired'>, now: number) => (o.state === 'waiting' ? now - o.ts > 60_000 : !!o.expired && now - o.ts < 75 * 60_000);
+/**
+ * PUSHTI XARITA. Hozir: yo'lovchilar chaqiryapti, lekin mashina topilmayapti. Bitta buyurtma bilan joy bo'yalmaydi: yaqin atrofda kamida ikki kishi
+ * mashinasiz qolgan bo'lishi kerak. Ko'paygan va uzoq kutgan sari to'qroq, mashina topilgach o'chadi.
+ * later — yarim soatdan keyin: o'tgan kunlar va vaqt belgilaganlar bo'yicha (kamida uch kishilik talab). w: 0 dan 1 gacha
+ */
 export function heatOf(x: Pick<Ctx, 'orders' | 'wants' | 'hist' | 'now'>, later: boolean): Heat[] {
-  const m = new Map<string, Heat>(), { now } = x, t = now + (later ? HALF : 0);
-  const add = (la: number, ln: number, w: number) => { if (!(w > 0) || !Number.isFinite(la) || !Number.isFinite(ln)) return; const k = la.toFixed(3) + ln.toFixed(3), c = m.get(k); if (c) c.w += w; else m.set(k, { lat: la, lng: ln, w }); };
-  for (const o of x.orders) if (o.state === 'waiting') { const [a, b] = round(o.pickup); add(a, b, (o.lineId ? o.seats : 2) * (later ? 0.5 : 1)); }
-  for (const w of x.wants) if (w.at >= t - HALF / 2 && w.at < t + HALF) { const [a, b] = round(w.pickup); add(a, b, w.seats); }
-  const f = around(t), W = x.hist.past.reduce((a, d) => a + d.w, 0), put = (r: Row, k: number) => { if (r[4] === 0 && r[5] != null) add(r[5], r[6]!, r[3] * (r[1] ? 1 : 2) * k); };
-  if (W) for (const d of x.hist.past) for (const r of d.r) put(r, (f(r) * d.w) / W);
-  else for (const r of x.hist.today.slice(-60)) put(r, 0.25);
-  const top = Math.max(4, ...[...m.values()].map((c) => c.w));
-  return [...m.values()].map((c) => ({ ...c, w: Math.max(0.15, c.w / top) }));
+  const { now } = x, raw: (Heat & { who?: string })[] = [], t = now + HALF;
+  const add = (la: number, ln: number, w: number, who?: string) => { if (w > 0 && Number.isFinite(la) && Number.isFinite(ln)) raw.push({ lat: la, lng: ln, w, who }); };
+  for (const o of x.orders) if (unmet(o, now)) { const [a, b] = round(o.pickup); add(a, b, (1 + Math.min(1, (now - o.ts) / 900_000)) * (1 + 0.25 * (Math.min(o.seats, 4) - 1)), o.pid || o.id); }
+  if (later) {
+    for (const w of x.wants) if (w.at >= t - HALF / 2 && w.at < t + HALF) { const [a, b] = round(w.pickup); add(a, b, w.seats); }
+    const f = around(t), W = x.hist.past.reduce((a, d) => a + d.w, 0);
+    if (W) for (const d of x.hist.past) for (const r of d.r) if (r[4] === 0 && r[5] != null) add(r[5], r[6]!, (r[3] * (r[1] ? 1 : 2) * f(r) * d.w) / W);
+  }
+  const m = new Map<string, Heat>();
+  for (const p of raw) { const k = p.lat.toFixed(3) + p.lng.toFixed(3), c = m.get(k); if (c) c.w += p.w; else m.set(k, { lat: p.lat, lng: p.lng, w: p.w }); }
+  const out: Heat[] = [];
+  for (const c of m.values()) {
+    const near = raw.filter((p) => meters(p, c) < SPOT), sum = near.reduce((a, p) => a + p.w, 0);
+    if (later ? sum < 3 : new Set(near.map((p) => p.who)).size < 2) continue;
+    out.push({ lat: c.lat, lng: c.lng, w: Math.min(1, 0.2 + (sum / (later ? 14 : 10)) * 0.8) });
+  }
+  return out;
 }
 /** Yo'nalishsiz haydovchi: pushti xarita 4 yulduzdan, prognoz tugmasi 4,5 yulduzdan */
 export const HEAT_STAR = 4, FUTURE_STAR = 4.5;

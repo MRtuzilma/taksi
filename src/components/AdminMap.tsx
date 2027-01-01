@@ -88,7 +88,7 @@ export function AdminMap({ onEdit, onAdd }: { onEdit: (l: Line) => void; onAdd: 
   return (
     <div className="flex h-full min-h-0 flex-col lg:flex-row">
       <div className="relative min-h-0 flex-1">
-        <LiveMap heat={heat} marks={marks} net={net} onNet={sel === 'all' ? choose : undefined} fitKey={net.length ? 'n' + sel : null} centerOn={go} follow={car ? { lat: car.lat, lng: car.lng } : null} followMoving topPad={50} />
+        <LiveMap cams heat={heat} marks={marks} net={net} onNet={sel === 'all' ? choose : undefined} fitKey={net.length ? 'n' + sel : null} centerOn={go} follow={car ? { lat: car.lat, lng: car.lng } : null} followMoving topPad={50} />
         <div className="absolute left-3 right-3 top-3 z-[500] flex gap-2 overflow-x-auto pb-2">
           <button aria-expanded={open} onClick={() => { setQ(''); setOpen(!open); }} className="flex h-11 flex-none items-center gap-2 rounded-xl bg-white pl-3 pr-2.5 text-sm font-extrabold shadow-md">
             {line && <span style={{ background: lineColor(line) }} className="flex h-7 min-w-7 items-center justify-center rounded-lg px-1 tabular-nums ring-2 ring-white">{line.no}</span>}<span className="max-w-[150px] truncate">{line ? line.name : sel === 'none' ? 'Yo‘nalishsiz' : 'Yo‘nalishlar'}</span><Icon name="next" size={16} className={open ? '-rotate-90' : 'rotate-90'} />

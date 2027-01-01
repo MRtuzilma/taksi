@@ -4,6 +4,7 @@
 // Har telefon o'zi hisoblaydi va faqat xulosasini yuboradi (yur/<haydovchi>): qayerda yurgani yozilmaydi.
 import { meters } from './geo';
 import { dirtAt, isCross, type Graph } from './offlineRouter';
+import { along, dirOf } from './signs';
 import type { Config, LatLng, RoadFix, Weather, Yur } from './types';
 import { onPath } from './walk';
 
@@ -52,17 +53,7 @@ export function learnedTurns(all: Record<string, Yur>, need: number, now: number
 }
 export const softFix = (l: Learned[]): RoadFix[] => l.filter((x) => x.on).map((x) => ({ id: x.id, kind: 'noturn', pts: x.pts, soft: true, v: 1 }));
 
-const dirOf = (a: LatLng, b: LatLng) => (Math.atan2((b.lng - a.lng) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI;
 const gap = (a: number, b: number) => Math.abs(((b - a + 540) % 360) - 180);
-/** Chiziq bo'ylab `i` nuqtadan `m` metr narida */
-function along(l: LatLng[], i: number, m: number, step: 1 | -1): LatLng {
-  for (let j = i; l[j + step]; j += step) {
-    const d = meters(l[j], l[j + step]);
-    if (d >= m) { const f = d ? m / d : 0; return { lat: l[j].lat + (l[j + step].lat - l[j].lat) * f, lng: l[j].lng + (l[j + step].lng - l[j].lng) * f }; }
-    m -= d;
-  }
-  return l[step > 0 ? l.length - 1 : 0];
-}
 const r6 = (p: LatLng) => ({ lat: +p.lat.toFixed(6), lng: +p.lng.toFixed(6) });
 /** Mashina izi: oxirgi nuqtalar (telefonning o'zida, yuborilmaydi) */
 export type Trail = (LatLng & { t: number })[];

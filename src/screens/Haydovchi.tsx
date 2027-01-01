@@ -2,6 +2,7 @@
 // marshrut, avtomatik "yetib keldim", "Ketdik", yakunlash, yo'ldan o'tirganlar, hisob-kitob.
 import { allCams, camAhead } from '../live/cams';
 import { SlideCancel, WorkSwitch } from '../components/WorkSwitch';
+import { limitAt } from '../live/signs';
 import { RainAsk } from '../components/RainAsk';
 import { addTrail, addYur, dirtPass, skippedTurn, tookTurn, type Trail } from '../live/learn';
 import { MahallaPicker } from '../components/MahallaPicker';
@@ -301,6 +302,12 @@ export default function Haydovchi() {
   // Yo'ldan chiqib ketsagina qayta hisoblanadi: chiziq bekorga yangilanib, sakramaydi
   useEffect(() => { astray.current = rt && pos && rt.points.length > 1 && onPath(rt.points, pos).m > 60 ? astray.current + 1 : 0; if (astray.current >= 2) learnSkip(); if (astray.current >= 2) setAgain((n) => n + 1); }, [pos?.lat, pos?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   // KAMERA: svetoforda yoki yo'lda kamera bo'lsa, yetmasdan ovoz bilan ogohlantiriladi (faqat haydovchiga)
+  const limTold = useRef('');
+  useEffect(() => { // tezlik belgisi: shu yerda oshirsa, bir marta eslatiladi
+    const l = pos && !sim ? limitAt(cfg.roads, pos) : null;
+    if (!l) { limTold.current = ''; return; }
+    if (limTold.current !== l.id && (gps.speed ?? 0) * 3.6 > l.v + 5) { limTold.current = l.id; flash(`Bu yerda ${l.v} km/soatdan oshirmang`, 5000); }
+  }, [pos?.lat, pos?.lng, cfg.roads]); // eslint-disable-line react-hooks/exhaustive-deps
   const cams = useMemo(() => allCams(live.camsRaw), [live.camsRaw]), camTold = useRef(new Set<string>());
   useEffect(() => {
     if (!pos || !track.current || Date.now() - track.current.t > 8000) return;

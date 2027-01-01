@@ -289,8 +289,8 @@ export interface FootPath { id: string; pts: LatLng[]; v?: number; del?: boolean
 export interface Cam { id: string; k: 'light' | 'speed' | 'lamp'; lat: number; lng: number; v?: number; ts: number; del?: boolean }
 /** QO'SHILGAN JOY: xaritada yo'q do'kon, shifoxona, maktab. ok — admin tasdiqlagan, hammaga ko'rinadi; aks holda yo'lovchi taklifi */
 export interface Spot { id: string; n: string; a?: string; k?: string; lat: number; lng: number; ok?: boolean; by?: string; byName?: string; ts: number; del?: boolean }
-/** ADMIN YO'L TUZATISHI (avtomobil uchun): add — xaritada yo'q yo'l, use — shu yo'ldan yursin, ban — shu yo'ldan yurmasin, noback — bu joyda orqaga qayrilmasin (bitta nuqta), noturn — shu ko'chadan shu ko'chaga burilmasin (chorraha orqali chiziq), mud — tuproq yo'l, yomg'irdan keyin loy */
-export interface RoadFix { id: string; kind: 'add' | 'use' | 'ban' | 'noback' | 'noturn' | 'mud'; pts: LatLng[]; v?: number; del?: boolean; /** haydovchilar yurishidan o'rganilgan: taqiq emas, iloji bo'lsa chetlab o'tiladi */ soft?: boolean }
+/** ADMIN YO'L TUZATISHI (avtomobil uchun): add — xaritada yo'q yo'l, use — shu yo'ldan yursin, ban — shu yo'ldan yurmasin, noback — bu joyda orqaga qayrilmasin (bitta nuqta), noturn — shu ko'chadan shu ko'chaga burilmasin (chorraha orqali chiziq), mud — tuproq yo'l, yomg'irdan keyin loy, one — bir tomonlama (chizilgan tomonga), speed — tezlik cheklovi (kmh) */
+export interface RoadFix { id: string; kind: 'add' | 'use' | 'ban' | 'noback' | 'noturn' | 'mud' | 'one' | 'speed'; pts: LatLng[]; v?: number; del?: boolean; kmh?: number; /** haydovchilar yurishidan o'rganilgan: taqiq emas, iloji bo'lsa chetlab o'tiladi */ soft?: boolean }
 /** HAYDOVCHI TELEFONI O'RGANGANLARI (yur/<haydovchi>): m — yurgan tuproq yo'l bo'laklari, s — ilova aytgan, lekin u burilmagan chorrahalar, t — shu chorrahadan ilova aytganidek o'tgani. Yurgan yo'li yozilmaydi */
 export interface Yur { ts: number; m?: Record<string, number>; s?: Record<string, { t: number; p: LatLng[] }>; t?: Record<string, number> }
 /** Tariflar: ko'p chaqirilgani birinchi turadi */

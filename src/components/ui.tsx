@@ -280,6 +280,7 @@ const PATHS: Record<string, ReactNode> = {
   gift: <><rect x="4" y="11" width="16" height="9" rx="2" /><path d="M3 8h18v3H3zM12 8v12M12 8c-2-5-7-4-5-1 .8 1 3 1 5 1zM12 8c2-5 7-4 5-1-.8 1-3 1-5 1z" /></>,
   download: <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  sign: <><path d="M12 13v8M9 21h6" /><circle cx="12" cy="7.500" r="5" /><path d="M9.800 7.500h4.400" /></>,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   send: <path d="M4 12l16-8-6 17-3-7-7-2z" />,
   moon: <path d="M20 14.5A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z" />,

@@ -10,6 +10,7 @@ import { meters, zoomForSpeed } from '../live/geo';
 import { lanes } from '../live/lines';
 import { footWays } from '../live/foot';
 import { allCams, allLights } from '../live/cams';
+import { signSvg, signsOf, type SignName } from '../live/signs';
 import { setLook, useLook } from '../live/look';
 import { useLive } from '../live/LiveStore';
 import { MAHALLAS, coordOf, norm } from '../live/mahallas';
@@ -22,7 +23,7 @@ import { badgeColors, topView } from './cars';
 import { SpotGlyph, spotPin, twoLines, type Spot } from './spots';
 import { Icon } from './ui';
 
-export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road' | 'hail' | 'halt' | 'noback' | 'noturn' | 'mud';
+export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road' | 'hail' | 'halt' | 'sign' | 'mud';
 export interface Mark {
   id: string;
   lat: number;
@@ -57,8 +58,7 @@ function render(el: HTMLElement, kind: MarkKind, label: string, color?: string) 
     case 'walker': el.className = 'ug-stop ug-walker'; el.innerHTML = `<span><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><circle cx="13" cy="4" r="2.300"/><path d="M9.800 8.900 7 23h2.100l1.800-8 2.100 2v6h2v-7.500l-2.100-2 .6-3A7.300 7.300 0 0 0 19 13v-2a5 5 0 0 1-4.300-2.400l-1-1.600a2 2 0 0 0-2.500-.8L6 8.300V13h2V9.600z"/></svg></span><b>${esc}</b>`; break;
     case 'hail': el.className = 'ug-hail'; el.innerHTML = `${spotPin('pickup')}${esc ? `<b>${twoLines(esc).join('<br>')}</b>` : ''}`; break;
     case 'halt': el.className = 'ug-hail ug-halt'; el.innerHTML = `<i></i>${esc ? `<b>${twoLines(esc).join('<br>')}</b>` : ''}`; break;
-    case 'noback': el.innerHTML = NOBACK; break;
-    case 'noturn': el.innerHTML = NOTURN; break;
+    case 'sign': { const [n, r] = label.split('|'); el.innerHTML = r ? `<span style="display:block;transform:rotate(calc(${Math.round(Number(r))}deg - var(--bear, 0deg)))">${signSvg(n as SignName)}</span>` : signSvg(n as SignName); break; }
     case 'mud': el.innerHTML = MUD; break;
     case 'road': el.className = 'ug-stop ug-road'; el.innerHTML = `<span></span><b>${esc}</b>`; break;
     case 'city': el.className = 'ug-stop ug-city'; el.innerHTML = `<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.700V21h-3v-2H7v2H4v-2.300A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zm0 3v6h14V6zm2 8.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b>${esc}</b>`; break;
@@ -83,16 +83,14 @@ function eye(): ImageData {
   g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(49, 30); g.lineTo(61, 22); g.lineTo(61, 42); g.lineTo(49, 34); g.fill();
   return g.getImageData(0, 0, 76, 64);
 }
-const NOTURN = '<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="17" r="14.500" fill="#fff" stroke="#D4574E" stroke-width="4"/><path d="M20 24.500v-7a3 3 0 0 0-3-3h-5.500M14.500 11l-3.500 3.500 3.500 3.500" stroke="#066057" stroke-width="2.600"/><path d="M7.500 7.500l19 19" stroke="#D4574E" stroke-width="3"/></svg>';
 /** Loy bo'lishi mumkin: tomchi va g'ildirak izi */
 const MUD = '<svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#8A5A2B" stroke="#fff" stroke-width="2.600"/><path d="M16 6.500c2.600 3.200 4.200 5.300 4.200 7.300a4.200 4.200 0 0 1-8.400 0c0-2 1.600-4.100 4.200-7.300z" fill="#fff"/><path d="M8.500 22.500c2.500-1.800 5 1.800 7.500 0s5 1.800 7.500 0" stroke="#fff" stroke-width="2.200"/></svg>';
-const NOBACK = '<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="17" r="14.500" fill="#fff" stroke="#D4574E" stroke-width="4"/><path d="M12.500 24v-9a4.500 4.500 0 0 1 9 0v5M18.500 18l3 3.200 3-3.200" stroke="#066057" stroke-width="2.600"/><path d="M7.500 7.500l19 19" stroke="#D4574E" stroke-width="3"/></svg>';
 const NEXT = '#6FD9CE';
 const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#066057"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.900z"/></svg>';
 /** Nomi bosilganda chiqadigan belgilar */
 const NAMED = (k: MarkKind) => k === 'stop' || k === 'main' || k === 'walker' || k === 'road' || k === 'city';
 const SIZE: Record<MarkKind, [number, number]> = {
-  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [40, 52], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [40, 52], halt: [20, 20], noback: [34, 34], noturn: [34, 34], mud: [32, 32],
+  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [40, 52], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [40, 52], halt: [20, 20], sign: [34, 34], mud: [32, 32],
 };
 
 interface Props {
@@ -333,10 +331,10 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
           m.addSource('bino', { type: 'vector', url: 'pmtiles://bino', attribution: '© Microsoft' });
           m.addLayer({ id: 'bino', type: 'fill-extrusion', source: 'bino', 'source-layer': 'bino', minzoom: 14.5, paint: { 'fill-extrusion-color': '#DDE3E1', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.9 } }, 'road-name');
           m.setLight({ anchor: 'viewport', color: '#ffffff', intensity: 0.22 });
-          // PUSHTI XARITA: faqat talab bor joy pushti, ko'p bo'lsa to'qroq. Talab yo'q joy oddiy xarita. Yo'l nomlari ostida, yarim shaffof. Yaqinlashtirsa kengayadi
+          // PUSHTI XARITA: yo'lovchilar chaqirayotgan, lekin mashina topilmayotgan joy to'q pushti, tagidagi ko'chalar ko'rinib turadi. Yo'l nomlari ostida, yarim shaffof. Yaqinlashtirsa kengayadi
           m.addSource('heat', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'heat', type: 'heatmap', source: 'heat', layout: { visibility: 'none' }, paint: { 'heatmap-weight': ['get', 'w'], 'heatmap-intensity': 2.5, 'heatmap-radius': ['interpolate', ['exponential', 2], ['zoom'], 8, 22, 11, 44, 14, 150, 15, 230],
-            'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255,120,175,0)', 0.04, 'rgba(255,120,175,0.12)', 0.15, 'rgba(255,110,170,0.26)', 0.4, 'rgba(248,80,150,0.38)', 0.7, 'rgba(228,45,125,0.48)', 1, 'rgba(195,15,95,0.58)'] } }, 'road-name');
+            'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255,120,175,0)', 0.04, 'rgba(255,120,175,0.12)', 0.15, 'rgba(255,110,170,0.26)', 0.4, 'rgba(248,80,150,0.38)', 0.7, 'rgba(222,30,112,0.48)', 1, 'rgba(184,4,82,0.56)'] } }, 'road-name');
           m.addSource('base', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'base', type: 'line', source: 'base', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#066057', 'line-width': 5, 'line-opacity': 0.35 } });
           m.addSource('net', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -369,6 +367,8 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
           m.addImage('svetofor', lamp(), { pixelRatio: 4 });
           m.addSource('lights', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addImage('kamera', eye(), { pixelRatio: 4 });
+          m.addSource('belgi', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          for (const flat of [false, true]) m.addLayer({ id: flat ? 'belgi-oq' : 'belgi', type: 'symbol', source: 'belgi', minzoom: 13.5, filter: flat ? ['has', 'rot'] : ['!', ['has', 'rot']], layout: { 'icon-image': ['get', 'n'], 'icon-rotate': flat ? ['get', 'rot'] : 0, 'icon-rotation-alignment': flat ? 'map' : 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, 0.38, 15, 0.56, 17, 0.9], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
           m.addSource('cams', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addSource('route-near', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'near-case', type: 'line', source: 'route-near', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 8.5 } });
@@ -532,6 +532,18 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
       return { l, f: { type: 'Feature' as const, properties: { id: l.id, color, dim: !!l.dim, off: lane[i], ...(img ? { img } : {}) }, geometry: { type: 'LineString' as const, coordinates: l.pts.map((p) => [p.lng, p.lat]) } } };
     }).sort((a, b) => Number(!!b.l.dim) - Number(!!a.l.dim)).map((x) => x.f) });
   }, [net, loaded]);
+
+  // YO'L BELGILARI: admin qo'ygani haydovchi xaritasida ham turadi
+  useEffect(() => {
+    const m = map.current; if (!m || !loaded) return;
+    const l = cams ? signsOf(cfg.roads) : []; let off = false;
+    Promise.all([...new Set(l.map((s) => s.n))].filter((n) => !m.hasImage(`belgi-${n}`)).map((n) => new Promise<void>((ok) => {
+      const img = new Image(102, 102); img.onerror = () => ok();
+      img.onload = () => { if (!off && !m.hasImage(`belgi-${n}`)) m.addImage(`belgi-${n}`, img, { pixelRatio: 3 }); ok(); };
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(signSvg(n).replace('width="34" height="34"', 'width="102" height="102"'))}`;
+    }))).then(() => { if (!off) (m.getSource('belgi') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: l.map((s) => ({ type: 'Feature' as const, properties: { n: `belgi-${s.n}`, ...(s.rot == null ? {} : { rot: s.rot }) }, geometry: { type: 'Point' as const, coordinates: [s.lng, s.lat] } })) }); });
+    return () => { off = true; };
+  }, [cfg.roads, cams, loaded]);
 
   // Svetofor va kameralar
   useEffect(() => {

@@ -204,7 +204,7 @@ export function DriverWallets({ v, q, setQ, onOther, say }: { v: VehicleType; q:
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-white p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3"><H icon={name.startsWith('Damas') ? 'van' : 'car'}>{name}</H><span className="text-sm text-ink-2">{mine.length} ta{minus ? <b className="text-red-700">, {minus} tasi qarzda</b> : ''}</span></div>
-      {!on && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Hisob hali yoqilmagan: haydovchilar balansini ko‘rmaydi. «Tariflar» bo‘limida yoqasiz.</p>}
+      {!on && <p className="rounded-xl bg-gold-soft px-3 py-2.5 text-sm font-semibold text-gold-ink">Hisob hali yoqilmagan: haydovchilar balansini ko‘rmaydi. «Haydovchi tarifi» bo‘limida yoqasiz.</p>}
       <SendAll key={v} v={v} list={mine} say={say} />
       <label className="relative block"><Icon name="search" size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => { setQ(e.target.value); setOpen(null); }} aria-label="Haydovchini qidirish" placeholder="Telefon oxiri yoki avto raqami" className={`${input} !h-[52px] pl-11`} /></label>
       {other > 0 && <button onClick={onOther} className="h-11 rounded-xl bg-brand-soft text-sm font-extrabold text-brand-ink">{v === 'damas' ? 'Yengil avtolar' : 'Damaslar'} ro‘yxatida {other} ta topildi</button>}

@@ -1,6 +1,13 @@
-# SHAHARGA — sinov versiyasi (v0.54)
+# SHAHARGA — sinov versiyasi (v0.55)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.55 da nima yangi
+- **Yo‘l belgilari.** Admin → Yo‘l va belgilar → Yo‘l belgilari: qayrilish, burilish, kirish va harakat taqiqlangan, bir tomonlama yo‘l, tezlik cheklovi. Haydovchi xaritasida ko‘rinadi, marshrutga ta’sir qiladi (`src/live/signs.ts`, `offlineRouter.ts`).
+- **Admin bo‘limlari** 7 guruhga tartiblandi, telefonda hammasi bitta ro‘yxatda.
+- **Pushti xarita** faqat mashina topilmayotgan joyda: yaqin atrofda kamida ikki yo‘lovchi mashinasiz qolsa (`heatOf`).
+- Yomg‘ir kuchi bulut va tomchi rasmlari bilan.
+- Tuzatildi: uzun qishloq ko‘chasida marshrut ba’zan teskari tomonga chiqardi; burilib olish uchun boshi berk ko‘chaga kirmaydi.
 
 ## v0.54 da nima yangi
 - **Loy yo‘llar.** Yomg‘irdan keyin marshrut tuproq yo‘lni chetlab o‘tadi (`src/live/learn.ts`, `offlineRouter.ts`). Qisqa tuproq yo‘l jigarrang ko‘rinadi, haydovchi xohlasa «Shu yo‘ldan»ni bosadi. 5 ta mashina o‘tsa, o‘sha bo‘lak yana ochiladi.
