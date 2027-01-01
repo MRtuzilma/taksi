@@ -9,6 +9,7 @@ import { Icon, Overlay } from './ui';
 
 /** «Urganch shahri» yoki tuman nomi */
 const areaOf = (p: LatLng) => districtAt(p)?.n ?? 'Xorazm viloyati';
+const bare = (n: string) => norm(n).replace(/ (mfy|qfy|shfy)$/, '');
 interface Row { mfy?: number; key: string; name: string; sub: string; at: LatLng | null; near: LatLng | null }
 
 interface Props {
@@ -56,13 +57,17 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
   const list = useMemo(() => {
     const nq = norm(q);
     const dist = (r: Row) => (r.at && from ? meters(from, r.at) : 9e9);
-    // Manzil qidiruvida mahalla chiqmaydi, faqat qishloq nomi oxirida
-    if (addr) return nq.length < 2 ? [] : all.filter((r) => r.key[0] === 'p' && norm(r.name).startsWith(nq)).sort((a, b) => dist(a) - dist(b)).slice(0, 4);
+    // Manzil qidiruvi: nomi aynan mos qishloq yoki mahalla tepada, qolgani oxirida. «Nurobod mahallasi», «Xonqa tuman markazi» ham topiladi
+    if (addr) {
+      const w = nq.replace(/\b(mahallasi|mahalla|mfy|tumani|tuman|markazi|markaz|qishlogi|qishloq)\b/g, '').replace(/\s+/g, ' ').trim();
+      return w.length < 3 ? [] : all.filter((r) => bare(r.name).startsWith(w)).sort((a, b) => Number(bare(b.name) === w) - Number(bare(a.name) === w) || Number(a.key[0] === 'm') - Number(b.key[0] === 'm') || dist(a) - dist(b)).slice(0, 5);
+    }
     if (nq.length < 2) return all.filter((r) => r.at).sort((a, b) => dist(a) - dist(b)).slice(0, 25);
     return all.filter((r) => norm(r.name).includes(nq) || norm(r.sub).startsWith(nq))
       .sort((a, b) => Number(norm(b.name).startsWith(nq)) - Number(norm(a.name).startsWith(nq)) || dist(a) - dist(b)).slice(0, 60);
   }, [q, all, from, addr]);
 
+  const nw = norm(q).replace(/\b(mahallasi|mahalla|mfy|tumani|tuman|markazi|markaz|qishlogi|qishloq)\b/g, '').replace(/\s+/g, ' ').trim(), top = addr ? list.filter((r) => bare(r.name) === nw).slice(0, 3) : [], low = list.filter((r) => !top.includes(r));
   const row = 'flex w-full items-center gap-3 border-b border-hair py-3 text-left active:bg-brand-soft';
   const item = (key: string, icon: string, name: string, sub: string, onClick: () => void, right = '') => (
     <button key={key} onClick={onClick} className={row}>
@@ -103,13 +108,14 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
           <button onClick={() => onMap(street.at, street.n)} className="mt-3 h-12 w-full rounded-xl2 border-[1.5px] border-line text-[15px] font-extrabold">Uyni xaritada ko‘rsatish</button>
         </div>
       )}
+      {!street && top.map((r) => item(r.key, 'pin', r.name, r.at ? r.sub : `${r.sub}. Xaritada belgilaysiz`, () => (r.at ? onPick({ ...r.at, mfy: r.mfy, label: `${r.name}, ${r.sub}` }) : onMap(r.near, `${r.name}, ${r.sub}`)), r.at && from ? fmtKm(meters(from, r.at)) : ''))}
       {addr && !street && found.map((f) => item(f.id, f.kind === 'uy' ? 'home' : f.kind === 'kocha' ? 'route' : 'pin', f.name, f.sub, () => {
         if (!f.rough) return onPick({ ...f.at, label: f.kind === 'uy' ? `${f.name.replace(', ', ' ')}, ${areaOf(f.at)}` : f.name });
         const s = book!.streets[Number(f.id.slice(1))];
         if (f.id[0] === 's' && s.h.length) { setStreet(s); return; }
         onMap(f.at, f.name);
       }, from ? fmtKm(meters(from, f.at)) : ''))}
-      {!street && list.map((r) => item(r.key, 'pin', r.name, r.at ? r.sub : `${r.sub}. Xaritada belgilaysiz`, () => (r.at ? onPick({ ...r.at, mfy: r.mfy, label: `${r.name}, ${r.sub}` }) : onMap(r.near, `${r.name}, ${r.sub}`)), r.at && from ? fmtKm(meters(from, r.at)) : ''))}
+      {!street && low.map((r) => item(r.key, 'pin', r.name, r.at ? r.sub : `${r.sub}. Xaritada belgilaysiz`, () => (r.at ? onPick({ ...r.at, mfy: r.mfy, label: `${r.name}, ${r.sub}` }) : onMap(r.near, `${r.name}, ${r.sub}`)), r.at && from ? fmtKm(meters(from, r.at)) : ''))}
       {addr && onNew && !street && book !== undefined && norm(q).length >= 3 && !/\d\s*$/.test(q) && item('new', 'plus', `«${q.trim()}»ni xaritada ko‘rsatish`, 'Joyini bir marta ko‘rsatasiz, admin tekshirib ro‘yxatga qo‘shadi', () => onNew(q.trim()))}
       {q && !list.length && !found.length && !street && (!addr || (q.trim().length > 1 && book !== undefined)) && (
         <div className="py-8 text-center">

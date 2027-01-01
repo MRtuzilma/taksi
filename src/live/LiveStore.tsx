@@ -263,7 +263,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     const old = rawRef.current.reg[profile.id], mine = readJson<{ l?: string; t: number }>(kv, 'ug-line-since-' + profile.id, { t: 0 });
     const since = !profile.lineId ? undefined : old?.lineId === profile.lineId && old.since ? old.since : mine.l === profile.lineId && mine.t ? mine.t : Date.now();
     if (since) kv.set('ug-line-since-' + profile.id, JSON.stringify({ l: profile.lineId, t: since }));
-    const r: Reg = { since, id: profile.id, name: profile.name, plate: profile.plate ?? '', vehicle: profile.vehicle!, model: profile.model, color: profile.color, p4: profile.phone?.slice(-4), lineId: profile.lineId, ts: Date.now() }, was = rawRef.current.reg[profile.id];
+    const r: Reg = { since, id: profile.id, name: profile.name, plate: profile.plate ?? '', vehicle: profile.vehicle!, model: profile.model, color: profile.color, p4: profile.phone?.slice(-4), lineId: profile.lineId, mh: profile.mahallaId, ts: Date.now() }, was = rawRef.current.reg[profile.id];
     if (r.lineId && !rawRef.current.pas[r.id]?.[r.lineId]) { const k = `ug-pas-${r.id}-${r.lineId}`, p = readJson<LinePass>(kv, k, { f: since ?? Date.now() }); kv.set(k, JSON.stringify(p)); publish(`pas/${r.id}/${r.lineId}`, p); } // telefondagi nusxa: server kech javob bersa, kiritilgan parol o'chib ketmaydi
     if (!was || r.ts - was.ts > 12 * 3600_000 || (Object.keys({ ...was, ...r }) as (keyof Reg)[]).some((k) => k !== 'ts' && r[k] !== was[k])) publish(`reg/${r.id}`, r);
   }, [ready, profile]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -437,6 +437,8 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
       const c = blackCfg(raw.cfg.blk), k = lockCfg(raw.cfg), d = raw.drivers[id], l = d ? d.lineId : raw.reg[id]?.lineId, late = lockState(k, l, raw.pas[id]?.[l ?? ''], now).k === 'late';
       return raw.blk[id] || late ? shareWith(c, raw.blk[id] ? activeBlacks(c, raw.blk[id], raw.blv[id], now).length : 0, late, k.n) : 100;
     },
+    /** Haydovchi ishlagan hamma yo'nalishlar */
+    linesOf: (id: string) => [...new Set([...Object.keys(raw.pas[id] ?? {}), raw.reg[id]?.lineId, raw.drivers[id]?.lineId].filter(Boolean) as string[])],
     passOf: (id: string, line: string) => raw.pas[id]?.[line] as LinePass | undefined,
     passes: raw.pas,
     passLine: (id: string, line: string, v: number) => { const p: LinePass = { f: rawRef.current.pas[id]?.[line]?.f ?? Date.now(), v }; kv.set(`ug-pas-${id}-${line}`, JSON.stringify(p)); publish(`pas/${id}/${line}`, p); },

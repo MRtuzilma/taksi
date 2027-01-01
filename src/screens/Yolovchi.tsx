@@ -46,6 +46,7 @@ import { cleanPhone, showPhone, seal } from '../live/contact';
 import { newId, readJson, useLive } from '../live/LiveStore';
 import { DISTRICTS, describe, districtName, mahallaCoord } from '../live/mahallas';
 import { inUrganch } from '../live/places';
+import { billed, outMeters } from '../live/bill';
 import type { Direction, DriverPresence, LatLng, Line, OrderView, Place, Star, Tier, VehicleType } from '../live/types';
 
 const MY_ORDER = 'ug-my-order';
@@ -319,7 +320,7 @@ export default function Yolovchi() {
   useEffect(() => {
     let off = false;
     if (!comer || !point) { setComeAt(null); return; }
-    drive(comer, point, undefined, true).then((r) => !off && setComeAt({ at: near4(point), m: r.meters }));
+    drive(comer.end ?? comer, point, undefined, true).then((r) => !off && setComeAt({ at: near4(point), m: r.meters }));
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [comer?.id, comer?.lat.toFixed(3), comer?.lng.toFixed(3), near4(point)]);
@@ -327,7 +328,10 @@ export default function Yolovchi() {
   const comeM = comeAt && comeAt.at === near4(point) ? comeAt.m : null;
   const come = comeFee(comeM ?? 0, cfg);
   const rate = tierCfg(cfg, lux);
-  const price = guide ? (comeM != null || !comer ? wholePrice(0, comeM ?? 0, rate) : null) : whole ? (preview && (comeM != null || !comer) ? wholePrice(preview.meters, comeM ?? 0, tierCfg(cfg, lux)) : null) : line ? damasPrice(seats, one) + (byDoor?.fee ?? 0) : null;
+  // Shahardan chiqqach 1 km narxi admin belgilagan baravar: haydovchi ko'pincha bo'sh qaytadi
+  const mul = whole && effPickup && inUrganch(effPickup) ? Math.max(1, cfg.outMul ?? 1) : 1;
+  const outM = useMemo(() => (mul > 1 && preview ? outMeters(preview.road ?? preview.points) : 0), [preview, mul]);
+  const price = guide ? (comeM != null || !comer ? wholePrice(0, comeM ?? 0, rate) : null) : whole ? (preview && (comeM != null || !comer) ? wholePrice(billed(preview.meters, outM, mul), comeM ?? 0, tierCfg(cfg, lux)) : null) : line ? damasPrice(seats, one) + (byDoor?.fee ?? 0) : null;
   const least = whole && !guide && price === withSur(tierCfg(cfg, lux).yengilMin, cfg) && price > 0; // eng kam narx ishladi
   // O'rin tanlash oynasida shu guruh sig'adigan eng yaqin mashina ko'rsatiladi
   const car = fits(vehicle, seats)[0] ?? null;
@@ -353,7 +357,7 @@ export default function Yolovchi() {
       id, ref: live.refTag, pid: profile.id, pname: profile.name, prate: live.ratingOf(profile.id)?.weight, comfort: lux || undefined, vehicle, seats, seatIds: mySeats,
       dir: whole ? undefined : dir, lineId: whole ? undefined : line?.id,
       pickup: clean(stopA && meters(stopA, effPickup) > ON_FOOT ? { ...effPickup, ...stopA } : effPickup), drop: clean(!guide && stopB && meters(stopB, goal) > ON_FOOT ? { ...goal, ...stopB } : goal),
-      meter: guide ? { km: rate.yengilPerKm, min: rate.yengilMin, come, ...(cfg.sur?.length ? { sur: cfg.sur } : {}) } : undefined, wr: (whole ? cfg.waitFree : cfg.waitLine) || undefined,
+      meter: guide ? { km: rate.yengilPerKm, min: rate.yengilMin, come, ...(mul > 1 ? { mul } : {}), ...(cfg.sur?.length ? { sur: cfg.sur } : {}) } : undefined, wr: (whole ? cfg.waitFree : cfg.waitLine) || undefined,
       onFoot: footOf(effPickup, stopA, guide ? effPickup : goal, guide ? null : stopB),
       walk: !whole && walk ? { m: walk.m, sec: walk.sec } : undefined, door: byDoor && byDoor.fee ? byDoor : undefined, come: whole && !guide && come && !least ? come : undefined, forName: who.trim() || undefined, pk: live.pub,
       km: guide ? 0 : Math.round((preview?.meters ?? meters(effPickup, goal) * 1.3) / 100) / 10,
@@ -445,13 +449,19 @@ export default function Yolovchi() {
       if (cur && now < (of?.until ?? 0) && !declined.includes(cur.id) && isLive(cur, now) && cur.free >= a.seats) continue;
       // Hozir boshqa taklifga javob berayotgan haydovchi bezovta qilinmaydi
       const busy = orders.filter((o) => o.id !== a.id && o.state === 'waiting' && o.offer?.to && now < o.offer.until).map((o) => o.offer!.to!);
-      const target = nextOfferTarget(a, a.door ? drivers : drivers.filter((d) => d.id === a.want || !gone(d, a.lineId, a.pickup)), declined, now, busy, cfg.lines.find((l) => l.id === a.lineId)?.adv ?? ADV0, live.shareOf);
+      const target = nextOfferTarget(a, a.door ? drivers : drivers.filter((d) => d.id === a.want || !gone(d, a.lineId, a.pickup)), declined, now, busy, cfg.lines.find((l) => l.id === a.lineId)?.adv ?? ADV0, live.shareOf, a.lineId || a.meter || inUrganch(a.drop) || meters(a.pickup, a.drop) < 5000 ? undefined : { is: (d) => fromThere(d.id, a.drop), sec: (cfg.localMin ?? 0) * 60 });
       if ((!target && !of?.to) || Date.now() - (lastSent.current[a.id] ?? 0) < 900) continue;
       lastSent.current[a.id] = Date.now();
       live.publishOffer({ orderId: a.id, to: target?.id ?? null, until: Date.now() + OFFER_SECONDS * 1000, ts: Date.now() });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders, drivers, now, status]);
+
+  /** Haydovchi yo'lovchi boradigan tomonlik: uyi 4 km ichida yoki shu yerdan o'tadigan yo'nalishda ishlagan */
+  function fromThere(id: string, to: LatLng) {
+    const h = mahallaCoord(live.regs[id]?.mh, live.mfyCoords), ran = live.linesOf(id);
+    return (!!h && meters(h, to) < 4000) || cfg.lines.some((l) => ran.includes(l.id) && lineDistance(l, to) < 2500);
+  }
 
   // Guruhni ikki mashinaga bo'lish: n kishi bor mashinada, qolganiga yangi qidiruv
   const plan = active?.state === 'waiting' && now - active.ts > 3000 ? splitPlan(active, drivers, now) : null;
@@ -1018,6 +1028,7 @@ export default function Yolovchi() {
                 : whole ? <span>{price != null && preview ? `${fmtKm(preview.meters)}, ${fmtMin(preview.seconds)}${least ? '. Eng kam narx' : come ? `. Shundan kelishi ${som(come)}` : ''}. ${feetSay ? `Piyoda: ${feetSay}.` : 'Haydovchi ham shu narxni ko‘radi.'}`
                 : comer && comeM != null ? `Mashina sizdan ${fmtKm(comeM)} narida. Kelishi ${som(come)}, qolgani boradigan joyingizga qarab hisoblanadi.${legA ? ` Mashinagacha ${fmtKm(legA.m)} piyoda.` : ''}` : 'Belgini mashina keladigan joyga qo‘ying, keyin boradigan joyni ko‘rsating. Narxi o‘zi chiqadi.'}</span>
                 : <span className="[@media(max-height:699px)]:hidden">{preview && effDrop ? `${fmtKm(preview.meters)}, ${fmtMin(preview.seconds)}, naqd.` : 'To‘lov naqd.'}</span>}
+              {mul > 1 && (guide || outM > 300) ? ` Shahardan chiqqach 1 km narxi ${String(mul).replace('.', ',')} baravar.` : ''}
               {(whole ? cfg.waitFree : cfg.waitLine) > 0 ? ` Haydovchi sizni kutib qolsa, daqiqasi ${som(whole ? cfg.waitFree : cfg.waitLine)}.` : ''}
               {car?.lead && n != null ? ` Mashina hozir safarda, taxminan ${fmtMin(n)}da keladi.` : ''}
               {!whole && drop && effDrop && meters(drop, effDrop) > 600 ? ` Mashina yo‘nalishidan chiqmaydi: manzilingizga ${fmtKm(meters(drop, effDrop))} qolganda tushasiz.${svc.free ? ' Eshikkacha borish uchun «Butun»ni oling.' : ''}` : ''}

@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.50)
+# SHAHARGA — sinov versiyasi (v0.51)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.51 da nima yangi
+
+- Butun mashina mahallaga: shu tomonda yashaydigan (`Reg.mh`) yoki shu yo'nalishda ishlagan haydovchi eng yaqinidan `localMin` daqiqagacha kech yetsa, taklif birinchi unga boradi (`nextOfferTarget`).
+- Safari tugay deb qolgan butun mashinaga keyingi buyurtma beriladi (`lead`, `end`).
+- Shahardan chiqqach 1 km narxi `outMul` baravar (standart 1,2): `outMeters`, `billed`.
 
 ## v0.50 da nima yangi
 

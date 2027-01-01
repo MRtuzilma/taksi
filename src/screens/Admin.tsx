@@ -107,7 +107,7 @@ export default function Admin() {
     } catch (err) { say((err as Error).message); }
   }
 
-  const num = (k: 'damasSeat' | 'yengilSeat' | 'yengilPerKm' | 'yengilMin' | 'comePerKm' | 'comfortPerKm' | 'comfortMin' | 'homeStep' | 'homeFee' | 'waitLine' | 'waitFree') => (e: ChangeEvent<HTMLInputElement>) => edit({ ...c, [k]: Math.max(0, Number(e.target.value) || 0) });
+  const num = (k: 'damasSeat' | 'yengilSeat' | 'yengilPerKm' | 'yengilMin' | 'comePerKm' | 'comfortPerKm' | 'comfortMin' | 'homeStep' | 'homeFee' | 'waitLine' | 'waitFree' | 'outMul' | 'localMin') => (e: ChangeEvent<HTMLInputElement>) => edit({ ...c, [k]: Math.max(0, Number(e.target.value) || 0) });
 
   const blank = (all: Line[]): Line => ({ id: newId('l'), no: Math.max(0, ...all.map((l) => l.no)) + 1, name: '', stops: [], city: { lat: 41.5506, lng: 60.6317, label: '' } });
   const [auto, setAuto] = useState(false);
@@ -201,11 +201,13 @@ export default function Admin() {
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Butun yengil mashina: 1 km</span><input type="number" step={100} value={c.yengilPerKm} onChange={num('yengilPerKm')} className={input} /></label>
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Kutish, yo‘nalishli: 1 daqiqa</span><input type="number" step={100} min={0} value={c.waitLine ?? 0} onChange={num('waitLine')} className={input} /></label>
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Kutish, yo‘nalishsiz: 1 daqiqa</span><input type="number" step={100} min={0} value={c.waitFree ?? 0} onChange={num('waitFree')} className={input} /></label>
+            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Shahardan tashqarida 1 km: necha baravar</span><input type="number" step={0.1} min={1} value={c.outMul ?? 1} onChange={num('outMul')} className={input} /></label>
           </div>
-          <p className="text-sm text-ink-2">Kutish: haydovchi mijozni kutib qolsa, «Kutish» tugmasini bosadi va har to‘liq daqiqa uchun shu summa yo‘l haqiga qo‘shiladi. 0 bo‘lsa, tugma haydovchida chiqmaydi.</p>
+          <p className="text-sm text-ink-2">Kutish: haydovchi mijozni kutib qolsa, «Kutish» tugmasini bosadi va har to‘liq daqiqa uchun shu summa yo‘l haqiga qo‘shiladi. 0 bo‘lsa, tugma haydovchida chiqmaydi. Shahardan tashqarida: butun mashina Urganchdan chiqqach, 1 km narxi shuncha baravar ({som(c.yengilPerKm)} o‘rniga {som(Math.round(c.yengilPerKm * (c.outMul || 1)))}).</p>
           <button aria-expanded={allP} onClick={() => setAllP(!allP)} className="flex h-12 items-center justify-between rounded-xl bg-soft px-4 text-[15px] font-extrabold">Qolgan narxlar<Icon name="next" size={18} className={allP ? '-rotate-90' : 'rotate-90'} /></button>
           {allP && <>
           <div className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-3">
+            <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Shu tomonlik haydovchiga birinchi: necha daqiqagacha</span><input type="number" step={1} min={0} value={c.localMin ?? 0} onChange={num('localMin')} className={input} /></label>
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Butun yengil mashina: eng kami</span><input type="number" step={500} value={c.yengilMin} onChange={num('yengilMin')} className={input} /></label>
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Butun mashina kelishi: 1 km</span><input type="number" step={500} min={0} value={c.comePerKm} onChange={num('comePerKm')} className={input} /></label>
             <label className="flex flex-col gap-1"><span className="font-bold text-ink-2">Komfort: 1 km</span><input type="number" step={100} value={c.comfortPerKm} onChange={num('comfortPerKm')} className={input} /></label>
@@ -218,7 +220,7 @@ export default function Admin() {
         </section>
 
         <div className="flex flex-wrap gap-3">
-          <button onClick={() => { const n = { ...c, splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd }; live.patchConfig({ damasSeat: n.damasSeat, yengilSeat: n.yengilSeat, yengilPerKm: n.yengilPerKm, yengilMin: n.yengilMin, comfortPerKm: n.comfortPerKm, comfortMin: n.comfortMin, comePerKm: n.comePerKm, homeStep: n.homeStep, homeFee: n.homeFee, waitLine: n.waitLine, waitFree: n.waitFree }); setC(n); touched.current = false; say('Sozlamalar saqlandi va barcha telefonlarga yuborildi.'); }} className="h-12 rounded-xl bg-brand px-6 font-extrabold text-ink">Saqlash</button>
+          <button onClick={() => { const n = { ...c, splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd }; live.patchConfig({ damasSeat: n.damasSeat, yengilSeat: n.yengilSeat, yengilPerKm: n.yengilPerKm, yengilMin: n.yengilMin, comfortPerKm: n.comfortPerKm, comfortMin: n.comfortMin, comePerKm: n.comePerKm, homeStep: n.homeStep, homeFee: n.homeFee, waitLine: n.waitLine, waitFree: n.waitFree, outMul: Math.max(1, n.outMul || 1), localMin: n.localMin }); setC(n); touched.current = false; say('Sozlamalar saqlandi va barcha telefonlarga yuborildi.'); }} className="h-12 rounded-xl bg-brand px-6 font-extrabold text-ink">Saqlash</button>
           <button onClick={() => edit({ ...DEFAULT_CONFIG, comfort: cfg.comfort, models: cfg.models, roads: cfg.roads, splash: cfg.splash, lines: cfg.lines, mfyAdd: cfg.mfyAdd, foot: cfg.foot })} className="h-12 rounded-xl border-[1.5px] border-line px-4 font-extrabold">Standart qiymatlar</button>
         </div>
         </>}

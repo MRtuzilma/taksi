@@ -102,6 +102,8 @@ export interface DriverPresence extends LatLng {
   pk?: string;
   /** Hozirgi safarini tugatishiga qolgan vaqt (soniya): yarim yo'ldan keyin qaytishga odam qidiradi */
   lead?: number;
+  /** Butun mashina safari tugaydigan joy (taxminan): keyingi yo'lovchiga shu yerdan boradi */
+  end?: LatLng;
   online: boolean;
   /** Oyna ochilgan vaqt: bitta haydovchi ikki joyda ochiq bo'lsa, oxirgi ochilgani hisoblanadi (aks holda mashina ikki joy orasida sakraydi) */
   boot?: number;
@@ -159,9 +161,9 @@ export interface Order {
   ts: number;
 }
 
-export interface MeterRate { km: number; min: number; come: number; sur?: Sur[] }
+export interface MeterRate { km: number; min: number; come: number; /** shahardan tashqaridagi km necha baravar */ mul?: number; sur?: Sur[] }
 /** Haydovchi telefoni yozadigan hisob: run — yurgan metr, w — kutish (n soniya, s — qaysi holatda boshlangan) */
-export interface Meter { run?: number; at?: LatLng; w?: { n: number; t: number; on: boolean; s: string; at?: LatLng } }
+export interface Meter { run?: number; /** shundan shahar tashqarisida */ out?: number; at?: LatLng; w?: { n: number; t: number; on: boolean; s: string; at?: LatLng } }
 
 export interface Walk { m: number; sec: number }
 
@@ -323,7 +325,7 @@ export interface Pul { on: boolean; cash: boolean; cbTrip?: boolean; cbRef?: boo
 /** TAKLIF: kim chaqirgani. Kaliti — do'stning telefon belgisi (raqamning o'zi emas) */
 export interface Invite { by: string; ts: number; /** cashback o'chiq paytda kirgan: keyin yoqilsa ham berilmaydi */ no?: boolean }
 /** RO'YXATDAGI HAYDOVCHI: ishda bo'lmasa ham admin topadi. p4 — telefonning faqat oxirgi 4 raqami */
-export interface Reg { id: string; name: string; plate: string; vehicle: VehicleType; model?: string; color?: string; p4?: string; lineId?: string; /** shu yo'nalishda qachondan beri */ since?: number; ts: number }
+export interface Reg { id: string; name: string; plate: string; vehicle: VehicleType; model?: string; color?: string; p4?: string; lineId?: string; /** uyi qaysi mahallada */ mh?: number; /** shu yo'nalishda qachondan beri */ since?: number; ts: number }
 /** CHORNIY: kim bosdi (by, n — avto raqami), qaysi yo'nalishda. off — admin bekor qilgan */
 export interface Black { by: string; n: string; l?: string; ts: number; off?: boolean }
 /** Haftada from tadan ko'p chorniyda har biri uchun odam olish foizi step ga kamayadi */
@@ -391,6 +393,10 @@ export interface Config {
   homeFee: number;
   /** Haydovchi kutsa, 1 daqiqasi: yo'nalishli va yo'nalishsiz. 0 — kutish tugmasi chiqmaydi */
   waitLine: number;
+  /** Butun mashina shahardan chiqqach 1 km narxi necha baravar */
+  outMul: number;
+  /** Yo'lovchi boradigan tomonda yashaydigan yoki ishlaydigan haydovchi eng yaqinidan shuncha daqiqagacha kech yetsa ham birinchi unga taklif boradi. 0 — o'chiq */
+  localMin: number;
   waitFree: number;
   /** Oxirgi o'zgartirilgan vaqti: yangisi eskisini almashtiradi */
   v?: number;

@@ -1,6 +1,7 @@
 // HAYDOVCHI: ishga chiqish, taklif, kutayotgan yo'lovchilar (yashil — bo'sh, sariq — boshqasi olgan),
 // marshrut, avtomatik "yetib keldim", "Ketdik", yakunlash, yo'ldan o'tirganlar, hisob-kitob.
-import { billOf, clock, startWait, stepMeter, stopWait, waitFee } from '../live/bill';
+import { MahallaPicker } from '../components/MahallaPicker';
+import { billOf, outMeters, clock, startWait, stepMeter, stopWait, waitFee } from '../live/bill';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CallButton, CallScreen, CallSheet, useContacts, type Peer } from '../components/Call';
@@ -93,6 +94,7 @@ export default function Haydovchi() {
 
   useEffect(() => { if (!profile || profile.role !== 'driver') nav('/', { replace: true }); }, [profile, nav]);
   const me = profile!;
+  const [homeAsk, setHomeAsk] = useState(false); // uyi qaysi mahallada
   const isDamas = me?.vehicle === 'damas', svc = svcOf(cfg);
   const pos: LatLng | null = sim ? simPos ?? gps.pos : gps.pos;
   const capacity = me?.capacity ?? 6;
@@ -112,7 +114,10 @@ export default function Haydovchi() {
   const street = streetBy[dir];
   const setStreet = (f: (l: number[]) => number[]) => setStreetBy((x) => ({ ...x, [dir]: f(x[dir]) }));
   // Bo'sh joy hozirgi tomon bo'yicha: eski tomondagilar unga yetguncha tushib bo'ladi. Butun mashina olingan bo'lsa, joy yo'q.
-  const here = orders.filter((o) => !line || !o.lineId || o.dir === dir);
+  // BUTUN MASHINA SAFARI TUGAY DEB QOLDI: manziliga bir necha daqiqa qolsa, keyingi buyurtma beriladi. Avval mashinadagisi yetkaziladi
+  const wholeIn = jobs.filter((j) => !j.lineId && j.state === 'riding'), last = wholeIn.length === 1 && !wholeIn[0].meter ? wholeIn[0] : null;
+  const endSec = last && pos ? Math.round((meters(pos, last.drop) * 1.3) / 9) : 0, soon = !!last && endSec <= Math.max(1, cfg.localMin ?? 0) * 60 && (cfg.localMin ?? 0) > 0;
+  const here = orders.filter((o) => (!line || !o.lineId || o.dir === dir) && !(soon && o.id === last!.id));
   const taken = seatsTaken(me?.id ?? '', here, street);
   const free = Math.max(0, capacity - Math.max(taken.length, seatsInUse(me?.id ?? '', here) + street.length));
   const pts = line && path?.id === line.id ? path.pts : null;
@@ -120,7 +125,7 @@ export default function Haydovchi() {
   const side = line?.loops?.length && path?.id === line.id ? sidesAt(line, path.base, dir, pos).join() : '';
   // YO'L OXIRI: shaharga yetay deb qolganda (1,5 km), tomon almashadi va qaytishga odam qidiradi.
   // Mashinadagi (eski tomondagi) yo'lovchilar avval manziliga yetkaziladi.
-  const now2 = line ? jobs.filter((o) => !o.lineId || o.dir !== dir) : [];
+  const now2 = line ? jobs.filter((o) => !o.lineId || o.dir !== dir) : wholeIn;
   const phase = now2.length ? now2 : jobs;
   const back: Direction = dir === 'toCity' ? 'toMahalla' : 'toCity';
   // Hozir mashinada nima bor: tomon almashsa ham o'tirganlar tushmaguncha joyi band turadi
@@ -129,7 +134,7 @@ export default function Haydovchi() {
   const progress = pts && pos ? onPath(pts, pos).done : 0;
   const toEnd = pts ? (back === 'toCity' ? pathLength(pts) - progress : progress) : 0; // eski safar oxirigacha
   const oldTrip = now2.length > 0 || streetBy[back].length > 0;
-  const lead = oldTrip && toEnd > 300 ? Math.round(toEnd / 11) : undefined;
+  const lead = soon ? Math.max(30, endSec) : oldTrip && toEnd > 300 ? Math.round(toEnd / 11) : undefined;
   const lastTarget = useRef<string | undefined>(undefined), [, setBump] = useState(0);
   const target = nextTarget(phase, pos, lastTarget.current);
   lastTarget.current = target?.order.id;
@@ -213,7 +218,7 @@ export default function Haydovchi() {
   // Joylashuvni serverga yuborish (har 3 soniyada)
   useEffect(() => {
     if (!me || !pos || !only) return;
-    const send = () => live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, color: me.color, model: me.model, comfort, plate: me.plate ?? '', capacity, free, freeNow, inside, park, q, taken, dir: line ? dir : undefined, lineId: line?.id, lead, pk: live.pub, lat: pos.lat, lng: pos.lng, online, boot, rating, ts: Date.now() });
+    const send = () => live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, color: me.color, model: me.model, comfort, plate: me.plate ?? '', capacity, free, freeNow, inside, park, q, taken, dir: line ? dir : undefined, lineId: line?.id, lead, end: soon ? { lat: +last!.drop.lat.toFixed(3), lng: +last!.drop.lng.toFixed(3) } : undefined, pk: live.pub, lat: pos.lat, lng: pos.lng, online, boot, rating, ts: Date.now() });
     send();
     return ticker(send, 3000); // oyna orqada qolsa ham to'xtamaydi
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -372,7 +377,7 @@ export default function Haydovchi() {
   const contacts = useContacts(peers, () => me?.phone);
   const callPeer = peers.find((p) => p.orderId === callFor);
 
-  useBack(!!(menu || blackOpen || cashOpen || inviteOpen || about || gameOpen || wallet || waitOpen || trips || chat || placing || seatSheet || lineSheet || plansOpen || stopsOpen || callPeer), () => { if (about) { setAbout(aboutBack(about)); return; } setGameOpen(false); if (inviteOpen) { setInviteOpen(false); return; } setBlackOpen(false); setCashOpen(false); setWaitOpen(false); setWallet(false); setTrips(false); setStopsOpen(false); setCallFor(null); setPlansOpen(false); setMenu(false); setSeatSheet(false); setLineSheet(false); setChat(null); setPlacing(null); }, live.demo);
+  useBack(!!(homeAsk || menu || blackOpen || cashOpen || inviteOpen || about || gameOpen || wallet || waitOpen || trips || chat || placing || seatSheet || lineSheet || plansOpen || stopsOpen || callPeer), () => { if (about) { setAbout(aboutBack(about)); return; } setGameOpen(false); if (inviteOpen) { setInviteOpen(false); return; } setHomeAsk(false); setBlackOpen(false); setCashOpen(false); setWaitOpen(false); setWallet(false); setTrips(false); setStopsOpen(false); setCallFor(null); setPlansOpen(false); setMenu(false); setSeatSheet(false); setLineSheet(false); setChat(null); setPlacing(null); }, live.demo);
   // Kuniga nechta odam tashigani adminga boradi: shu telefondagi safarlar tarixidan, oxirgi 35 kun
   useEffect(() => {
     if (!live.ready || !me) return;
@@ -415,12 +420,12 @@ export default function Haydovchi() {
     if (s && x.m !== s && ((s.run ?? 0) > (x.m.run ?? 0) + 1 || (s.w?.n ?? 0) > (x.m.w?.n ?? 0) + 1 || (s.w && !x.m.w))) x.m = s;
     return x;
   };
-  const sendMet = (id: string) => { const x = metOf(id); x.sent = Date.now(); x.sentRun = x.m.run ?? 0; live.publishMeter(id, { ...x.m, run: x.m.run && Math.round(x.m.run) }); };
+  const sendMet = (id: string) => { const x = metOf(id); x.sent = Date.now(); x.sentRun = x.m.run ?? 0; live.publishMeter(id, { ...x.m, run: x.m.run && Math.round(x.m.run), out: x.m.out && Math.round(x.m.out) }); };
   function countUp(j: OrderView) {
     const x = metOf(j.id), was = x.m, r = stepMeter(was, j, pos, Date.now());
     x.m = r.m;
     // Telefon uxlab qolgan bo'lsa, oradagi masofa yo'l bo'yicha hisoblanadi
-    if (r.gap) { const [a, b] = r.gap, air = meters(a, b); drive(a, b, undefined, true).then((q) => { x.m = { ...x.m, run: (x.m.run ?? 0) + Math.max(air, Math.min(q.meters, air * 3)) }; }); }
+    if (r.gap) { const [a, b] = r.gap, air = meters(a, b); drive(a, b, undefined, true).then((q) => { x.m = { ...x.m, run: (x.m.run ?? 0) + Math.max(air, Math.min(q.meters, air * 3)), out: (x.m.out ?? 0) + Math.min(outMeters(q.road ?? q.points), air * 3) }; }); }
     if (r.stopped) flash('Mashina yurdi, kutish to‘xtadi');
     const turned = !!was.w?.on !== !!x.m.w?.on, news = x.m !== was || (x.m.run ?? 0) !== x.sentRun;
     if (turned || (news && ((x.m.run ?? 0) - x.sentRun >= 100 || Date.now() - x.sent >= 10_000))) sendMet(j.id);
@@ -643,7 +648,8 @@ export default function Haydovchi() {
             {canAhead && !ahead && <AiButton on={false} onClick={() => setAhead(true)} />}
           </div>}
           {view !== dir && !jobs.length && <div role="status" className="rounded-xl bg-white px-3 py-2 text-sm font-bold leading-snug shadow-md">{view === 'toMahalla' ? 'Shahardagi' : 'Mahalladagi'} yo‘lovchilarni faqat ko‘ryapsiz. {view === 'toMahalla' ? 'Shaharga' : 'Mahallaga'} yaqinlashganda ular sizga beriladi.</div>}
-          {lead != null && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yetib boryapsiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti, {free} joy.</div>}
+          {soon && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">{jobs.length > 1 ? 'Keyingi yo‘lovchi sizni kutyapti. Avval mashinadagini yetkazing.' : 'Safar tugay deb qoldi: keyingi buyurtma qidirilyapti.'}</div>}
+          {lead != null && !soon && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">Yetib boryapsiz: {dir === 'toMahalla' ? 'mahallaga qaytishga' : 'shaharga qaytishga'} odam qidirilyapti, {free} joy.</div>}
           {!only && <div className="rounded-xl bg-navy px-3 py-2 text-center text-sm font-bold text-white" role="status">Siz boshqa oynada ham ishdasiz. Yo‘lovchilar o‘sha oynadagi joyingizni ko‘radi.<button onClick={() => { setSimPos(null); setBoot(Math.max(Date.now(), live.bootOf(me.id) + 1)); }} className="ml-2 h-9 rounded-lg bg-brand px-3 font-extrabold text-ink">Shu yerda ishlash</button></div>}
           {status !== 'ulandi' && <div className="rounded-xl bg-red-700 px-3 py-2 text-center text-sm font-bold text-white" role="status">{status === 'ulanmoqda' ? 'Serverga ulanmoqda…' : 'Internet yo‘q. Buyurtmalar kelmaydi.'}</div>}
           {gps.error && !sim && <button onClick={() => setPlacing('car')} className="rounded-xl bg-gold-soft px-3 py-2 text-left text-sm font-semibold text-gold-ink">{gps.error} <u>Joyimni xaritada ko‘rsatish</u></button>}
@@ -742,7 +748,7 @@ export default function Haydovchi() {
               return (
                 <div key={j.id} className="flex flex-none flex-col gap-2.5 rounded-2xl border-[1.5px] border-line p-3">
                   <div className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1"><span className="block truncate text-base font-extrabold">{j.forName ?? j.pname}, {j.seats} kishi</span><span className="block truncate text-sm text-ink-2">{j.assign?.seatIds?.length ? `${j.assign.seatIds.join(', ')}-joy, ` : ''}{som(j.price)}{j.cash ? <b className="text-brand-ink">, cashbackdan to‘landi</b> : ''}</span>{j.door && <span className="block truncate text-[13px] font-bold">{j.dir === 'toMahalla' ? 'Uyigacha olib boring' : 'Uyidan olib keting'}: {fmtKm(j.door.m)} ichkarida</span>}{!j.lineId && <span className="block truncate text-[13px] font-bold">{j.meter ? (j.state === 'riding' ? `Yo‘lni yo‘lovchi ko‘rsatadi. ${fmtKm(j.run)} yurildi` : 'Yo‘lni yo‘lovchi ko‘rsatadi') : `Butun mashina, ${fmtKm(j.km * 1000)}: ${j.drop.label}`}</span>}{!j.waiting && j.waitFee > 0 && <span className="block text-[13px] font-bold">Kutish {Math.floor(j.waitSec / 60)} daqiqa, {som(j.waitFee)} qo‘shilgan</span>}{(j.state === 'taken' || (j.state === 'arrived' && (people[j.id] || j.assign?.park))) && <span className="block text-[13px] font-bold text-brand-ink">{!phase.includes(j) ? 'Qaytishda olasiz' : people[j.id] ? (people[j.id].m <= 30 ? (j.lineId && !j.door ? 'Bekatda kutyapti' : 'Shu yerda kutyapti') : j.assign?.park ? `${Math.max(1, Math.ceil(people[j.id].sec / 60))} daqiqada yetib keladi, ${fmtKm(people[j.id].m)} qoldi` : `Bekatgacha ${fmtKm(people[j.id].m)}, ${Math.max(1, Math.ceil(people[j.id].sec / 60))} daqiqa piyoda`) : onRoadText(j, now)}</span>}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-base font-extrabold">{j.forName ?? j.pname}, {j.seats} kishi</span><span className="block truncate text-sm text-ink-2">{j.assign?.seatIds?.length ? `${j.assign.seatIds.join(', ')}-joy, ` : ''}{som(j.price)}{j.cash ? <b className="text-brand-ink">, cashbackdan to‘landi</b> : ''}</span>{j.door && <span className="block truncate text-[13px] font-bold">{j.dir === 'toMahalla' ? 'Uyigacha olib boring' : 'Uyidan olib keting'}: {fmtKm(j.door.m)} ichkarida</span>}{!j.lineId && <span className="block truncate text-[13px] font-bold">{j.meter ? (j.state === 'riding' ? `Yo‘lni yo‘lovchi ko‘rsatadi. ${fmtKm(j.run)} yurildi` : 'Yo‘lni yo‘lovchi ko‘rsatadi') : `Butun mashina, ${fmtKm(j.km * 1000)}: ${j.drop.label}`}</span>}{!j.waiting && j.waitFee > 0 && <span className="block text-[13px] font-bold">Kutish {Math.floor(j.waitSec / 60)} daqiqa, {som(j.waitFee)} qo‘shilgan</span>}{(j.state === 'taken' || (j.state === 'arrived' && (people[j.id] || j.assign?.park))) && <span className="block text-[13px] font-bold text-brand-ink">{!phase.includes(j) ? j.lineId ? 'Qaytishda olasiz' : 'Shu safardan keyin olasiz' : people[j.id] ? (people[j.id].m <= 30 ? (j.lineId && !j.door ? 'Bekatda kutyapti' : 'Shu yerda kutyapti') : j.assign?.park ? `${Math.max(1, Math.ceil(people[j.id].sec / 60))} daqiqada yetib keladi, ${fmtKm(people[j.id].m)} qoldi` : `Bekatgacha ${fmtKm(people[j.id].m)}, ${Math.max(1, Math.ceil(people[j.id].sec / 60))} daqiqa piyoda`) : onRoadText(j, now)}</span>}</span>
                     {j.state !== 'riding' && <><CallButton onClick={() => setCallFor(j.id)} />
                     <ChatButton n={unread(j.id)} onClick={() => setChat(j.id)} /></>}
                   </div>
@@ -820,6 +826,7 @@ export default function Haydovchi() {
       {blackOpen && line && <BlackSheet me={{ id: me.id, plate: me.plate ?? '', vehicle: me.vehicle! }} line={line} onDone={(t) => { setBlackOpen(false); flash(t, 5000); }} onClose={() => setBlackOpen(false)} />}
       {plansOpen && share <= 0 && <Overlay title="Rejali reyslar" onClose={() => setPlansOpen(false)}><ShareNote id={me.id} /></Overlay>}
       {plansOpen && share > 0 && <DriverPlans onCall={(p, b) => { setPlansOpen(false); setCallFor(`p${p.id}${b.pid}`); }} me={me} line={line ?? home} dir={dir} busy={jobs.length > 0} onStart={startPlan} onClose={() => setPlansOpen(false)} />}
+      {homeAsk && <Overlay title="Uyim qaysi mahallada" onClose={() => setHomeAsk(false)}><MahallaPicker gps={gps.pos} gpsError={gps.error} extra={live.mfyCoords} onPick={(d, m) => { live.setProfile({ ...me, mahalla: m.n, mahallaId: m.id, districtId: d.id }); setHomeAsk(false); flash(`${m.n} saqlandi`); }} /></Overlay>}
       {lineSheet && <LinePicker title="Qaysi yo‘nalishda yurasiz?" lines={myLines} at={mahallaCoord(me.mahallaId, live.mfyCoords) ?? pos} mfy={me.mahallaId} current={line?.id} onPick={(l) => { live.setProfile({ ...me, lineId: l.id }); setOff(''); setLineSheet(false); }} onClose={() => setLineSheet(false)} />}
       {trips && <Trips earn now={now} rows={log.map((t) => ({ id: t.id, ts: t.ts, price: t.price, t: `${t.name}, ${t.seats} kishi${t.rating ? `, ★ ${t.rating}` : ''}`, s: `${t.from} → ${t.to}` }))} onClose={() => setTrips(false)} />}
       {menu && (
@@ -828,6 +835,7 @@ export default function Haydovchi() {
             <p className="text-[15px] text-ink-2">{isDamas ? (svc.line ? 'Damas, ' : '') : 'Yengil avto, '}{me.plate}{line ? `. ${lineTitle(line)}` : ''}{me.model ? `. ${me.model}${comfort && svc.free ? ', Komfort' : ''}` : ''}{score ? `. ${stars(score)} (${score.n} ta baho)` : ''}</p>
             <button onClick={() => { setMenu(false); setTrips(true); }} className="flex items-center gap-3 rounded-2xl bg-brand-soft px-3.5 py-3 text-left"><span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand text-ink"><Icon name="chart" size={24} /></span><span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-bold text-ink-2">Bugungi tushum, {today.length} ta safar</span><b className="block text-2xl text-brand-ink">{som(sum(today))}</b></span><Icon name="next" size={18} className="flex-none text-ink-3" /></button>
             <MyStars score={score} list={live.starsOf(me.id)} act={live.actOf(me.id)} />
+            <button onClick={() => { setMenu(false); setHomeAsk(true); }} className="flex items-center gap-3 rounded-2xl bg-bg px-3.5 py-3 text-left"><span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon name="home" size={22} /></span><span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-bold text-ink-2">Uyim qaysi mahallada</span><b className="block truncate text-base">{me.mahalla ?? 'Tanlanmagan'}</b><span className="block text-[13px] text-ink-2">Shu tomonga ketadigan yo‘lovchi birinchi sizga taklif qilinadi</span></span><Icon name="next" size={18} className="flex-none text-ink-3" /></button>
             <Prefs driver />
             {pul.on ? <button onClick={() => { setMenu(false); setWallet(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-bg px-3.5 py-2.5 text-left"><span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon name="wallet" size={24} /></span><span className="min-w-0 flex-1 leading-tight"><span className="block text-sm font-bold text-ink-2">Hisobim</span><b className={`text-2xl ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}>{som(balance(live.walletOf(me.id))).replace('-', '−')}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button>
             : pul.ref > 0 || driverCash(live.walletOf(me.id)) > 0 ? <button onClick={() => { setMenu(false); setCashOpen(true); }} className="flex items-center justify-between gap-3 rounded-2xl bg-bg px-3.5 py-2.5 text-left"><span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-soft text-brand-ink"><Icon name="coins" size={24} /></span><span className="min-w-0 flex-1 leading-tight"><span className="block text-sm font-bold text-ink-2">Cashback</span><b className="text-2xl">{som(driverCash(live.walletOf(me.id)))}</b></span><span className="flex items-center gap-1 text-sm font-extrabold text-brand-ink">Batafsil<Icon name="next" size={18} /></span></button> : null}

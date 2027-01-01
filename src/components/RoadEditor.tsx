@@ -30,6 +30,7 @@ export function RoadEditor({ say }: { say: (t: string) => void }) {
   const [pts, setPts] = useState<LatLng[]>([]); // ko'cha bo'ylab chizilgan yo'l
   const [test, setTest] = useState<RouteResult | null>(null);
   const [sel, setSel] = useState<string | null>(null);
+  const [still, setStill] = useState(false); // birinchi bosishdan keyin xarita o'zi siljimaydi
   const [err, setErr] = useState<string | null>(null);
   const [lines, setLines] = useState<NetLine[]>([]);
   useEffect(() => {
@@ -59,7 +60,7 @@ export function RoadEditor({ say }: { say: (t: string) => void }) {
   }, [taps, mode, cfg.roads]);
   const reset = (m: Mode = mode) => { setMode(m); setTaps([]); setPts([]); setErr(null); setSel(null); };
   async function tap(raw: LatLng, px: number) {
-    setErr(null);
+    setErr(null); setStill(true);
     if (!taps.length && mode !== 'test') {
       const hit = list.map((r) => ({ r, m: onPath(r.pts, raw).m })).sort((a, b) => a.m - b.m)[0];
       if (hit && (hit.r.pts.length > 1 ? hit.m : meters(hit.r.pts[0], raw)) < Math.min(px * 0.6, 60)) { setSel(hit.r.id); return; }
@@ -86,7 +87,7 @@ export function RoadEditor({ say }: { say: (t: string) => void }) {
   return (
     <div className="absolute inset-0 flex flex-col">
       <div className="map-tap relative min-h-0 flex-1">
-        <LiveMap marks={marks} net={net} route={test?.points ?? null} fitKey={lines.length ? 'yo' : null} fitPts={lines.flatMap((l) => l.pts)} onMapClick={tap} topPad={150} />
+        <LiveMap marks={marks} net={net} route={test?.points ?? null} fitKey={lines.length && !still ? 'yo' : null} fitPts={lines.flatMap((l) => l.pts)} onMapClick={tap} topPad={150} />
         <div className="absolute left-3 right-3 top-3 z-[500] mx-auto flex max-w-[680px] flex-col gap-2.5 rounded-2xl bg-white p-3 shadow-xl">
           <div role="radiogroup" aria-label="Yo‘l bilan nima qilinadi" className="grid grid-cols-2 gap-1 rounded-2xl bg-soft p-1 sm:grid-cols-6">
             {MODES.map(([k, t]) => <button key={k} role="radio" aria-checked={mode === k} onClick={() => reset(k)} className={`min-h-11 rounded-xl px-2 text-sm font-extrabold leading-tight ${mode === k ? 'bg-white shadow-sm' : 'text-ink-2'}`}>{t}</button>)}

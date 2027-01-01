@@ -60,6 +60,8 @@ export const DEFAULT_CONFIG: Config = {
   comePerKm: 1000, // sinov qiymati
   homeStep: 500,
   homeFee: 2000, // sinov qiymati
+  outMul: 1.2,
+  localMin: 5,
   waitLine: 0, // admin kiritadi
   waitFree: 0,
   commissionPct: 5,

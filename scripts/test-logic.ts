@@ -31,7 +31,7 @@ import { applyMessage } from '../src/live/LiveStore';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../src/live/config';
 import { MAHALLAS, describe, districtAt, guessMahalla, norm } from '../src/live/mahallas';
 import { findAddress, readBook, splitHouse, withSpots } from '../src/live/address';
-import { billOf, meterPrice, startWait, stepMeter, stopWait, waitFee } from '../src/live/bill';
+import { billed, billOf, meterPrice, outMeters, startWait, stepMeter, stopWait, waitFee } from '../src/live/bill';
 import { ownFoot, setFoot } from '../src/live/foot';
 import { autoStops, addWay, boardStops, dirAtEnd, dirFor, passedBy, nearestStop, lanes, lineColor, linesHere, linesNear, snapStop, unspur } from '../src/live/lines';
 import { planSeats } from '../src/live/plans';
@@ -237,6 +237,18 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
     const go = stepMeter(w, { state: 'riding' }, at(5), 186_000).m, far = stepMeter(w, { state: 'arrived' }, at(400), 186_000);
     check('Kutish: «Ketdik» yoki mashina yursa o‘zi to‘xtaydi', !go.w!.on && !far.m.w!.on && !!far.stopped && Math.round(stopWait(go, 500_000).w!.n) === 186);
     check('Kutish: yakuniy narx o‘zgarmaydi, narxi yo‘q bo‘lsa pul yozilmaydi', billOf({ price: 1, wr: 500 }, w, 9000).price === 9000 && billOf({ price: 12000 }, w).price === 12000);
+  }
+  // Shahardan tashqari baravar va shu tomonlik haydovchi
+  {
+    const C = { lat: 41.5506, lng: 60.6317 }, X = { lat: 41.4746, lng: 60.7768 }, all = Math.hypot((C.lat - X.lat) * 111320, (C.lng - X.lng) * 83300), out = outMeters([C, X]);
+    check('Shahardan tashqari: yo‘lning shahar ichidagi qismi oddiy narxda', out > all * 0.4 && out < all * 0.95 && outMeters([C, { lat: 41.552, lng: 60.633 }]) === 0);
+    check('Shahardan tashqari: 10 km dan 5 km tashqarida, 1,2 baravar = 11 km', billed(10_000, 5000, 1.2) === 11_000 && billed(10_000, 5000, 1) === 10_000 && meterPrice({ km: 2500, min: 5000, come: 0, mul: 1.2 }, 10_000, 5000) === 27_500);
+    const car = (id: string, m: number, x = {}) => ({ id, name: id, vehicle: 'yengil' as const, plate: '', capacity: 4, free: 4, online: true, lat: C.lat + m / 111320, lng: C.lng, ts: 1000, seen: 1000, ...x });
+    const o = { id: 'o', pid: 'p', pname: '', vehicle: 'yengil' as const, seats: 4, pickup: { ...C, label: '' }, drop: { ...X, label: '' }, km: 16, price: 40000, status: 'open' as const, ts: 1 }, local = { is: (d: { id: string }) => d.id === 'xonqa', sec: 300 };
+    const go = (l: ReturnType<typeof car>[], no: string[] = []) => nextOfferTarget(o, l, no, 1000, [], 20, () => 100, local)?.id;
+    check('Shu tomonlik haydovchi: 5 daqiqagacha kech yetsa ham birinchi', go([car('yaqin', 300), car('xonqa', 1800)]) === 'xonqa');
+    check('Shu tomonlik haydovchi: juda uzoq bo‘lsa avval yaqiniga, u olmasa unga', go([car('yaqin', 300), car('xonqa', 6000)]) === 'yaqin' && go([car('yaqin', 300), car('xonqa', 6000)], ['yaqin']) === 'xonqa');
+    check('Shu tomonlik haydovchi: 2 daqiqada bo‘shaydigani ham hisobga olinadi', go([car('yaqin', 300), car('xonqa', 9000, { lead: 120, end: { lat: C.lat + 0.004, lng: C.lng } })]) === 'xonqa' && go([car('yaqin', 300), car('xonqa', 1800)], ['xonqa']) === 'yaqin');
   }
   // Manzil qidiruvi
   {
