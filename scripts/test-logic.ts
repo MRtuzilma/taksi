@@ -23,7 +23,7 @@ import { autoSur, fuelPct, noWeather, withSur } from '../src/live/market';
 import { advance, push, shownAt, track } from '../src/live/motion';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { findRoute, mudOf, patchGraph, readGraph } from '../src/live/offlineRouter';
+import { armsAt, findRoute, mudOf, patchGraph, readGraph } from '../src/live/offlineRouter';
 import { addYur, dirtPass, learnedTurns, mudSince, openDirt, skippedTurn, soaked, softFix, tookTurn, type Trail } from '../src/live/learn';
 import { addYog, askRain, mudAtPlace, mudMap, saysOf, sinceAt } from '../src/live/rain';
 import { signsOf, turnSide } from '../src/live/signs';
@@ -782,6 +782,28 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
       check('Belgi: «faqat shu tomonga» boshqa tomonga burdirmaydi, ruxsat etilgan burilish esa qoladi', t1 > 20 && good >= t1 * 0.95 && keep >= t1 * 0.9 && other === t1);
       check('Belgi: katta yo‘l yopilsa, ikkala qatnov qismi ham yopiladi', cl > 10 && clOk >= cl * 0.9);
       check('Belgi: ta’mirdagi yo‘l sekinroq hisoblanadi yoki chetlab o‘tiladi', wkOk === wk); }
+    // Qayrilish joyi, to'siq, ikki tomonlama, asosiy yo'l, turar joy, temir yo'l
+    { let u1 = 0, uOk = 0, d1 = 0, dOk = 0, c1 = 0, cOk = 0, w1 = 0, wOk = 0, o1 = 0, oOk = 0, l1 = 0, lOk = 0, r1 = 0, rOk = 0;
+      for (let k = 0; k < 500 && u1 < 40; k++) {
+        const a = { lat: 41.535 + rn() * 0.04, lng: 60.6 + rn() * 0.06 }, b = { lat: 41.535 + rn() * 0.04, lng: 60.6 + rn() * 0.06 }, r = findRoute(g, a, b); if (!r || r.meters < 1800) continue;
+        const M = pathLength(r.road) / 2, mid = placeOn(r.road, M), ahead = placeOn(r.road, M + 20), behind = placeOn(r.road, M - 250), h = (Math.atan2((ahead.lng - mid.lng) * 0.75, ahead.lat - mid.lat) * 180) / Math.PI, seg = sub(r.road, M - 60, M + 60);
+        u1++;
+        const from = placeOn(r.road, M - 150), was = findRoute(g, from, behind, false, h), now2 = findRoute(patchGraph(g, [{ id: 'z', kind: 'uturn', pts: [mid] }]), from, behind, false, h); if (was && now2) { if (now2.meters <= was.meters * 1.1 + 5 || onPath(now2.road, mid).m < 25) uOk++; if (now2.meters < was.meters - 100) d1++; }
+        const C = findRoute(patchGraph(g, [{ id: 'z', kind: 'cut', pts: [mid] }]), a, b); c1++; if (C && onPath(C.road, mid).m > 1.5) cOk++;
+        const P2 = patchGraph(g, [{ id: 'z', kind: 'living', pts: seg }]), L = findRoute(P2, a, b); l1++; if (L && (L.seconds > r.seconds + 1 || !uses(L.road, seg))) lOk++;
+        const T = findRoute(patchGraph(g, [{ id: 'z', kind: 'info', s: 'rail', pts: [mid] }]), a, b); r1++; if (T && (T.seconds > r.seconds + 40 || onPath(T.road, mid).m > 5)) rOk++;
+        const s = findRoute(g, a, b, true)!, sm = placeOn(s.road, pathLength(s.road) / 2); if (onPath(r.road, sm).m > 60) { w1++; const q = findRoute(patchGraph(g, [{ id: 'z', kind: 'prior', pts: s.road }]), a, b); if (q && onPath(q.road, sm).m < 5) wOk++; }
+      }
+      const ones: number[] = []; for (let u = 0; u < g.n; u++) for (let e = g.off[u]; e < g.off[u + 1]; e++) if (g.flag[e] & 1 && meters({ lat: g.lat[u], lng: g.lng[u] }, { lat: g.lat[g.tgt[e]], lng: g.lng[g.tgt[e]] }) > 90) ones.push(e);
+      for (let k = 0; k < 40; k++) { const e = ones[Math.floor(rn() * ones.length)]; let u = 0; while (g.off[u + 1] <= e) u++; const A = { lat: g.lat[u], lng: g.lng[u] }, B = { lat: g.lat[g.tgt[e]], lng: g.lng[g.tgt[e]] }, p = placeOn([A, B], 15), q = placeOn([A, B], meters(A, B) - 15); o1++; const x = findRoute(patchGraph(g, [{ id: 'z', kind: 'two', pts: [A, B] }]), p, q); if (x && x.meters < meters(p, q) * 1.1 + 5) oOk++; }
+      console.log({ u1, uOk, qisqardi: d1, c1, cOk, l1, lOk, r1, rOk, w1, wOk, o1, oOk }); void dOk;
+      check('Belgi: qayrilish joyida orqaga burilinadi, yo‘l qisqaradi', uOk >= u1 * 0.95 && d1 > u1 * 0.4);
+      check('Belgi: to‘siq qo‘yilgan joydan o‘tilmaydi', cOk === c1);
+      check('Belgi: turar joy va temir yo‘l vaqtni uzaytiradi yoki chetlab o‘tiladi', lOk >= l1 * 0.95 && rOk >= r1 * 0.95);
+      check('Belgi: asosiy yo‘l afzal bo‘ladi', w1 > 5 && wOk >= w1 * 0.5);
+      check('Belgi: ikki tomonlama yo‘lda qarshi tomonga ham yuriladi', oOk >= o1 * 0.95);
+      let t3 = 0, a3 = 0, both3 = 0; for (let k = 0; k < 300 && t3 < 60; k++) { const r = findRoute(g, { lat: 41.535 + rn() * 0.04, lng: 60.6 + rn() * 0.06 }, { lat: 41.535 + rn() * 0.04, lng: 60.6 + rn() * 0.06 }), c = r?.turns.find((q) => q.kind === 'left' || q.kind === 'right'); if (!c) continue; t3++; const x = armsAt(g, { lat: c.lat + 5e-5, lng: c.lng }, 60); if (x && x.arms.length >= 3 && x.arms.length <= 6) a3++; if (x && x.arms.filter((q) => q.into).length >= 2 && x.arms.filter((q) => q.out).length >= 2) both3++; }
+      console.log({ t3, a3, both3 }); check('Belgi: chorraha bosilsa, unga kiradigan ko‘chalar topiladi', a3 >= t3 * 0.9 && both3 >= t3 * 0.9); }
     // Uzun qishloq ko'chasi: o'rtasidan ikkala tomonga ham to'g'ri chiqiladi, narigi uchigacha borib qaytilmaydi
     let long = 0, straight = 0;
     for (let u = 0; u < g.n && long < 60; u++) for (let e = g.off[u]; e < g.off[u + 1]; e++) { const v = g.tgt[e], A = { lat: g.lat[u], lng: g.lng[u] }, B = { lat: g.lat[v], lng: g.lng[v] }, L = meters(A, B); if (L < 900 || u > v || g.flag[e] & 5) continue; const at = (k: number) => ({ lat: A.lat + (B.lat - A.lat) * k, lng: A.lng + (B.lng - A.lng) * k }); const x = findRoute(g, at(0.3), at(0.1)), y = findRoute(g, at(0.7), at(0.9)); long++; if (x && y && x.meters < L * 0.25 && y.meters < L * 0.25) straight++; }

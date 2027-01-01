@@ -5,7 +5,7 @@ import type { LatLng, RoadFix } from './types';
 import { onPath } from './walk';
 
 export type Info = 'stop' | 'give' | 'main' | 'nostop' | 'nopass' | 'round' | 'kids' | 'bump' | 'rail' | 'curve' | 'slip';
-export type SignName = 'back' | 'left' | 'right' | 'fwd' | 'ban' | 'one' | 'in' | 'closed' | 'works' | 'zebra' | 'zebracam' | `m${'s' | 'l' | 'r' | 'sl' | 'sr' | 'lr'}` | Info | `v${number}`;
+export type SignName = 'back' | 'left' | 'right' | 'fwd' | 'ban' | 'one' | 'in' | 'closed' | 'works' | 'zebra' | 'zebracam' | 'uturn' | 'cut' | 'two' | 'living' | 'belt' | `m${'s' | 'l' | 'r' | 'sl' | 'sr' | 'lr'}` | Info | `v${number}`;
 export const SPEEDS = [5, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 const ring = (x: string) => `<circle cx="17" cy="17" r="14.5" fill="#fff" stroke="#D63A2C" stroke-width="4"/>${x}`, cross = '<path d="M7.5 7.5l19 19" stroke="#D63A2C" stroke-width="3"/>';
 const ink = (d: string, w = 2.6) => `<path d="${d}" stroke="#101817" stroke-width="${w}"/>`;
@@ -28,6 +28,11 @@ const ART: Record<string, string> = {
   msl: must('M21 26V9M17 12.800l4-4 4 4M21 21.500H10M13 17.800l-3.700 3.700 3.700 3.700'),
   mlr: must('M17 26v-9.500M8.500 16.500h17M12 12.800l-3.700 3.700 3.700 3.700M22 12.800l3.700 3.700-3.700 3.700'),
   round: must('M12.300 11.200a8 8 0 0 1 11.800 2.400M24.600 9.300l-.3 4.500-4.400-.6M25 18.500a8 8 0 0 1-8.200 6.500M20 28l-3.400-3.100 3-3.200M10.800 22.500A8 8 0 0 1 9.700 14M6.300 16.800L9.800 14l2.400 3.800').replace('stroke-width="3"', 'stroke-width="2.300"'),
+  uturn: '<rect x="3" y="3" width="28" height="28" rx="6" fill="#2F6BD8" stroke="#fff" stroke-width="2"/><path d="M21.500 25.500V14a4.700 4.700 0 0 0-9.400 0v8M8.300 18.600l3.800 4 3.800-4" stroke="#fff" stroke-width="3.200"/>',
+  cut: '<rect x="3" y="3" width="28" height="28" rx="6" fill="#2F6BD8" stroke="#fff" stroke-width="2"/><path d="M17 27V13.500" stroke="#fff" stroke-width="5" stroke-linecap="butt"/><path d="M9 11h16" stroke="#D63A2C" stroke-width="5.500" stroke-linecap="butt"/>',
+  two: '<rect x="3" y="3" width="28" height="28" rx="6" fill="#2F6BD8" stroke="#fff" stroke-width="2"/><path d="M12 25V10M8 13.800L12 9.500l4 4.300M22 9.500V24M18 20.200l4 4.300 4-4.300" stroke="#fff" stroke-width="2.800"/>',
+  living: '<rect x="2.500" y="4" width="29" height="26" rx="5" fill="#2F6BD8" stroke="#fff" stroke-width="2"/><path d="M15 25v-8.500l6-5 6 5V25z" fill="#fff"/><path d="M19.500 25v-4.500h3V25" fill="#2F6BD8"/>' + walker(6.300, 11.500, 0.72, '#fff'),
+  belt: '<rect x="2.500" y="2.500" width="29" height="29" rx="8" fill="#D63A2C" stroke="#fff" stroke-width="2"/><circle cx="15" cy="10" r="3.600" fill="#fff"/><path d="M8 27v-5.500a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6V27z" fill="#fff"/><path d="M19.500 16L9.500 27" stroke="#101817" stroke-width="2.600"/><rect x="23.300" y="10" width="5" height="9" rx="1.300" fill="#fff"/><path d="M25 17.300h1.600" stroke="#D63A2C" stroke-width="1.200"/>',
   closed: '<path d="M8 21v8M26 21v8" stroke="#5B6664" stroke-width="3"/><rect x="2" y="7" width="30" height="14" rx="3" fill="#fff" stroke="#D63A2C" stroke-width="2.400"/><path d="M6 19.500l6-11h5l-6 11zM16 19.500l6-11h5l-6 11z" fill="#D63A2C"/>',
   works: warn(`<circle cx="15" cy="13.200" r="1.900" fill="#101817"/>${ink('M14.500 16.500l-1.500 4.200-2.500 4.800M13 20.700l3.700 4.800M14.500 17l4.500 2.500M16.500 16l5.500 9', 1.900)}<path d="M20.500 26a3.500 3.500 0 0 1 6.500 0z" fill="#101817"/>`, '#FFD23E'),
   zebra, zebracam: `${zebra}<g><rect x="18.500" y="1.500" width="14" height="10.500" rx="3" fill="#D63A2C" stroke="#fff" stroke-width="1.600"/><circle cx="25.500" cy="6.800" r="2.500" fill="#fff"/></g>`,
@@ -60,7 +65,7 @@ export function turnSide(pts: LatLng[]): 'left' | 'right' | 'fwd' | 'back' {
   const i = turnAt(pts), a = ((dirOf(pts[i], along(pts, i, 15, 1)) - dirOf(along(pts, i, 15, -1), pts[i]) + 540) % 360) - 180;
   return Math.abs(a) > 150 ? 'back' : a > 30 ? 'right' : a < -30 ? 'left' : 'fwd';
 }
-export interface SignAt extends LatLng { id: string; n: SignName; /** faqat bir tomonlama yo'l: o'q qaysi tomonga */ rot?: number }
+export interface SignAt extends LatLng { id: string; n: SignName; /** faqat bir tomonlama yo'l: o'q qaysi tomonga */ rot?: number; /** svetofor yonida turadi */ side?: boolean }
 /** Belgi xaritada qayerda turadi: burilishniki chorrahadan oldin, yopiq yo'lniki ikki boshida, bir tomonlamaniki boshida o'q, oxirida «kirish taqiqlangan» */
 export function signsOf(list: RoadFix[] | undefined): SignAt[] {
   const out: SignAt[] = [];
@@ -69,6 +74,8 @@ export function signsOf(list: RoadFix[] | undefined): SignAt[] {
     if (r.kind === 'info') { if (r.s) out.push({ id: r.id, n: r.s as SignName, lat: r.pts[0].lat, lng: r.pts[0].lng }); continue; }
     const z = r.pts.length - 1, a = r.pts[0], b = r.pts[z], put = (n: SignName, p: LatLng, rot?: number) => out.push({ id: r.id, n, lat: p.lat, lng: p.lng, ...(rot == null ? {} : { rot }) });
     if (r.kind === 'noback') put('back', a);
+    else if (r.kind === 'uturn' || r.kind === 'cut') put(r.kind, a);
+    else if ((r.kind === 'two' || r.kind === 'living' || r.kind === 'prior') && z) { const n = r.kind === 'prior' ? 'main' : r.kind; put(n, a); put(n, b); }
     else if (r.kind === 'noturn' && z > 1) put(turnSide(r.pts), along(r.pts, turnAt(r.pts), 16, -1));
     else if (r.kind === 'must' && z) put(`m${r.dirs ?? 's'}` as SignName, along(r.pts, z, 14, -1));
     else if ((r.kind === 'ban' || r.kind === 'works') && z) { const n = r.kind === 'works' ? 'works' : r.closed ? 'closed' : 'ban'; put(n, a); put(n, b); }

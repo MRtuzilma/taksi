@@ -39,7 +39,7 @@ export function LearnAdmin({ say }: { say: (t: string) => void }) {
             <div key={x.id} className={`flex flex-wrap items-center gap-2 border-b border-hair py-2.5 last:border-0 ${at?.id === x.id ? 'font-bold' : ''}`}>
               <button onClick={() => setSel(x.id)} className="min-w-[180px] flex-1 text-left leading-tight"><b className="block text-[15px]">{describe(x.pts[1])}</b><span className="text-[13px] font-semibold text-ink-2">{x.n} haydovchi burilmagan{x.ok ? `, ${x.ok} tasi burilgan` : ''}. {x.on ? 'Chetlab o‘tilyapti' : 'Kuzatilyapti'}</span></button>
               <span className="flex gap-2"><button onClick={() => { live.dropRoad(x.id); say('O‘chirildi. Marshrut avvalgidek.'); }} className={`${b} border-[1.5px] border-line`}>Noto‘g‘ri</button>
-                <button onClick={() => { live.saveRoad({ id: x.id, kind: 'noturn', pts: x.pts }); say('Doimiy taqiq bo‘ldi: «Yo‘l belgilari»da turadi.'); }} className={`${b} bg-brand text-ink`}>Doimiy taqiq</button></span>
+                <button onClick={() => { live.saveRoad({ id: x.id, kind: 'noturn', pts: x.pts }); say('Doimiy taqiq bo‘ldi: belgilar ro‘yxatida turadi.'); }} className={`${b} bg-brand text-ink`}>Doimiy taqiq</button></span>
             </div>
           ))}</>}
       </section>

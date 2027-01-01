@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.56)
+# SHAHARGA — sinov versiyasi (v0.57)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.57 da nima yangi
+- **Xaritadagi piyodalar yo‘laklari** (`scripts/lights.mjs` → `piyoda.json`, 169 ta): haydovchi ogohlantiriladi. Admin ularni birma-bir ko‘rib chiqib, kamerasi bor-yo‘qligini belgilaydi.
+- **Kamera ikki xil**: oddiy va kamar-telefonni ham tekshiradigan (`Cam.b`, `belt`). Svetofor, piyodalar yo‘lagi va tezlik kamerasida ham belgilanadi.
+- **Belgi qo‘yish qadamma-qadam**: chorraha bosiladi, ko‘chalari o‘q bo‘lib chiqadi (`armsAt`). «Svetofor va kamera» shu oynaga qo‘shildi.
+- **Yangi belgilar**: qayrilish joyi, to‘siq, ikki tomonlama yo‘l, asosiy yo‘l, turar joy dahasi. Temir yo‘l, STOP, maktab va notekis yo‘l ham vaqtga hisoblanadi.
 
 ## v0.56 da nima yangi
 - **Yana belgilar** (jami 25 ta, 4 turda): faqat to‘g‘riga / chapga / o‘ngga va ularning juftlari, aylanma harakat, yo‘l yopiq, yo‘l ta’mirlanyapti, STOP, yo‘l bering, asosiy yo‘l, maktab, notekis yo‘l, temir yo‘l, xavfli burilish, sirpanchiq yo‘l, to‘xtash va quvib o‘tish taqiqlangan.

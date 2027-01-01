@@ -23,7 +23,7 @@ import { badgeColors, topView } from './cars';
 import { SpotGlyph, spotPin, twoLines, type Spot } from './spots';
 import { Icon } from './ui';
 
-export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road' | 'hail' | 'halt' | 'sign' | 'mud';
+export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road' | 'hail' | 'halt' | 'sign' | 'mud' | 'arm';
 export interface Mark {
   id: string;
   lat: number;
@@ -60,6 +60,7 @@ function render(el: HTMLElement, kind: MarkKind, label: string, color?: string) 
     case 'halt': el.className = 'ug-hail ug-halt'; el.innerHTML = `<i></i>${esc ? `<b>${twoLines(esc).join('<br>')}</b>` : ''}`; break;
     case 'sign': { const [n, r] = label.split('|'); el.innerHTML = r ? `<span style="display:block;transform:rotate(calc(${Math.round(Number(r))}deg - var(--bear, 0deg)))">${signSvg(n as SignName)}</span>` : signSvg(n as SignName); break; }
     case 'mud': el.innerHTML = MUD; break;
+    case 'arm': { const [deg, c] = label.split('|'); el.innerHTML = `<span style="display:block;transform:rotate(calc(${Math.round(Number(deg))}deg - var(--bear, 0deg)))"><svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" fill="${c === 'red' ? '#D63A2C' : c === 'on' ? '#066057' : '#2F6BD8'}" stroke="#fff" stroke-width="3.500"/><path d="M23 33V14M15 21.500l8-8 8 8" fill="none" stroke="#fff" stroke-width="4.600" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`; break; }
     case 'road': el.className = 'ug-stop ug-road'; el.innerHTML = `<span></span><b>${esc}</b>`; break;
     case 'city': el.className = 'ug-stop ug-city'; el.innerHTML = `<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.700V21h-3v-2H7v2H4v-2.300A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zm0 3v6h14V6zm2 8.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b>${esc}</b>`; break;
   }
@@ -90,12 +91,12 @@ const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#066057"><pa
 /** Nomi bosilganda chiqadigan belgilar */
 const NAMED = (k: MarkKind) => k === 'stop' || k === 'main' || k === 'walker' || k === 'road' || k === 'city';
 const SIZE: Record<MarkKind, [number, number]> = {
-  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [40, 52], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [40, 52], halt: [20, 20], sign: [34, 34], mud: [32, 32],
+  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [40, 52], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [40, 52], halt: [20, 20], sign: [34, 34], mud: [32, 32], arm: [46, 46],
 };
 
 interface Props {
-  /** Kameralar ham ko'rinsin (haydovchi va admin) */
-  cams?: boolean;
+  /** Kameralar va yo'l belgilari ham ko'rinsin (haydovchi va admin). only — faqat kameralar: belgilarni sahifaning o'zi chizadi */
+  cams?: boolean | 'only';
   /** Pushti talab xaritasi: null — ko'rinmaydi */
   heat?: (LatLng & { w: number })[] | null;
   marks: Mark[];
@@ -370,7 +371,7 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
           m.addSource('yopiq', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'yopiq', type: 'line', source: 'yopiq', minzoom: 11, layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 15, 4.5], 'line-dasharray': [1.6, 1], 'line-opacity': 0.8 } });
           m.addSource('belgi', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          for (const flat of [false, true]) m.addLayer({ id: flat ? 'belgi-oq' : 'belgi', type: 'symbol', source: 'belgi', minzoom: 13.5, filter: flat ? ['has', 'rot'] : ['!', ['has', 'rot']], layout: { 'icon-image': ['get', 'n'], 'icon-rotate': flat ? ['get', 'rot'] : 0, 'icon-rotation-alignment': flat ? 'map' : 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, 0.38, 15, 0.56, 17, 0.9], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+          for (const flat of [false, true]) m.addLayer({ id: flat ? 'belgi-oq' : 'belgi', type: 'symbol', source: 'belgi', minzoom: 13.5, filter: flat ? ['has', 'rot'] : ['!', ['has', 'rot']], layout: { 'icon-image': ['get', 'n'], 'icon-rotate': flat ? ['get', 'rot'] : 0, 'icon-offset': ['case', ['has', 'side'], ['literal', [26, 0]], ['literal', [0, 0]]], 'icon-rotation-alignment': flat ? 'map' : 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, 0.38, 15, 0.56, 17, 0.9], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
           m.addSource('cams', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addSource('route-near', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'near-case', type: 'line', source: 'route-near', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 8.5 } });
@@ -538,13 +539,13 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
   // YO'L BELGILARI: admin qo'ygani haydovchi xaritasida ham turadi
   useEffect(() => {
     const m = map.current; if (!m || !loaded) return;
-    const l: SignAt[] = cams ? [...signsOf(cfg.roads), ...allCams(camsRaw).filter((c) => c.k === 'zebra' || c.k === 'zebracam').map((c): SignAt => ({ id: c.id, n: c.k as SignName, lat: c.lat, lng: c.lng }))] : []; let off = false;
-    (m.getSource('yopiq') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: (cams ? shutWays(cfg.roads) : []).map((r) => ({ type: 'Feature' as const, properties: { c: r.kind === 'works' ? '#E08A00' : '#D63A2C' }, geometry: { type: 'LineString' as const, coordinates: r.pts.map((p) => [p.lng, p.lat]) } })) });
+    const l: SignAt[] = cams ? [...(cams === 'only' ? [] : signsOf(cfg.roads)), ...allCams(camsRaw).flatMap((c): SignAt[] => c.k === 'zebra' || c.k === 'zebracam' ? [{ id: c.id, n: c.k, lat: c.lat, lng: c.lng }] : c.k === 'belt' || c.b ? [{ id: c.id, n: 'belt', lat: c.lat, lng: c.lng, side: c.k === 'light' }] : [])] : []; let off = false;
+    (m.getSource('yopiq') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: (cams && cams !== 'only' ? shutWays(cfg.roads) : []).map((r) => ({ type: 'Feature' as const, properties: { c: r.kind === 'works' ? '#E08A00' : '#D63A2C' }, geometry: { type: 'LineString' as const, coordinates: r.pts.map((p) => [p.lng, p.lat]) } })) });
     Promise.all([...new Set(l.map((s) => s.n))].filter((n) => !m.hasImage(`belgi-${n}`)).map((n) => new Promise<void>((ok) => {
       const img = new Image(102, 102); img.onerror = () => ok();
       img.onload = () => { if (!off && !m.hasImage(`belgi-${n}`)) m.addImage(`belgi-${n}`, img, { pixelRatio: 3 }); ok(); };
       img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(signSvg(n).replace('width="34" height="34"', 'width="102" height="102"'))}`;
-    }))).then(() => { if (!off) (m.getSource('belgi') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: l.map((s) => ({ type: 'Feature' as const, properties: { n: `belgi-${s.n}`, ...(s.rot == null ? {} : { rot: s.rot }) }, geometry: { type: 'Point' as const, coordinates: [s.lng, s.lat] } })) }); });
+    }))).then(() => { if (!off) (m.getSource('belgi') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: l.map((s) => ({ type: 'Feature' as const, properties: { n: `belgi-${s.n}`, ...(s.rot == null ? {} : { rot: s.rot }), ...(s.side ? { side: 1 } : {}) }, geometry: { type: 'Point' as const, coordinates: [s.lng, s.lat] } })) }); });
     return () => { off = true; };
   }, [cfg.roads, camsRaw, cams, loaded]);
 
@@ -553,7 +554,7 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
     const m = map.current; if (!m || !loaded) return;
     const all = allCams(camsRaw), dot = (p: LatLng, on = false) => ({ type: 'Feature' as const, properties: { on }, geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] } });
     (m.getSource('lights') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: allLights(all).map((p) => dot(p)) });
-    (m.getSource('cams') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: cams ? all.filter((c) => c.k === 'light' || c.k === 'speed').map((c) => dot(c, c.k === 'light')) : [] });
+    (m.getSource('cams') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: cams ? all.filter((c) => (c.k === 'light' || c.k === 'speed') && !c.b).map((c) => dot(c, c.k === 'light')) : [] });
   }, [camsRaw, cams, loaded]);
 
   useEffect(() => {

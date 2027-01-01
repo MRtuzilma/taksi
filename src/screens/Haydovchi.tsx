@@ -315,6 +315,8 @@ export default function Haydovchi() {
     const c = camAhead(cams, pos, track.current.dir, gps.speed ?? 11, camTold.current);
     if (!c) return;
     const far = `${Math.max(50, Math.round(c.m / 50) * 50)} metrdan keyin`;
+    const belt = c.c.k === 'belt' || ('b' in c.c && !!c.c.b);
+    if (belt && c.c.k !== 'zebracam') { if (guideOn) say('cambelt', undefined, true); flash(`${far.replace(' keyin', '')}: kamera kamar va telefonni ham tekshiradi${'v' in c.c && c.c.v ? `, ${c.c.v} km/soat` : ''}`, 6000); return; }
     if (c.c.k !== 'speed' && c.c.k !== 'light') { if (guideOn) say(`w_${c.c.k}` as Parameters<typeof say>[0], undefined, true); flash(`${WARN[c.c.k as SignName]}, ${far.replace(' keyin', '')}`, 6000); return; }
     if (guideOn) say(c.c.k === 'speed' ? 'camspeed' : 'cam', undefined, true);
     flash(c.c.k === 'speed' ? `${far} tezlik kamerasi${'v' in c.c && c.c.v ? `, ${c.c.v} km/soat` : ''}` : `${far} svetoforda kamera bor`, 6000);

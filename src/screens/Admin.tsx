@@ -5,7 +5,6 @@ import { Link } from 'react-router-dom';
 import { AdminMap } from '../components/AdminMap';
 import { FootEditor } from '../components/FootEditor';
 import { Spots } from '../components/PlacesAdmin';
-import { CamEditor } from '../components/CamEditor';
 import { LearnAdmin } from '../components/LearnAdmin';
 import { RoadEditor } from '../components/RoadEditor';
 import { brands } from '../live/models';
@@ -54,7 +53,7 @@ const GROUPS = [
   { t: 'Xarita', ic: 'map', subs: [['map', 'Jonli xarita']] },
   { t: 'Haydovchilar', ic: 'wheel', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['blk', 'Chorniy']] },
   { t: 'Yo‘nalishlar', ic: 'route', subs: [['lines', 'Yo‘nalishlar'], ['lock', 'Parollar'], ['mfy', 'Mahallalar'], ['spot', 'Joylar'], ['zone', 'Shahar chegarasi']] },
-  { t: 'Yo‘l va belgilar', ic: 'sign', subs: [['sign', 'Yo‘l belgilari'], ['cam', 'Svetofor va kamera'], ['road', 'Yo‘l chizish'], ['foot', 'Piyoda yo‘lak'], ['learn', 'Loy va aqlli yo‘l']] },
+  { t: 'Yo‘l va belgilar', ic: 'sign', subs: [['sign', 'Belgi, svetofor, kamera'], ['road', 'Yo‘l chizish'], ['foot', 'Piyoda yo‘lak'], ['learn', 'Loy va aqlli yo‘l']] },
   { t: 'Narx va tarif', ic: 'tag', subs: [['price', 'Yo‘l haqi'], ['surge', 'Qo‘shimcha haq'], ['fee', 'Haydovchi tarifi'], ['comfort', 'Komfort modellar']] },
   { t: 'Cashback va o‘yin', ic: 'gift', subs: [['cash', 'Cashback'], ['pulC', 'Hisobot'], ['link', 'Do‘st havolasi'], ['game', 'Yutuqli o‘yin']] },
   { t: 'Sozlama', ic: 'gear', subs: [['svc', 'Taksi turlari'], ['help', 'Yordam va aloqa'], ['more', 'Umumiy']] },
@@ -145,10 +144,9 @@ export default function Admin() {
       {tab === 'zone' && <ZoneEditor say={say} />}
       {tab === 'road' && <RoadEditor key="r" say={say} />}
       {tab === 'sign' && <RoadEditor key="s" signs say={say} />}
-      {tab === 'cam' && <CamEditor say={say} />}
       {tab === 'spot' && <Spots say={say} />}
       {tab === 'foot' && <FootEditor onSave={(f) => { live.saveFoot(f); say('Yo‘lak saqlandi. Yo‘lovchilar endi shu yerdan ham yuradi.'); }} onDrop={(id) => { live.dropFoot(id); say('Yo‘lak o‘chirildi.'); }} />}
-    <div className={`h-full overflow-y-auto ${tab === 'map' || tab === 'foot' || tab === 'road' || tab === 'sign' || tab === 'cam' || tab === 'spot' || tab === 'zone' ? 'hidden' : ''}`}>
+    <div className={`h-full overflow-y-auto ${tab === 'map' || tab === 'foot' || tab === 'road' || tab === 'sign' || tab === 'spot' || tab === 'zone' ? 'hidden' : ''}`}>
       <main className="mx-auto flex max-w-[1100px] flex-col gap-4 p-4 lg:p-6">
         
         {tab === 'lines' && <>
