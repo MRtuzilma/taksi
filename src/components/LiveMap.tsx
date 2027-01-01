@@ -250,13 +250,16 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [free, setFree] = useState(false);
   const hold = () => { aim.current = null; held.current = true; touched.current = Date.now(); setFree(true); };
-  const release = () => { held.current = false; user.current = false; setFree(false); };
+  const release = () => { held.current = false; user.current = false; setFree(false); setSpun(false); };
+  /** Odam xaritani ikki barmoq bilan aylantirgan: kompas tugmasi chiqadi */
+  const [spun, setSpun] = useState(false), needle = useRef<HTMLSpanElement | null>(null);
+  const north = () => { setSpun(false); map.current?.easeTo({ bearing: 0, duration: 400 }); };
   const lastFit = useRef(0);
   // Xarita hozir qayerga ketyapti: panel balandligi shu payt o'zgarsa, harakat yarim yo'lda uzilib qolmasin
   const aim = useRef<{ center: [number, number]; zoom: number; offset?: [number, number]; until: number } | null>(null);
   const fly = (center: [number, number], zoom: number, ms = 700, offset?: [number, number]) => {
     aim.current = { center, zoom, offset, until: Date.now() + ms };
-    map.current?.easeTo({ center, zoom, padding: padRef.current, duration: ms, ...(offset ? { offset } : {}) });
+    map.current?.easeTo({ center, zoom, padding: padRef.current, duration: ms, ...(tiltRef.current ? {} : { bearing: 0 }), ...(offset ? { offset } : {}) });
   };
   const [lift, setLift] = useState(false);
   const tell = () => {
@@ -292,15 +295,16 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
           maxBounds: [[59.6, 40.7], [62.2, 42.3]],
           attributionControl: { compact: true },
           canvasContextAttributes: { antialias: true }, // 3D mashina chetlari silliq chiqsin
-          dragRotate: false,
+          dragRotate: true, // kompyuterda o'ng tugma bilan, telefonda ikki barmoq bilan aylantiriladi
           pitchWithRotate: false,
         });
-        m.touchZoomRotate.disableRotation();
         m.on('click', (e) => clickRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }, 24 * 58700 / 2 ** m.getZoom()));
         // Mashina xarita bilan birga kichrayadi: uzoqdan qaralganda ko'chani to'sib qo'ymaydi
         const far = () => { const z = m.getZoom(), k = carScale(z); box.current?.classList.toggle('ug-far', z < 11.5); box.current?.classList.toggle('ug-small', k < 0.54); box.current?.classList.toggle('ug-tiny', k < 0.4); box.current?.style.setProperty('--veh', String(k)); };
         m.on('zoom', far); far();
-        m.on('rotate', () => box.current?.style.setProperty('--bear', `${m.getBearing()}deg`));
+        m.on('rotate', () => { box.current?.style.setProperty('--bear', `${m.getBearing()}deg`); if (needle.current) needle.current.style.transform = `rotate(${-m.getBearing()}deg)`; });
+        m.on('rotateend', (e) => { if (e.originalEvent) quiet(true, 700); });
+        m.on('rotatestart', (e) => { if (e.originalEvent) { hold(); setSpun(true); quiet(true); } });
         const settle = () => { if (finger.current || !late.current || m.isMoving()) return; late.current = false; m.easeTo({ padding: padRef.current, duration: 250 }); };
         m.on('moveend', () => { if (finger.current) return; setLift(false); tell(); setTimeout(settle); });
         for (const e of ['mousedown', 'touchstart'] as const) m.on(e, () => { finger.current = true; });
@@ -557,7 +561,6 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
     if (!m || !loaded) return;
     m.scrollZoom.disable(); m.touchZoomRotate.disable();
     if (pinned) { m.scrollZoom.enable({ around: 'center' }); m.touchZoomRotate.enable({ around: 'center' }); } else { m.scrollZoom.enable(); m.touchZoomRotate.enable(); }
-    m.touchZoomRotate.disableRotation();
     if (pinned) m.doubleClickZoom.disable(); else m.doubleClickZoom.enable();
   }, [loaded, pinned]);
   // Joy tanlash boshlanganda darhol o'rtadagi nuqtani aytamiz
@@ -576,7 +579,7 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
     let on: { shown: LatLng; deg: number } | undefined, best = 3;
     for (const x of markers.current.values()) { const d = x.kind === 'damas' || x.kind === 'yengil' || x.kind === 'me' ? meters(x.to, c.p) : 9; if (d < best) { best = d; on = x; } }
     const to = on?.shown ?? c.p, at = m.getCenter(), k = 1 - Math.exp(-dt * 4), z0 = m.getZoom(), dz = zoomForSpeed(c.v) - z0, q = padRef.current, q0 = m.getPadding(), mix = (a = 0, b = 0) => a + (b - a) * k;
-    const bear = tiltRef.current && c.v > 2 ? ((((on?.deg ?? 0) - m.getBearing()) % 360) + 540) % 360 - 180 : 0;
+    const bear = tiltRef.current && c.v > 2 ? ((((on?.deg ?? 0) - m.getBearing()) % 360) + 540) % 360 - 180 : tiltRef.current ? 0 : -m.getBearing();
     const off = m.project([to.lng, to.lat]), mid = m.project(at), px = Math.hypot(off.x - mid.x, off.y - mid.y);
     if (px < 0.15 && Math.abs(dz) < 0.12 && Math.abs(bear) < 0.3 && Math.abs((q0.bottom ?? 0) - q.bottom) < 1) return false;
     m.jumpTo({ center: [mix(at.lng, to.lng), mix(at.lat, to.lat)], zoom: Math.abs(dz) < 0.12 ? z0 : z0 + dz * (1 - Math.exp(-dt * 1.1)), bearing: m.getBearing() + bear * (1 - Math.exp(-dt * 2)), padding: { top: mix(q0.top, q.top), bottom: mix(q0.bottom, q.bottom), left: mix(q0.left, q.left), right: 0 } });
@@ -663,8 +666,9 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
       )}
       <div className="hush absolute right-3 z-[450] flex flex-col items-end gap-2" style={{ bottom: pad.bottom + (panel ? 14 : 44) }}>
         {gift && <button aria-label="Yutuqli o‘yin" onClick={gift.open} className="mb-1 flex flex-col items-end gap-1"><span className="relative flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-white shadow-md"><Gift size={36} />{gift.play && <span className="ug-play absolute inset-0 flex items-center justify-center rounded-2xl bg-[#071F1D99]"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#FFC61A" /><path d="M9.500 7.500v9l7-4.500z" fill="#066057" /></svg></span>}</span>{gift.note && <span className={`whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-extrabold leading-none shadow ${gift.play ? 'bg-[#FFC61A] text-[#101817]' : 'bg-white'}`}>{gift.note}</span>}</button>}
-        {panel && tall - pad.bottom - pad.top > (gift ? 212 : 130) && <button aria-pressed={tilt} aria-label="3D ko‘rinish" onClick={() => setLook({ tilt: !tilt })} className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-extrabold shadow-md ${tilt ? 'bg-brand text-ink' : 'bg-white'}`}>3D</button>}
-        <div className={`flex-col overflow-hidden ${tall - pad.bottom - pad.top < (gift ? 317 : 235) ? 'hidden' : 'flex'} rounded-2xl shadow-md`}>
+        {spun && <button aria-label="Xaritani shimolga to‘g‘rilash" onClick={north} className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white shadow-md"><span ref={(el) => { needle.current = el; if (el && map.current) el.style.transform = `rotate(${-map.current.getBearing()}deg)`; }} className="flex"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2l4.500 11h-9z" fill="#D4574E" /><path d="M13 24l4.500-11h-9z" fill="#98A5A2" /></svg></span></button>}
+        {panel && tall - pad.bottom - pad.top > (gift ? 212 : 130) + (spun ? 52 : 0) && <button aria-pressed={tilt} aria-label="3D ko‘rinish" onClick={() => setLook({ tilt: !tilt })} className={`flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-extrabold shadow-md ${tilt ? 'bg-brand text-ink' : 'bg-white'}`}>3D</button>}
+        <div className={`flex-col overflow-hidden ${tall - pad.bottom - pad.top < (gift ? 317 : 235) + (spun ? 52 : 0) ? 'hidden' : 'flex'} rounded-2xl shadow-md`}>
           <button aria-label="Kattalashtirish" onClick={() => zoom(1)} className={`${ctl} border-b border-line text-2xl font-bold`}>+</button>
           <button aria-label="Kichiklashtirish" onClick={() => zoom(-1)} className={`${ctl} text-2xl font-bold`}>−</button>
         </div>

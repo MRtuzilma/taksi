@@ -1,6 +1,11 @@
-# SHAHARGA — sinov versiyasi (v0.52)
+# SHAHARGA — sinov versiyasi (v0.53)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.53 da nima yangi
+
+- Haydovchi: ishga chiqish surib yoqiladi (`WorkSwitch`), bir bosishda o'chadi. Xarita surilganda Shaharga/Mahallaga, tungi rejim va AI tugmalari ham yashirinadi (`hush`).
+- Xarita ikki barmoq bilan aylantiriladi (2D va 3D), kompas tugmasi shimolga qaytaradi.
 
 ## v0.52 da nima yangi
 

@@ -1,6 +1,7 @@
 // HAYDOVCHI: ishga chiqish, taklif, kutayotgan yo'lovchilar (yashil — bo'sh, sariq — boshqasi olgan),
 // marshrut, avtomatik "yetib keldim", "Ketdik", yakunlash, yo'ldan o'tirganlar, hisob-kitob.
 import { allCams, camAhead } from '../live/cams';
+import { WorkSwitch } from '../components/WorkSwitch';
 import { MahallaPicker } from '../components/MahallaPicker';
 import { billOf, outMeters, clock, startWait, stepMeter, stopWait, waitFee } from '../live/bill';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -629,11 +630,8 @@ export default function Haydovchi() {
         <div className="topbar absolute top-3 z-[500] flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <button aria-label="Menyu" onClick={() => setMenu(true)} className="flex h-12 w-12 flex-none items-center justify-center rounded-[14px] bg-white shadow-md"><Icon name="menu" /></button>
-            <button role="switch" aria-checked={online} disabled={online && jobs.length > 0} onClick={() => { if (online) goOffline(); setOnline(!online); }} aria-label={online ? 'Liniyadasiz, o‘chirish' : 'Liniyaga chiqish'} className={`flex h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-[14px] pl-4 pr-2 shadow-md ${online ? 'bg-brand text-ink' : 'ug-off bg-[#D63A2C] text-[#fff]'}`}>
-              <span className="truncate text-base font-extrabold">{online ? (freeNow ? `${freeNow} joy bo‘sh` : 'Joy to‘ldi') : 'Liniyaga chiqish'}</span>
-              <span className={`flex h-9 w-[62px] flex-none items-center rounded-full px-1 ${online ? 'justify-end bg-[#08857A]' : 'justify-start bg-[#8E1F15]'}`}><span className={`flex h-7 w-7 items-center justify-center rounded-full bg-[#fff] ${online ? 'text-[#08857A]' : 'text-[#D63A2C]'}`}><Icon name="power" size={18} /></span></span>
-            </button>
-            <NightButton className="h-12 w-12 shadow-md" />
+            <WorkSwitch on={online} locked={jobs.length > 0} text={freeNow ? `${freeNow} joy bo‘sh` : 'Joy to‘ldi'} onChange={(v) => { if (!v) goOffline(); setOnline(v); }} />
+            <NightButton className="hush h-12 w-12 shadow-md" />
           </div>
           {!svc.line && !line ? null : off && !isDamas && svc.free && home ? (
             <div className="flex min-h-12 items-center gap-2.5 rounded-[14px] bg-white py-1.5 pl-3 pr-1.5 shadow-md">
@@ -646,7 +644,7 @@ export default function Haydovchi() {
             {!jobs.length && <Icon name="next" className="mr-1 flex-none text-ink-3" />}
           </button>}
           {line && (
-            <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-white p-1 shadow-md">
+            <div className="hush grid grid-cols-2 gap-1 rounded-[14px] bg-white p-1 shadow-md">
               {([['toCity', 'Shaharga', 'city'], ['toMahalla', 'Mahallaga', 'village']] as const).map(([d, l, ic]) => (
                 <button key={d} disabled={oldTrip} aria-pressed={(oldTrip ? back : view) === d} onClick={() => choose(d)} className={`flex h-11 items-center justify-center gap-2 rounded-[11px] text-[15px] font-extrabold ${(oldTrip ? back : view) === d ? (view === dir ? 'bg-brand text-ink' : 'bg-brand-soft text-brand-ink') : 'text-ink-2'}`}><Icon name={ic} size={25} className="flex-none" />{l}</button>
               ))}
@@ -656,7 +654,7 @@ export default function Haydovchi() {
           {!line && canAhead && ahead && !offered && <RoamForecast x={fx} pos={pos} onClose={() => setAhead(false)} />}
           {((pul.on && !jobs.length) || (canAhead && !ahead)) && <div className="flex gap-2">
             {pul.on && !jobs.length && <button onClick={() => setWallet(true)} className={`hush flex h-11 min-w-0 items-center gap-2 rounded-full bg-white px-4 text-[15px] font-extrabold shadow-md ${balance(live.walletOf(me.id)) < 0 ? 'text-red-700' : ''}`}><Icon name="wallet" size={20} className="flex-none text-brand-ink" /><span className="font-semibold text-ink-2">Hisob</span>{som(balance(live.walletOf(me.id))).replace('-', '−')}</button>}
-            {canAhead && !ahead && <AiButton on={false} onClick={() => setAhead(true)} />}
+            {canAhead && !ahead && <span className="hush"><AiButton on={false} onClick={() => setAhead(true)} /></span>}
           </div>}
           {view !== dir && !jobs.length && <div role="status" className="rounded-xl bg-white px-3 py-2 text-sm font-bold leading-snug shadow-md">{view === 'toMahalla' ? 'Shahardagi' : 'Mahalladagi'} yo‘lovchilarni faqat ko‘ryapsiz. {view === 'toMahalla' ? 'Shaharga' : 'Mahallaga'} yaqinlashganda ular sizga beriladi.</div>}
           {soon && <div className="rounded-xl bg-white px-3 py-2 text-sm font-bold shadow-md">{jobs.length > 1 ? 'Keyingi yo‘lovchi sizni kutyapti. Avval mashinadagini yetkazing.' : 'Safar tugay deb qoldi: keyingi buyurtma qidirilyapti.'}</div>}
@@ -787,7 +785,7 @@ export default function Haydovchi() {
             )}
 
             {!jobs.length && !chosen && !list.length && (line || off || !online || !svc.line) && (
-              <p className="text-[15px] text-ink-2">{!online ? 'Liniya o‘chiq, buyurtma kelmaydi. Tepadagi qizil tugmani bosing.' : !pos ? 'Joylashuvingiz aniqlanmoqda…' : line ? `${line.no}-yo‘nalishda ${view === 'toCity' ? 'shaharga' : 'mahallaga'} ketadigan yo‘lovchi hozircha yo‘q. Chaqirsa, ovoz chiqadi.` : 'Buyurtma kutilmoqda.'}</p>
+              <p className="text-[15px] text-ink-2">{!online ? 'Liniya o‘chiq, buyurtma kelmaydi. Tepadagi qizil tugmani o‘ngga suring.' : !pos ? 'Joylashuvingiz aniqlanmoqda…' : line ? `${line.no}-yo‘nalishda ${view === 'toCity' ? 'shaharga' : 'mahallaga'} ketadigan yo‘lovchi hozircha yo‘q. Chaqirsa, ovoz chiqadi.` : 'Buyurtma kutilmoqda.'}</p>
             )}
             {!chosen && !jobs.length && (
               <>
