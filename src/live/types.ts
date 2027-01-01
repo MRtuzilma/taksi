@@ -283,8 +283,10 @@ export interface Assign {
 
 export interface FootPath { id: string; pts: LatLng[]; v?: number; del?: boolean }
 
-/** ADMIN YO'L TUZATISHI (avtomobil uchun): add — xaritada yo'q yo'l, use — shu yo'ldan yursin, ban — shu yo'ldan yurmasin, noback — bu joyda orqaga qayrilmasin (bitta nuqta) */
-export interface RoadFix { id: string; kind: 'add' | 'use' | 'ban' | 'noback'; pts: LatLng[]; v?: number; del?: boolean }
+/** QO'SHILGAN JOY: xaritada yo'q do'kon, shifoxona, maktab. ok — admin tasdiqlagan, hammaga ko'rinadi; aks holda yo'lovchi taklifi */
+export interface Spot { id: string; n: string; a?: string; k?: string; lat: number; lng: number; ok?: boolean; by?: string; byName?: string; ts: number; del?: boolean }
+/** ADMIN YO'L TUZATISHI (avtomobil uchun): add — xaritada yo'q yo'l, use — shu yo'ldan yursin, ban — shu yo'ldan yurmasin, noback — bu joyda orqaga qayrilmasin (bitta nuqta), noturn — shu ko'chadan shu ko'chaga burilmasin (chorraha orqali chiziq) */
+export interface RoadFix { id: string; kind: 'add' | 'use' | 'ban' | 'noback' | 'noturn'; pts: LatLng[]; v?: number; del?: boolean }
 /** Tariflar: ko'p chaqirilgani birinchi turadi */
 export type Tier = 'damas' | 'birga' | 'butun' | 'komfort';
 /** Bitta yo'lovchi oylar bo'yicha qaysi tarifni necha marta chaqirgani */

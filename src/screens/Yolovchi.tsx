@@ -105,7 +105,7 @@ export default function Yolovchi() {
   const [guideOn, setGuideOn] = useState(false); // «O'zim ko'rsatib boraman»
   const held = useRef(false); // minish joyi «Qayerga borasiz?» bosilganda turgan joyida qotirilgan
   const [search, setSearch] = useState<Side | null>(null);
-  const [mapPick, setMapPick] = useState<{ side: Side; near: LatLng | null; name?: string } | null>(null);
+  const [mapPick, setMapPick] = useState<{ side: Side; near: LatLng | null; name?: string; add?: boolean } | null>(null);
   const [center, setCenter] = useState<Place | null>(null);
   const [menu, setMenu] = useState(false);
   const [cashOpen, setCashOpen] = useState(false);
@@ -266,6 +266,7 @@ export default function Yolovchi() {
   useEffect(() => { setStopSel(null); }, [line?.id, dir, pickup]);
   const guide = whole && guideOn && !drop;
   const effPickup: Place | null = whole ? point : ends?.pickup ?? null;
+  const mySpots = useMemo(() => live.spots.filter((x) => x.ok || x.by === profile?.id), [live.spots, profile?.id]);
   const toPick = whole && mapPick?.side === 'drop'; // butun mashina: belgi endi boradigan joyni ko'rsatyapti
   const effDrop: Place | null = whole ? (toPick ? center : drop) : ends?.drop ?? null;
   const walk = ends?.walk;
@@ -360,6 +361,7 @@ export default function Yolovchi() {
     });
     live.noteDemand([slotOf(Date.now()), whole ? '' : line?.id ?? '', whole ? '' : endOf(dir), seats, 0, ...round(effPickup)]);
     if (!whole && line && dir === 'toMahalla' && !drop && !wontOk && !home && !byDoor) setAskDrop(id);
+    if (toPick && mapPick?.add && mapPick.name && center) live.saveSpot({ id: newId('j'), n: mapPick.name, lat: center.lat, lng: center.lng, by: profile.id, byName: profile.name, ts: Date.now() });
     if (guide) setGuideOn(false); else if (whole ? effDrop : drop) saveRecent((whole ? effDrop : drop)!);
     if (!whole) sayGo(dir === 'toCity', goesTo(line, dir, goal));
     if (held.current) { held.current = false; setPickup(null); }
@@ -871,7 +873,7 @@ export default function Yolovchi() {
         onLocate={gps.pos || active ? () => { if (!active && !locked) setPickup(null); setJump(jump + 1); } : undefined}
         pinKind={mapPick?.side ?? 'pickup'}
         pinText={homeMap && !locked && n != null ? fmtMin(n) : null} pinLabel={toPick || mapPick?.side === 'drop' ? 'Shu yerga borasiz' : mapPick ? 'Shu yerdan ketasiz' : homeMap && !locked && whole ? (legA ? (who.trim() ? `${who.trim()} shu yerda` : 'Siz shu yerdasiz') : 'Avtomobil shu yerga keladi') : null}
-        onCenter={mapPick ? (p, street) => setCenter({ ...p, label: [street, describe(p)].filter(Boolean).join(', ') })
+        onCenter={mapPick ? (p, street) => setCenter({ ...p, label: mapPick.add && mapPick.name ? mapPick.name : [street, describe(p)].filter(Boolean).join(', ') })
           : homeMap && !locked ? (p, street, byUser) => { const label = [street, describe(p)].filter(Boolean).join(', '); if (byUser) { held.current = false; keepLine(p); setPickup({ ...p, label }); } else if (!pickup) setHereLabel(label); } : undefined} />
 
       {/* Yuqori panel: qayerdan ketishi */}
@@ -1028,7 +1030,7 @@ export default function Yolovchi() {
       </Sheet>
 
       {search && (
-        <PlaceSearch addr={whole} onGuide={whole && search === 'drop' ? () => { setDrop(null); setGuideOn(true); setSearch(null); } : undefined} title={search === 'pickup' ? 'Qayerdan ketasiz?' : 'Qayerga borasiz?'} from={point ?? gps.pos} gps={gps.pos} home={home} recent={svc.line ? recent : recent.filter((r) => !/bekat/i.test(r.label))} stop={city} extra={live.mfyCoords}
+        <PlaceSearch addr={whole} spots={mySpots} onNew={whole && search === 'drop' ? (name) => { setCenter(null); setMapPick({ side: 'drop', near: null, name, add: true }); setSearch(null); } : undefined} onGuide={whole && search === 'drop' ? () => { setDrop(null); setGuideOn(true); setSearch(null); } : undefined} title={search === 'pickup' ? 'Qayerdan ketasiz?' : 'Qayerga borasiz?'} from={point ?? gps.pos} gps={gps.pos} home={home} recent={svc.line ? recent : recent.filter((r) => !/bekat/i.test(r.label))} stop={city} extra={live.mfyCoords}
           onPick={(p) => pick(search, p)} onMap={(near, name) => { if (search === 'pickup' && !near) { setSearch(null); flash('Xaritani suring, belgi turgan joydan olib ketadi.'); } else { setCenter(null); setMapPick({ side: search, near, name }); setSearch(null); } }} onClose={() => setSearch(null)} />
       )}
       {lineSheet && (

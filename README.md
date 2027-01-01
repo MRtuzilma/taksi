@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.49)
+# SHAHARGA — sinov versiyasi (v0.50)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.50 da nima yangi
+
+- Admin → Mashina yo'li → «Bu tomonga burilmasin»: chorrahadagi taqiqlangan burilish (`RoadFix` `noturn`). OpenStreetMap'dagi burilish taqiqlari avvaldan o'qiladi.
+- Admin → Joylar: xaritada yo'q do'kon, shifoxona, maktablar (`joy/<id>`, `Spot`). Yo'lovchi topilmagan joyni ko'rsatsa, adminga taklif bo'lib boradi.
+- Qidiruv: bir ma'noli so'zlar (школа — maktab), o'xshash natijalar; xaritadan nomli binolar ham olinadi.
 
 ## v0.49 da nima yangi
 

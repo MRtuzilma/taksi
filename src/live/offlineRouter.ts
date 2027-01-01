@@ -18,6 +18,8 @@ export interface Graph {
   /** Har bir bo'lakning teskarisi va boshlanish tuguni (birinchi marshrutda hisoblanadi) */
   /** Admin belgilagan joylar: bu yerda orqaga qayrilib bo'lmaydi */
   noBack?: LatLng[];
+  /** Admin taqiqlagan burilishlar: kirib bo'lmaydigan bo'lak → qaysi bo'laklardan, necha metr ichida */
+  noTurn?: Map<number, { from: Set<number>; span: number }[]>;
   rev?: Int32Array;
   src?: Uint32Array;
   /** Admin tuzatishlari: har bir bo'lakning "narxi" shuncha barobar (kam — afzal) */
@@ -137,7 +139,29 @@ export function patchGraph(g: Graph, list: RoadFix[]): Graph {
       if (r.kind === 'use') { mul[e] = PREFER; flag[e] &= ~4; out.minMul = PREFER; } else flag[e] |= 4; // yurmasin: mashina umuman kirmaydi, faqat boshqa yo'l bo'lmasa
     }
   }
+  for (const r of list) if (r.kind === 'noturn') {
+    const via = turnAt(r.pts), a = away(r.pts, via, 6, -1), b = away(r.pts, via, 6, 1);
+    const from = edgesAt(out, a, bearing(a, r.pts[via])), to = edgesAt(out, b, bearing(r.pts[via], b));
+    if (from.length && to.length) for (const e of to) { const m = (out.noTurn ??= new Map()); (m.get(e) ?? m.set(e, []).get(e)!).push({ from: new Set(from), span: 20 }); }
+  }
   return out;
+}
+/** Chiziqdagi eng keskin burilgan nuqta: chorraha */
+export function turnAt(pts: LatLng[]): number {
+  let at = Math.max(0, Math.min(pts.length - 1, 1)), most = -1;
+  for (let i = 1; i < pts.length - 1; i++) { const s = Math.abs(swing(bearing(away(pts, i, 15, -1), pts[i]), bearing(pts[i], away(pts, i, 15, 1)))); if (s > most + 1) { most = s; at = i; } }
+  return at;
+}
+/** Shu nuqtadan shu tomonga o'tadigan yo'l bo'laklari (12 m ichida, eng yaqini) */
+function edgesAt(g: Graph, p: LatLng, dir: number): number[] {
+  const k = Math.cos((p.lat * Math.PI) / 180), cx = Math.floor(p.lat / CELL), cy = Math.floor(p.lng / CELL), all: { e: number; d: number }[] = [];
+  for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (const u of g.grid.get(x * 100000 + y) ?? []) for (let e = g.off[u]; e < g.off[u + 1]; e++) {
+    const v = g.tgt[e], dx = (g.lng[v] - g.lng[u]) * k, dy = g.lat[v] - g.lat[u], t = Math.max(0, Math.min(1, ((p.lng - g.lng[u]) * k * dx + (p.lat - g.lat[u]) * dy) / (dx * dx + dy * dy || 1e-15)));
+    const d = dist(p.lat, p.lng, g.lat[u] + dy * t, g.lng[u] + (g.lng[v] - g.lng[u]) * t), to = (Math.atan2(dx, dy) * 180) / Math.PI;
+    if (d <= 12 && Math.abs(swing(to, dir)) < 40) all.push({ e, d });
+  }
+  const best = Math.min(...all.map((x) => x.d));
+  return all.filter((x) => x.d <= best + 1).map((x) => x.e);
 }
 
 function dist(aLat: number, aLng: number, bLat: number, bLng: number) {
@@ -361,6 +385,13 @@ function search(g: Graph, from: LatLng, to: LatLng, shortest: boolean, heading: 
     if (flag[f] & 5 && !wrong) return Infinity;
     if (f === rev[e]) return deg === 1 || wrong ? 4 : Infinity; // yo'l o'rtasida yoki chorrahada orqaga qaytilmaydi, faqat boshi berk joyda
     if (g.ban.size && g.ban.get(v)?.has(`${src[e]},${tgt[f]}`)) return wrong ? 20 : Infinity;
+    const bans = g.noTurn?.get(f);
+    if (bans) for (const b of bans) for (let p = e, mid = 0; ;) { // admin: shu ko'chadan kelib bu yerga burilib bo'lmaydi
+      if (b.from.has(p)) return wrong ? 20 : Infinity;
+      mid += elen(p);
+      if (mid > b.span || first.has(p) || prev[p] < 0) break;
+      p = prev[p];
+    }
     if (deg < 3 || shortest) return 0;
     const k = Math.cos((lat[v] * Math.PI) / 180), ax = (lng[v] - lng[src[e]]) * k, ay = lat[v] - lat[src[e]], bx = (lng[tgt[f]] - lng[v]) * k, by = lat[tgt[f]] - lat[v];
     const cos = (ax * bx + ay * by) / (Math.hypot(ax, ay) * Math.hypot(bx, by) || 1e-12);

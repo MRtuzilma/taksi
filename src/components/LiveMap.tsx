@@ -21,7 +21,7 @@ import { badgeColors, topView } from './cars';
 import { SpotGlyph, spotPin, twoLines, type Spot } from './spots';
 import { Icon } from './ui';
 
-export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road' | 'hail' | 'halt' | 'noback';
+export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road' | 'hail' | 'halt' | 'noback' | 'noturn';
 export interface Mark {
   id: string;
   lat: number;
@@ -55,18 +55,20 @@ function render(el: HTMLElement, kind: MarkKind, label: string, color?: string) 
     case 'hail': el.className = 'ug-hail'; el.innerHTML = `${spotPin('pickup')}${esc ? `<b>${twoLines(esc).join('<br>')}</b>` : ''}`; break;
     case 'halt': el.className = 'ug-hail ug-halt'; el.innerHTML = `<i></i>${esc ? `<b>${twoLines(esc).join('<br>')}</b>` : ''}`; break;
     case 'noback': el.innerHTML = NOBACK; break;
+    case 'noturn': el.innerHTML = NOTURN; break;
     case 'road': el.className = 'ug-stop ug-road'; el.innerHTML = `<span></span><b>${esc}</b>`; break;
     case 'city': el.className = 'ug-stop ug-city'; el.innerHTML = `<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.700V21h-3v-2H7v2H4v-2.300A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zm0 3v6h14V6zm2 8.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b>${esc}</b>`; break;
   }
 }
 /** Admin: bu joyda qayrilib bo'lmaydi */
+const NOTURN = '<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="17" r="14.500" fill="#fff" stroke="#D4574E" stroke-width="4"/><path d="M20 24.500v-7a3 3 0 0 0-3-3h-5.500M14.500 11l-3.500 3.500 3.500 3.500" stroke="#066057" stroke-width="2.600"/><path d="M7.500 7.500l19 19" stroke="#D4574E" stroke-width="3"/></svg>';
 const NOBACK = '<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="17" r="14.500" fill="#fff" stroke="#D4574E" stroke-width="4"/><path d="M12.500 24v-9a4.500 4.500 0 0 1 9 0v5M18.500 18l3 3.200 3-3.200" stroke="#066057" stroke-width="2.600"/><path d="M7.500 7.500l19 19" stroke="#D4574E" stroke-width="3"/></svg>';
 const NEXT = '#6FD9CE';
 const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#066057"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.900z"/></svg>';
 /** Nomi bosilganda chiqadigan belgilar */
 const NAMED = (k: MarkKind) => k === 'stop' || k === 'main' || k === 'walker' || k === 'road' || k === 'city';
 const SIZE: Record<MarkKind, [number, number]> = {
-  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [40, 52], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [40, 52], halt: [20, 20], noback: [34, 34],
+  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [40, 52], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [40, 52], halt: [20, 20], noback: [34, 34], noturn: [34, 34],
 };
 
 interface Props {

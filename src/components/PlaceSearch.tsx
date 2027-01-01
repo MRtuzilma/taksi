@@ -1,10 +1,10 @@
 // QAYERGA? — joyni ro'yxatdan, uy manzilidan, oxirgi joylardan yoki xaritadan tanlash.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { findAddress, loadBook, noBreak, popular, type Book, type Found, type Street } from '../live/address';
+import { findAddress, loadBook, noBreak, popular, withSpots, type Book, type Found, type Street } from '../live/address';
 import { fmtKm, meters } from '../live/geo';
 import { DISTRICTS, MAHALLAS, coordOf, describe, districtAt, districtName, norm } from '../live/mahallas';
 import { PLACES, inUrganch } from '../live/places';
-import type { LatLng, Place } from '../live/types';
+import type { LatLng, Place, Spot } from '../live/types';
 import { Icon, Overlay } from './ui';
 
 /** «Urganch shahri» yoki tuman nomi */
@@ -27,12 +27,16 @@ interface Props {
   addr?: boolean;
   /** «O'zim ko'rsatib boraman»: manzil aytilmaydi */
   onGuide?: () => void;
+  /** Xaritada yo'q, ilovaga qo'shilgan joylar */
+  spots?: Spot[];
+  /** Topilmagan joyni yo'lovchi xaritada ko'rsatadi, nomi adminga taklif bo'lib boradi */
+  onNew?: (name: string) => void;
 }
 
-export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPick, onMap, onClose, addr = false, onGuide }: Props) {
+export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPick, onMap, onClose, addr = false, onGuide, spots, onNew }: Props) {
   const [q, setQ] = useState(''), box = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => { box.current?.focus({ preventScroll: true }); }, []); // kursor qo'yiladi, klaviatura chiqadi
-  const [book, setBook] = useState<Book | null | undefined>(undefined), [street, setStreet] = useState<Street | null>(null);
+  const [base, setBook] = useState<Book | null | undefined>(undefined), book = useMemo(() => base && withSpots(base, spots ?? []), [base, spots]), [street, setStreet] = useState<Street | null>(null);
   useEffect(() => { let off = false; if (addr) loadBook().then((b) => !off && setBook(b)); return () => { off = true; }; }, [addr]);
   const found = useMemo<Found[]>(() => (!addr || !book ? [] : q.trim().length < 2 ? popular(book, from, areaOf) : findAddress(book, q, from, areaOf)), [addr, book, q, from]);
   const all = useMemo<Row[]>(() => {
@@ -106,10 +110,11 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
         onMap(f.at, f.name);
       }, from ? fmtKm(meters(from, f.at)) : ''))}
       {!street && list.map((r) => item(r.key, 'pin', r.name, r.at ? r.sub : `${r.sub}. Xaritada belgilaysiz`, () => (r.at ? onPick({ ...r.at, mfy: r.mfy, label: `${r.name}, ${r.sub}` }) : onMap(r.near, `${r.name}, ${r.sub}`)), r.at && from ? fmtKm(meters(from, r.at)) : ''))}
+      {addr && onNew && !street && book !== undefined && norm(q).length >= 3 && !/\d\s*$/.test(q) && item('new', 'plus', `«${q.trim()}»ni xaritada ko‘rsatish`, 'Joyini bir marta ko‘rsatasiz, admin tekshirib ro‘yxatga qo‘shadi', () => onNew(q.trim()))}
       {q && !list.length && !found.length && !street && (!addr || (q.trim().length > 1 && book !== undefined)) && (
         <div className="py-8 text-center">
-          <p className="text-[15px] text-ink-2">«{q}» topilmadi. {addr ? 'Ko‘cha nomini boshqacha yozib ko‘ring yoki joyni xaritadan belgilang.' : 'Joyni xaritadan belgilang.'}</p>
-          <button onClick={() => onMap(null)} className="mt-3 h-12 rounded-xl bg-brand px-6 font-extrabold text-ink">Xaritadan belgilash</button>
+          <p className="text-[15px] text-ink-2">«{q}» topilmadi. {addr ? 'Boshqacha yozib ko‘ring yoki yuqoridagi tugma bilan xaritada ko‘rsating.' : 'Joyni xaritadan belgilang.'}</p>
+          {!(addr && onNew) && <button onClick={() => onMap(null)} className="mt-3 h-12 rounded-xl bg-brand px-6 font-extrabold text-ink">Xaritadan belgilash</button>}
         </div>
       )}
     </Overlay>

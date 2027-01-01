@@ -3,7 +3,7 @@
 import fileUrl from '../assets/map/manzil.ugr?url';
 import { meters } from './geo';
 import { norm } from './mahallas';
-import type { LatLng } from './types';
+import type { LatLng, Spot } from './types';
 
 export interface Street { n: string; key: string[]; at: LatLng; h: { no: string; at: LatLng }[] }
 export interface Poi { n: string; alt: string; kind: string; key: string[]; at: LatLng; addr: string }
@@ -13,7 +13,10 @@ export interface Found { id: string; kind: 'uy' | 'kocha' | 'joy'; name: string;
 const GENERIC = new Set(['kochasi', 'kocha', 'koch', 'kch', 'kochesi', 'koshesi', 'koshe', 'kosesi', 'ulitsa', 'ul', 'street', 'str', 'uy', 'uyi', 'dom', 'd', 'n', 'raqamli', 'shoh', 'shohkocha', 'prospekt', 'prospekti']);
 /** Harf farqini yo'qotadi: x/h, q/k, o'/o, kirill, qo'sh harf */
 const plain = (s: string) => norm(s.replace(/[-–]/g, ' ')).replace(/\bal ?(?=horaz|berun)/g, '').replace(/[«»"“”().,;:№#$!?]/g, ' ').replace(/q/g, 'k').replace(/ii|iy\b/g, 'i').replace(/([a-z])\1/g, '$1');
-const words = (s: string) => plain(s).split(/[\s/]+/).filter(Boolean);
+/** Bir ma'noli so'zlar: ruscha yozilgan nom o'zbekcha qidirilganda ham topiladi */
+const SAME: Record<string, string> = {};
+for (const l of ['maktab maktabi школа мектеп mektep school', 'shifoxona kasalxona больница госпиталь hospital', 'dorixona аптека apteka pharmacy', 'bozor bozori базар рынок bazar', 'mehmonxona гостиница отель hotel otel', 'bogcha bogchasi садик детсад mtm bolalar', 'dokon dokoni магазин дукон market', 'markaz markazi центр sentr center tsentr', 'xususiy частный частная частное private', 'klinika klinikasi клиника clinic', 'poliklinika поликлиника', 'kafe кафе cafe', 'restoran ресторан restaurant', 'masjid masjidi мечеть machit', 'universitet университет university', 'park парк bogi', 'diagnostika диагностика диагностический диагностическая diagnostic diagnosticheskiy', 'stomatologiya стоматология tish dental', 'toyxona тойхона банкет', 'salon салон', 'bank банк banki', 'vokzal вокзал vokzali', 'laboratoriya лаборатория laborator', 'sport спорт спортивный', 'fitnes фитнес fitness']) { const w = l.split(' ').map((x) => plain(x).trim()); for (const x of w) SAME[x] = w[0]; }
+const words = (s: string) => plain(s).split(/[\s/]+/).filter(Boolean).map((w) => SAME[w] ?? w);
 export const streetKey = (s: string) => words(s).filter((w) => !GENERIC.has(w));
 /** «10-uy», «10 а», «10/1», «10-A» → «10», «10a», «10/1», «10a» */
 export const houseKey = (s: string) => norm(s).replace(/\s*(uyi?|dom)\b/g, '').replace(/[\s-]/g, '');
@@ -56,7 +59,15 @@ function like(q: string, w: string): number {
   if (w.startsWith(q)) return q.length >= 3 ? 0.9 : q.length === 1 && w.length > 3 ? 0.8 : 0.5;
   if (w.length === 1 && q[0] === w) return 0.6;
   if (q.length >= 5 && q.startsWith(w) && w.length >= 4) return 0.7;
+  let c = 0; while (c < q.length && q[c] === w[c]) c++;
+  if (c >= 6 && c >= Math.min(q.length, w.length) * 0.7) return 0.7; // o'zagi bir: «diagnostika», «diagnostikasi»
   return q.length >= 5 && (near(q, w) || (w.length > q.length && near(q, w.slice(0, q.length)))) ? 0.65 : 0;
+}
+/** Hech narsa aynan topilmasa: so'zlarning hech bo'lmasa yarmi, muhimi (uzuni) mos kelsa bo'ladi */
+function some(q: string[], key: string[]): number {
+  let hit = 0, all = 0;
+  for (const w of q) { all += w.length; hit += w.length * (w.length >= 4 ? Math.max(0, ...key.map((k) => like(w, k))) : 0); }
+  return hit / (all || 1);
 }
 /** Qidirilgan har bir so'z nomda bo'lishi kerak. Nomdagi ortiqcha so'z balni pasaytiradi */
 function match(q: string[], key: string[]): number {
@@ -68,8 +79,9 @@ function match(q: string[], key: string[]): number {
   return sum / q.length - Math.min(0.3, (key.length - used.size) * 0.08);
 }
 
-const KIND: Record<string, string> = { hospital: 'Shifoxona', clinic: 'Klinika', doctors: 'Shifokor', dentist: 'Stomatologiya', pharmacy: 'Dorixona', school: 'Maktab', kindergarten: 'Bog‘cha', college: 'Kollej', university: 'Universitet', bank: 'Bank', marketplace: 'Bozor', mall: 'Savdo markazi', supermarket: 'Supermarket', cafe: 'Kafe', restaurant: 'Restoran', fast_food: 'Tez ovqat', hotel: 'Mehmonxona', guest_house: 'Mehmonxona', hostel: 'Mehmonxona', place_of_worship: 'Masjid', police: 'Militsiya', courthouse: 'Sud', townhall: 'Hokimiyat', government: 'Davlat idorasi', post_office: 'Pochta', theatre: 'Teatr', cinema: 'Kinoteatr', museum: 'Muzey', library: 'Kutubxona', park: 'Bog‘', stadium: 'Stadion', sports_centre: 'Sport majmuasi', fuel: 'Yoqilg‘i quyish', bus_station: 'Avtovokzal', station: 'Temir yo‘l vokzali', aerodrome: 'Aeroport', terminal: 'Aeroport', events_venue: 'To‘yxona', convenience: 'Do‘kon', attraction: 'Diqqatga sazovor joy' };
-const kindName = (k: string) => KIND[k] ?? 'Tashkilot';
+const KIND: Record<string, string> = { hospital: 'Shifoxona', clinic: 'Klinika', doctors: 'Shifokor', dentist: 'Stomatologiya', pharmacy: 'Dorixona', school: 'Maktab', kindergarten: 'Bog‘cha', college: 'Kollej', university: 'Universitet', bank: 'Bank', marketplace: 'Bozor', mall: 'Savdo markazi', supermarket: 'Supermarket', cafe: 'Kafe', restaurant: 'Restoran', fast_food: 'Tez ovqat', hotel: 'Mehmonxona', guest_house: 'Mehmonxona', hostel: 'Mehmonxona', place_of_worship: 'Masjid', police: 'Militsiya', courthouse: 'Sud', townhall: 'Hokimiyat', government: 'Davlat idorasi', post_office: 'Pochta', theatre: 'Teatr', cinema: 'Kinoteatr', museum: 'Muzey', library: 'Kutubxona', park: 'Bog‘', stadium: 'Stadion', sports_centre: 'Sport majmuasi', fuel: 'Yoqilg‘i quyish', bus_station: 'Avtovokzal', station: 'Temir yo‘l vokzali', aerodrome: 'Aeroport', terminal: 'Aeroport', events_venue: 'To‘yxona', convenience: 'Do‘kon', attraction: 'Diqqatga sazovor joy', beauty: 'Go‘zallik saloni', hairdresser: 'Sartaroshxona', car_repair: 'Avtoservis', car_parts: 'Ehtiyot qismlar', car_wash: 'Avtomoyka', clothes: 'Kiyim do‘koni', furniture: 'Mebel do‘koni', electronics: 'Maishiy texnika', mobile_phone: 'Telefon do‘koni', computer: 'Kompyuter do‘koni', doityourself: 'Qurilish mollari', bakery: 'Novvoyxona', butcher: 'Go‘sht do‘koni', florist: 'Gul do‘koni', telecommunication: 'Aloqa xizmati', insurance: 'Sug‘urta', laboratory: 'Laboratoriya', driving_school: 'Avtomaktab', music_school: 'Musiqa maktabi', language_school: 'Til markazi', prep_school: 'O‘quv markazi', training: 'O‘quv markazi', bar: 'Bar', pub: 'Bar', nightclub: 'Klub', building: 'Bino', monument: 'Yodgorlik' };
+export const KINDS = ['hospital', 'clinic', 'dentist', 'pharmacy', 'school', 'kindergarten', 'college', 'university', 'convenience', 'mall', 'marketplace', 'cafe', 'restaurant', 'events_venue', 'hotel', 'bank', 'beauty', 'sports_centre', 'car_repair', 'fuel', 'government', 'place_of_worship'];
+export const kindName = (k: string) => KIND[k] ?? 'Tashkilot';
 /** Bo'sh qidiruvda ko'rsatiladigan, ko'p boriladigan joylar */
 const POPULAR = ['marketplace', 'hospital', 'bus_station', 'station', 'aerodrome', 'university', 'mall', 'park', 'stadium', 'theatre', 'townhall'];
 
@@ -98,12 +110,16 @@ export function findAddress(book: Book, q: string, from: LatLng | null, where: (
     const b = match(all, s.key);
     if (b > 0) out.push({ id: `s${i}`, kind: 'kocha', name: s.n, sub: s.h.length ? `${where(s.at)}. ${s.h.length} ta uy, raqamini ham yozing` : where(s.at), at: s.at, rough: true, score: b + 0.15 + Math.min(0.15, s.h.length / 300) - far(s.at) });
   });
-  const pq = words(q);
-  book.pois.forEach((p, i) => { const m = Math.max(match(pq, p.key), match(pq, words(kindName(p.kind))) * 0.75); if (m > 0) out.push({ id: `p${i}`, kind: 'joy', name: p.n, sub: `${kindName(p.kind)}, ${p.addr || where(p.at)}`, at: p.at, score: m + 0.1 - far(p.at) }); });
+  const pq = words(q), flat = pq.join(''); // «leo bar» ham, «leobar» ham
+  book.pois.forEach((p, i) => { const m = Math.max(match(pq, p.key), match(pq, words(kindName(p.kind))) * 0.75, flat.length >= 5 && p.key.join('').startsWith(flat) ? 0.8 : 0); if (m > 0) out.push({ id: `p${i}`, kind: 'joy', name: p.n, sub: `${kindName(p.kind)}, ${p.addr || where(p.at)}`, at: p.at, score: m + 0.1 - far(p.at) }); });
+  // Hech narsa topilmadi: o'xshashlari ko'rsatiladi
+  if (!out.length && pq.length > 1) book.pois.forEach((p, i) => { const m = some(pq, p.key); if (m >= 0.24) out.push({ id: `p${i}`, kind: 'joy', name: p.n, sub: `O‘xshash. ${kindName(p.kind)}, ${p.addr || where(p.at)}`, at: p.at, score: m - far(p.at) }); });
   const exact = out.some((x) => x.id[0] === 'u' && x.score > 1.4);
   // Aynan uy topilsa, ro'yxat qisqa: ortidan faqat uch-to'rtta o'xshashi
   return out.filter((x) => !exact || x.id[0] !== 'y').sort((a, b) => b.score - a.score).slice(0, exact ? Math.max(4, out.filter((x) => x.id[0] === 'u').length + 3) : limit);
 }
+/** Admin tasdiqlagan (yoki o'zim taklif qilgan) joylar qidiruvda birinchi turadi */
+export const withSpots = (b: Book, l: Spot[]): Book => (!l.length ? b : { ...b, pois: [...l.map((s) => ({ n: s.n, alt: s.a ?? '', kind: s.k ?? '', key: words(`${s.n} ${s.a ?? ''}`), at: { lat: s.lat, lng: s.lng }, addr: '' })), ...b.pois] });
 /** «10-uy» ikki qatorga bo'linib ketmasin (faqat ko'rsatishda) */
 export const noBreak = (s: string) => s.replace(/-uy/g, '-\u2060uy');
 /** Qidiruv bo'sh turganda */

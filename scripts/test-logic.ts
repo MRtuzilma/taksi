@@ -30,7 +30,7 @@ import { avgStars, carsOn, isFresh, tierCfg, bookableCars, doorFee, wholePrice, 
 import { applyMessage } from '../src/live/LiveStore';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../src/live/config';
 import { MAHALLAS, describe, districtAt, guessMahalla, norm } from '../src/live/mahallas';
-import { findAddress, readBook, splitHouse } from '../src/live/address';
+import { findAddress, readBook, splitHouse, withSpots } from '../src/live/address';
 import { billOf, meterPrice, startWait, stepMeter, stopWait, waitFee } from '../src/live/bill';
 import { ownFoot, setFoot } from '../src/live/foot';
 import { autoStops, addWay, boardStops, dirAtEnd, dirFor, passedBy, nearestStop, lanes, lineColor, linesHere, linesNear, snapStop, unspur } from '../src/live/lines';
@@ -245,6 +245,8 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
     check('Manzil: «paxlavon maxmud ko’chasi 10-uy» topiladi', top('paxlavon maxmud ko’chasi 10-uy') === 'Pahlavon Maxmud ko‘chasi, 10-uy');
     check('Manzil: kirillcha, qisqartma, harfli va kasrli uy', top('п махмуд 10') === 'Pahlavon Maxmud ko‘chasi, 10-uy' && top('pahlavon mahmud 3-g') === 'Pahlavon Maxmud ko‘chasi, 3Г-uy' && top('Pahlavon Mahmud 48/1') === 'Pahlavon Maxmud ko‘chasi, 48/1-uy');
     check('Manzil: ko‘cha nomidagi son uy raqami emas', top('pahlavon mahmud 2 yulak 5') === 'Pahlavon Maxmud ko‘chasi 2 yulak, 5-uy' && top('al xorazmiy 67') === 'Al-Xorazmiy ko‘chasi, 67-uy' && top('alxorazmiy 67') === 'Al-Xorazmiy ko‘chasi, 67-uy');
+    const nb = withSpots(bk, [{ id: 'j1', n: 'Leobar', a: 'kafe', lat: 41.55, lng: 60.63, ok: true, ts: 1 }, { id: 'j2', n: 'Диагностический центр Ал-Хоразмий', lat: 41.55, lng: 60.63, ok: true, ts: 1 }]), one = (q: string) => findAddress(nb, q, null, () => '')[0]?.name;
+    check('Joylar: qo‘shilgan joy lotin, kirill va ajratib yozilsa ham topiladi', one('leobar') === 'Leobar' && one('Леобар') === 'Leobar' && one('leo bar') === 'Leobar' && one('Al-Xorazmiy diagnostika') === 'Диагностический центр Ал-Хоразмий');
     check('Manzil: uy yo‘q bo‘lsa eng yaqini, tashkilot ham topiladi', /eng yaqini/.test(findAddress(bk, 'pahlavon mahmud 11', null, () => '')[0].sub) && top('халк банк') === 'Xalq banki' && splitHouse('10') === null);
   }
   // Mashina hovli va darvoza ortidagi yo'lga kirmaydi: chiziq faqat ochiq ko'chada
@@ -291,6 +293,27 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   console.log(`  Shaharda ${city} ta yo'ldan ${backs} tasida ortga qayrilish bor, keskin burchak ${hair} ta`);
   check('Ajratgich uchida keskin qayrilmaydi, ortga qayrilish kam', city > 300 && hair <= 1 && backs / city < 0.08);
   if (at0 && pair) { const r = findRoute(patchGraph(g, [{ id: 'q', kind: 'noback', pts: [{ lat: at0.lat, lng: at0.lng }] }]), pair[0], pair[1]); check('Admin «qayrilmasin» degan joyda qayrilmaydi', !!r && !r.turns.some((t) => t.kind === 'back' && Math.hypot((t.lat - at0!.lat) * 111320, (t.lng - at0!.lng) * 83300) < 30)); }
+  // Admin «bu tomonga burilmasin» degan burilish marshrutda ishlatilmaydi, boshqa yo'l topiladi
+  {
+    let seed = 7, tried = 0, again = 0, lost = 0, same = 0, far = 0;
+    const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    for (let k = 0; k < 300 && tried < 60; k++) {
+      const q = () => ({ lat: 41.552 + (rnd() - 0.5) * 0.05, lng: 60.632 + (rnd() - 0.5) * 0.07 }), a = q(), b = q(), r = findRoute(g, a, b), t = r?.turns.find((x) => x.kind === 'left');
+      if (!r || !t) continue;
+      const i = r.road.findIndex((p) => p.lat === t.lat && p.lng === t.lng); if (i < 1) continue;
+      const cutTo = (s: 1 | -1) => { const l = []; let d = 0; for (let j = i; r.road[j + s] && d < 40; j += s) { d += Math.hypot((r.road[j].lat - r.road[j + s].lat) * 111320, (r.road[j].lng - r.road[j + s].lng) * 83300); l.push(r.road[j + s]); } return l; };
+      const pts = [...cutTo(-1).reverse(), r.road[i], ...cutTo(1)]; if (pts.length < 3) continue;
+      tried++;
+      const n = findRoute(patchGraph(g, [{ id: 'z', kind: 'noturn', pts }]), a, b);
+      if (!n) { lost++; continue; }
+      const j = n.road.findIndex((p) => p.lat === t.lat && p.lng === t.lng), eq = (p?: LatLng, q?: LatLng) => !!p && !!q && Math.hypot((p.lat - q.lat) * 111320, (p.lng - q.lng) * 83300) < 1;
+      if (j > 0 && eq(n.road[j - 1], r.road[i - 1]) && eq(n.road[j + 1], r.road[i + 1])) again++;
+      if (n.meters > r.meters + 3000) far++;
+      const back = findRoute(patchGraph(g, [{ id: 'z', kind: 'noturn', pts }]), b, a), was = findRoute(g, b, a); if (back && was && Math.abs(back.meters - was.meters) < 1) same++;
+    }
+    console.log(`  Chapga burilish taqiqi: ${tried} ta sinov, ${again} tasida baribir burildi, ${lost} tasida yo'l topilmadi, ${far} tasida 3 km dan ortiq uzaydi, teskari yo'l ${same} tasida o'zgarmadi`);
+    check('Admin «bu tomonga burilmasin» degan joyda burilmaydi', tried > 40 && again === 0 && lost === 0 && same >= tried * 0.9);
+  }
   // Mashina yurayotgan tomoniga qarab boshlaydi
   let turned = 0, tried = 0;
   for (let k = 0; k < 40; k++) {

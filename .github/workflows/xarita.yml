@@ -54,7 +54,7 @@ jobs:
           osmium export /tmp/foot.osm.pbf --geometry-types=linestring -f geojsonseq -o /tmp/foot.geojsonseq
           node scripts/footpaths.mjs /tmp/foot.geojsonseq
           # Manzillar: ko'cha, uy raqami, tashkilot
-          osmium tags-filter /tmp/xo.osm.pbf nwr/addr:housenumber nwr/amenity nwr/shop nwr/tourism nwr/leisure nwr/healthcare nwr/office nwr/historic nwr/railway=station nwr/aeroway=aerodrome,terminal w/highway -o /tmp/manzil.osm.pbf
+          osmium tags-filter /tmp/xo.osm.pbf nwr/addr:housenumber nwr/name w/highway -o /tmp/manzil.osm.pbf
           osmium export /tmp/manzil.osm.pbf -f geojsonseq -o /tmp/manzil.geojsonseq
           MIN_UY=10000 node scripts/addresses.mjs /tmp/manzil.geojsonseq
       - name: Binolar

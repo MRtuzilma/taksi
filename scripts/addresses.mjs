@@ -5,8 +5,10 @@ import { createInterface } from 'node:readline';
 import { gzipSync } from 'node:zlib';
 
 const [, , src, out = 'src/assets/map/manzil.ugr'] = process.argv;
-const KEYS = ['amenity', 'shop', 'tourism', 'leisure', 'healthcare', 'office', 'historic', 'railway', 'aeroway'];
-const SKIP = new Set(['fountain', 'toilets', 'bench', 'parking', 'parking_space', 'atm', 'bureau_de_change', 'waste_basket', 'waste_disposal', 'drinking_water', 'vending_machine', 'payment_terminal', 'shelter', 'yes', 'pitch', 'garden', 'grave_yard', 'memorial', 'information', 'swimming_pool', 'telephone', 'post_box']);
+const KEYS = ['amenity', 'shop', 'tourism', 'leisure', 'healthcare', 'office', 'historic', 'railway', 'aeroway', 'craft', 'club', 'emergency', 'building', 'landuse'];
+const SKIP = new Set(['fountain', 'toilets', 'bench', 'parking', 'parking_space', 'atm', 'bureau_de_change', 'waste_basket', 'waste_disposal', 'drinking_water', 'vending_machine', 'payment_terminal', 'shelter', 'no', 'vacant', 'pitch', 'garden', 'grave_yard', 'memorial', 'information', 'swimming_pool', 'telephone', 'post_box']);
+// Nomi bor bino va hududlardan faqat odam boradiganlari
+const HOMES = new Set(['house', 'detached', 'residential', 'apartments', 'garage', 'garages', 'shed', 'farm', 'farm_auxiliary', 'terrace', 'hut', 'roof']), LAND = new Set(['commercial', 'retail', 'industrial', 'education', 'religious']);
 const dist = (a, b, c, d) => Math.hypot((a - c) * 111320, (b - d) * 111320 * Math.cos((a * Math.PI) / 180));
 /** Yozuvni tartibga keltirish: BOSH HARFLI nomlar, har xil apostroflar */
 const tidy = (s) => {
@@ -39,11 +41,11 @@ for await (const line of createInterface({ input: createReadStream(src) })) {
     const k = `${st}|${no}|${lat.toFixed(4)}|${lng.toFixed(4)}`;
     if (!seen.has(k)) { seen.add(k); street(st, lat, lng).h.push([no.replace(/\s+/g, ''), lat, lng]); houses++; }
   }
-  const key = KEYS.find((x) => p[x] && !SKIP.has(p[x])), name = p['name:uz'] ?? p.name;
+  const key = KEYS.find((x) => p[x] && !SKIP.has(p[x]) && !(x === 'building' && HOMES.has(p[x])) && !(x === 'landuse' && !LAND.has(p[x])) && !(x === 'emergency' && p[x] === 'fire_hydrant')), name = p['name:uz'] ?? p.name;
   if (key && name && (key !== 'railway' || p.railway === 'station') && (key !== 'aeroway' || /aerodrome|terminal/.test(p.aeroway))) {
     const alt = [p.name, p['name:ru'], p['name:en'], p.alt_name].filter((x, i, l) => x && x !== name && l.indexOf(x) === i).map((x) => tidy(x)).join('; ').slice(0, 120);
     const k = `${tidy(name)}|${lat.toFixed(3)}|${lng.toFixed(3)}`;
-    if (!seen.has(k)) { seen.add(k); pois.push([tidy(name), alt, p[key], Math.round(lat * 1e5), Math.round(lng * 1e5), no && st ? `${tidy(st)} ${no}` : '']); }
+    if (!seen.has(k)) { seen.add(k); pois.push([tidy(name), alt, p[key] === 'yes' ? (key === 'building' ? 'building' : '') : p[key], Math.round(lat * 1e5), Math.round(lng * 1e5), no && st ? `${tidy(st)} ${no}` : '']); }
   }
 }
 const s = [];
