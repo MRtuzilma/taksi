@@ -10,13 +10,14 @@ import { onPath, pathLength } from '../live/walk';
 import { LiveMap, type Mark, type NetLine } from './LiveMap';
 
 type Mode = RoadFix['kind'] | 'test';
-const MODES: [Mode, string][] = [['use', 'Shu yo‘ldan yursin'], ['ban', 'Bu yo‘ldan yurmasin'], ['noturn', 'Bu tomonga burilmasin'], ['noback', 'Bu yerda qayrilmasin'], ['add', 'Yangi yo‘l'], ['test', 'Tekshirish']];
-const COLOR = { use: '#12CDBB', ban: '#D4574E', add: '#4A6BC8', noback: '#D4574E', noturn: '#D4574E' };
-const NAME = { use: 'Shu yo‘ldan yuriladi', ban: 'Bu yo‘ldan yurilmaydi', add: 'Admin qo‘shgan yo‘l', noback: 'Bu yerda orqaga qayrilib bo‘lmaydi', noturn: 'Bu tomonga burilish taqiqlangan' };
+const MODES: [Mode, string][] = [['use', 'Shu yo‘ldan yursin'], ['ban', 'Bu yo‘ldan yurmasin'], ['noturn', 'Bu tomonga burilmasin'], ['noback', 'Bu yerda qayrilmasin'], ['mud', 'Tuproq yo‘l'], ['add', 'Yangi yo‘l'], ['test', 'Tekshirish']];
+const COLOR = { use: '#12CDBB', ban: '#D4574E', add: '#4A6BC8', noback: '#D4574E', noturn: '#D4574E', mud: '#8A5A2B' };
+const NAME = { use: 'Shu yo‘ldan yuriladi', ban: 'Bu yo‘ldan yurilmaydi', add: 'Admin qo‘shgan yo‘l', noback: 'Bu yerda orqaga qayrilib bo‘lmaydi', noturn: 'Bu tomonga burilish taqiqlangan', mud: 'Tuproq yo‘l: yomg‘irdan keyin chetlab o‘tiladi' };
 const HINT: Record<Mode, string> = {
   use: 'Mashina yurishi kerak bo‘lgan ko‘chaning boshini, keyin oxirini bosing.',
   ban: 'Mashina yurmasligi kerak bo‘lgan ko‘chaning boshini, keyin oxirini bosing.',
   noturn: 'Chorrahaga kelayotgan ko‘chani, keyin burilib bo‘lmaydigan ko‘chani bosing. Ikkalasini ham chorrahaga yaqin bosing.',
+  mud: 'Yomg‘irda loy bo‘ladigan ko‘chaning boshini, keyin oxirini bosing.',
   noback: 'Orqaga qayrilish mumkin bo‘lmagan joyni bosing.',
   add: 'Xaritada yo‘q yo‘lni chizing: ko‘chadan boshlab, yo‘l bo‘ylab ketma-ket bosing.',
   test: 'Ikki joyni bosing: mashina qaysi yo‘ldan yurishi ko‘rinadi.',
@@ -46,7 +47,7 @@ export function RoadEditor({ say }: { say: (t: string) => void }) {
     if (mode === 'noback') { setPts(taps); return; }
     if (taps.length < 2) { setPts([]); return; }
     if (mode === 'add') { setPts(taps); return; }
-    Promise.all(taps.slice(1).map((p, i) => route(taps[i], p))).then((l) => {
+    Promise.all(taps.slice(1).map((p, i) => route(taps[i], p, undefined, mode === 'test' ? undefined : { plain: true }))).then((l) => {
       if (off) return;
       if (mode === 'test') setTest({ points: l.flatMap((x) => x.points), meters: l.reduce((a, x) => a + x.meters, 0), seconds: l.reduce((a, x) => a + x.seconds, 0), byRoad: true });
       else {
@@ -87,9 +88,9 @@ export function RoadEditor({ say }: { say: (t: string) => void }) {
   return (
     <div className="absolute inset-0 flex flex-col">
       <div className="map-tap relative min-h-0 flex-1">
-        <LiveMap marks={marks} net={net} route={test?.points ?? null} fitKey={lines.length && !still ? 'yo' : null} fitPts={lines.flatMap((l) => l.pts)} onMapClick={tap} topPad={150} />
+        <LiveMap marks={marks} net={net} route={test?.points ?? null} fitKey={lines.length && !still ? 'yo' : null} fitPts={lines.flatMap((l) => l.pts)} onMapClick={tap} topPad={190} />
         <div className="absolute left-3 right-3 top-3 z-[500] mx-auto flex max-w-[680px] flex-col gap-2.5 rounded-2xl bg-white p-3 shadow-xl">
-          <div role="radiogroup" aria-label="Yo‘l bilan nima qilinadi" className="grid grid-cols-2 gap-1 rounded-2xl bg-soft p-1 sm:grid-cols-6">
+          <div role="radiogroup" aria-label="Yo‘l bilan nima qilinadi" className="grid grid-cols-2 gap-1 rounded-2xl bg-soft p-1 sm:grid-cols-4">
             {MODES.map(([k, t]) => <button key={k} role="radio" aria-checked={mode === k} onClick={() => reset(k)} className={`min-h-11 rounded-xl px-2 text-sm font-extrabold leading-tight ${mode === k ? 'bg-white shadow-sm' : 'text-ink-2'}`}>{t}</button>)}
           </div>
           <p role="status" className={`text-[15px] font-bold leading-snug ${err ? 'text-red-700' : ''}`}>{err ?? (chosen ? `${NAME[chosen.kind]}${chosen.pts.length > 1 ? `, ${fmtKm(pathLength(chosen.pts))}` : ''}` : test ? `Mashina shu yo‘ldan yuradi: ${fmtKm(test.meters)}, ${fmtMin(test.seconds)}` : mode === 'noturn' && pts.length > 1 ? 'Mashina qizil chiziq bo‘yicha burilmaydi. To‘g‘ri bo‘lsa, saqlang.' : pts.length > 1 ? `${fmtKm(pathLength(pts))}. To‘g‘ri bo‘lsa, saqlang. Davom etsa, yana bosing.` : taps.length ? (mode === 'noback' ? 'Joy to‘g‘ri bo‘lsa, saqlang.' : mode === 'noturn' ? 'Endi burilib bo‘lmaydigan ko‘chani bosing.' : 'Endi oxirini bosing.') : HINT[mode])}</p>

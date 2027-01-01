@@ -62,6 +62,9 @@ export const DEFAULT_CONFIG: Config = {
   homeFee: 2000, // sinov qiymati
   outMul: 1.2,
   localMin: 5,
+  mud: 'auto',
+  mudCars: 5,
+  learnCars: 3,
   waitLine: 0, // admin kiritadi
   waitFree: 0,
   commissionPct: 5,

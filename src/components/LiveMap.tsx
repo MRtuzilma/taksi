@@ -22,7 +22,7 @@ import { badgeColors, topView } from './cars';
 import { SpotGlyph, spotPin, twoLines, type Spot } from './spots';
 import { Icon } from './ui';
 
-export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road' | 'hail' | 'halt' | 'noback' | 'noturn';
+export type MarkKind = 'me' | 'damas' | 'yengil' | 'pass-green' | 'pass-yellow' | 'pass-blue' | 'pickup' | 'drop' | 'stop' | 'main' | 'walker' | 'city' | 'road' | 'hail' | 'halt' | 'noback' | 'noturn' | 'mud';
 export interface Mark {
   id: string;
   lat: number;
@@ -59,6 +59,7 @@ function render(el: HTMLElement, kind: MarkKind, label: string, color?: string) 
     case 'halt': el.className = 'ug-hail ug-halt'; el.innerHTML = `<i></i>${esc ? `<b>${twoLines(esc).join('<br>')}</b>` : ''}`; break;
     case 'noback': el.innerHTML = NOBACK; break;
     case 'noturn': el.innerHTML = NOTURN; break;
+    case 'mud': el.innerHTML = MUD; break;
     case 'road': el.className = 'ug-stop ug-road'; el.innerHTML = `<span></span><b>${esc}</b>`; break;
     case 'city': el.className = 'ug-stop ug-city'; el.innerHTML = `<span><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-1 1.700V21h-3v-2H7v2H4v-2.300A2 2 0 0 1 3 17V5a2 2 0 0 1 2-2zm0 3v6h14V6zm2 8.500a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm10 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b>${esc}</b>`; break;
   }
@@ -83,13 +84,15 @@ function eye(): ImageData {
   return g.getImageData(0, 0, 76, 64);
 }
 const NOTURN = '<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="17" r="14.500" fill="#fff" stroke="#D4574E" stroke-width="4"/><path d="M20 24.500v-7a3 3 0 0 0-3-3h-5.500M14.500 11l-3.500 3.500 3.500 3.500" stroke="#066057" stroke-width="2.600"/><path d="M7.500 7.500l19 19" stroke="#D4574E" stroke-width="3"/></svg>';
+/** Loy bo'lishi mumkin: tomchi va g'ildirak izi */
+const MUD = '<svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#8A5A2B" stroke="#fff" stroke-width="2.600"/><path d="M16 6.500c2.600 3.200 4.200 5.300 4.200 7.300a4.200 4.200 0 0 1-8.400 0c0-2 1.600-4.100 4.200-7.300z" fill="#fff"/><path d="M8.500 22.500c2.500-1.800 5 1.800 7.500 0s5 1.800 7.500 0" stroke="#fff" stroke-width="2.200"/></svg>';
 const NOBACK = '<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="17" r="14.500" fill="#fff" stroke="#D4574E" stroke-width="4"/><path d="M12.500 24v-9a4.500 4.500 0 0 1 9 0v5M18.500 18l3 3.200 3-3.200" stroke="#066057" stroke-width="2.600"/><path d="M7.500 7.500l19 19" stroke="#D4574E" stroke-width="3"/></svg>';
 const NEXT = '#6FD9CE';
 const STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#066057"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.900z"/></svg>';
 /** Nomi bosilganda chiqadigan belgilar */
 const NAMED = (k: MarkKind) => k === 'stop' || k === 'main' || k === 'walker' || k === 'road' || k === 'city';
 const SIZE: Record<MarkKind, [number, number]> = {
-  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [40, 52], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [40, 52], halt: [20, 20], noback: [34, 34], noturn: [34, 34],
+  damas: [30, 57], yengil: [28, 55], me: [36, 36], 'pass-green': [42, 52], 'pass-yellow': [42, 52], 'pass-blue': [42, 52], pickup: [34, 44], drop: [40, 52], stop: [18, 18], main: [24, 24], walker: [30, 30], road: [20, 20], city: [30, 30], hail: [40, 52], halt: [20, 20], noback: [34, 34], noturn: [34, 34], mud: [32, 32],
 };
 
 interface Props {
@@ -107,6 +110,8 @@ interface Props {
   routeColor?: string;
   /** Marshrutdan keyingi yo'l (yo'lovchidan manzilgacha): uzuk-uzuk, oldinga siljib turadi */
   next?: LatLng[] | null;
+  /** Loy bo'lishi mumkin bo'lgan qismlar va (bo'lsa) o'sha yerdan o'tadigan qisqa yo'l */
+  mud?: { ways: LatLng[][]; alt?: LatLng[] | null } | null;
   /** `near` — barmoq xatosi: shu masshtabda 24 nuqta necha metr */
   onMapClick?: (p: LatLng, near: number) => void;
   /** Bu qiymat (key) o'zgarganda xarita shu nuqtaga suriladi. */
@@ -161,7 +166,7 @@ function badge(no: number, color: string): ImageData {
 /** 16-masshtabda to'liq, uzoqlashgan sari kichrayadi */
 export const carScale = (z: number) => Math.max(0.36, Math.min(0.86, 0.79 * 2 ** ((z - 15.6) * 0.42)));
 
-export function LiveMap({ cams = false, heat = null, marks, route, base = null, net, onNet, routeColor = '#4CCFC2', next = null, onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinKind, pinText = null, pinLabel = null, walk = null, car = null, gift }: Props) {
+export function LiveMap({ cams = false, heat = null, marks, route, base = null, net, onNet, routeColor = '#4CCFC2', next = null, mud = null, onMapClick, centerOn, fitKey, fitPts = null, bottomPad = 0, topPad = 0, rough = false, follow = null, speed = null, followMoving = false, onLocate, panel = false, onCenter, pinKind, pinText = null, pinLabel = null, walk = null, car = null, gift }: Props) {
   const { mfyCoords, cfg, camsRaw } = useLive();
   const { dark, tilt } = useLook();
   const darkRef = useRef(dark);
@@ -352,6 +357,9 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
           // Piyoda yo'laklari: faqat yaqinlashtirilganda, binolar bilan birga va juda xira
           m.addSource('foot', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'foot', type: 'line', source: 'foot', minzoom: 14.5, paint: { 'line-color': '#98A5A2', 'line-width': 1.2, 'line-dasharray': [2, 1.6], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.5, 0.28, 17.5, 0.42] } }, 'walk');
+          m.addSource('mud', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+          m.addLayer({ id: 'mud-alt-case', type: 'line', source: 'mud', filter: ['==', ['get', 'k'], 'alt'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 7 } });
+          m.addLayer({ id: 'mud-alt', type: 'line', source: 'mud', filter: ['==', ['get', 'k'], 'alt'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#B9A38C', 'line-width': 4 } });
           m.addSource('next', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'next-case', type: 'line', source: 'next', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 7.2 } });
           m.addLayer({ id: 'next', type: 'line', source: 'next', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': NEXT, 'line-width': 4.2, 'line-dasharray': [0, 2, 2] } });
@@ -365,6 +373,7 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
           m.addSource('route-near', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
           m.addLayer({ id: 'near-case', type: 'line', source: 'route-near', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 8.5 } });
           for (const [id, source] of [['route', 'route'], ['near', 'route-near']]) m.addLayer({ id, type: 'line', source, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': routeColor, 'line-width': 5.2 } });
+          m.addLayer({ id: 'mud', type: 'line', source: 'mud', filter: ['==', ['get', 'k'], 'mud'], layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#8A5A2B', 'line-width': 5.2, 'line-dasharray': [1.1, 0.7] } });
           m.addLayer({ id: 'lights', type: 'symbol', source: 'lights', minzoom: 13.5, layout: { 'icon-image': 'svetofor', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, 0.5, 15, 0.75, 17, 1.1], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport' }, paint: { 'icon-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 14, 1] } });
           m.addLayer({ id: 'cams', type: 'symbol', source: 'cams', minzoom: 12.5, layout: { 'icon-image': 'kamera', 'icon-offset': ['case', ['get', 'on'], ['literal', [15, 0]], ['literal', [0, 0]]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.55, 15, 0.85, 17, 1.15], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
           m.addLayer(carLayer(() => (tiltRef.current && panelRef.current ? [...markers.current.values()].filter((c) => c.kind === 'damas' || c.kind === 'yengil').map((c) => ({ at: c.shown, deg: c.deg, v: c.kind as 'damas' | 'yengil', color: c.color })) : []), carScale));
@@ -500,6 +509,13 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
     drawRoute(car ? hero()?.shown ?? car : null, true);
     for (const l of ['route', 'near']) { m.setPaintProperty(l, 'line-color', routeColor); m.setPaintProperty(l, 'line-dasharray', rough ? [1, 2] : undefined); }
   }, [route, routeColor, rough, loaded, !!car]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Loy bo'lishi mumkin bo'lgan qismlar: marshrut ustida jigarrang uzuk chiziq
+  useEffect(() => {
+    if (!loaded) return;
+    const line = (pts: LatLng[], k: string) => ({ type: 'Feature' as const, properties: { k }, geometry: { type: 'LineString' as const, coordinates: pts.map((p) => [p.lng, p.lat]) } });
+    (map.current?.getSource('mud') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: [...(mud?.alt && mud.alt.length > 1 ? [line(mud.alt, 'alt')] : []), ...(mud?.ways ?? []).filter((w) => w.length > 1).map((w) => line(w, 'mud'))] });
+  }, [mud, loaded]);
 
   useEffect(() => {
     if (!loaded) return;

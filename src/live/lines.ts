@@ -104,7 +104,7 @@ function pathOf(l: Line, back: boolean): Promise<RouteResult> {
     r = (async () => {
       const go = [...wayOf(l), l.city], pts = back ? go.reverse() : go, out: RouteResult = { points: [], meters: 0, seconds: 0, byRoad: true };
       for (let i = 1; i < pts.length; i++) {
-        const x = await route(pts[i - 1], pts[i]);
+        const x = await route(pts[i - 1], pts[i], undefined, { plain: true });
         out.points.push(...x.points.slice(i > 1 && x.points.length > 3 ? 1 : 0, i < pts.length - 1 && x.points.length > 3 ? -1 : undefined)); // oraliq nuqta yo'l chetida bo'lsa, unga kirib chiqilmaydi
         out.meters += x.meters; out.seconds += x.seconds; out.byRoad &&= x.byRoad;
       }

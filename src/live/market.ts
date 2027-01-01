@@ -1,4 +1,5 @@
 // VAQTINCHA QO'SHIMCHA HAQ: ob-havo, benzin narxi, metan yo'qligi. Ob-havo qoidasini admin yoqadi, keyin narx o'zi ko'tarilib, o'zi tushadi.
+import { soaked } from './learn';
 import type { Config, Rule, Sur, SurKind, Weather } from './types';
 
 export const SUR_NAME: Record<SurKind, string> = { snow: 'Qor yog‘yapti', rain: 'Yomg‘ir yog‘yapti', cold: 'Havo juda sovuq', fuel: 'Benzin qimmatlashdi', gas: 'Metan berilmayapti' };
@@ -23,10 +24,10 @@ export const weatherText = (w: Weather) => `${SNOW(w.code) ? 'qor' : RAIN(w.code
 /** Bepul ob-havo xizmati (Open-Meteo), Urganch: hozirgi holat va oxirgi 3 kundagi qor */
 export async function readWeather(): Promise<Weather | null> {
   try {
-    const j = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=41.55&longitude=60.63&current=temperature_2m,precipitation,weather_code&hourly=snowfall&past_days=3&forecast_days=1&timeformat=unixtime')).json(), c = j.current, now = Date.now();
+    const j = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=41.55&longitude=60.63&current=temperature_2m,precipitation,weather_code&hourly=snowfall,precipitation,precipitation_probability&past_days=3&forecast_days=1&timeformat=unixtime')).json(), c = j.current, now = Date.now();
     if (typeof c?.temperature_2m !== 'number') return null;
     const t: number[] = j.hourly?.time ?? [], s: number[] = j.hourly?.snowfall ?? [], last = t.reduce((a, x, i) => (x * 1000 <= now && s[i] >= 0.1 ? x * 1000 : a), 0);
-    return { ts: now, temp: c.temperature_2m, code: Number(c.weather_code) || 0, mm: Number(c.precipitation) || 0, snow: last || undefined };
+    return { ts: now, temp: c.temperature_2m, code: Number(c.weather_code) || 0, mm: Number(c.precipitation) || 0, snow: last || undefined, wet: soaked(t, j.hourly?.precipitation ?? [], now), may: Math.max(0, ...t.map((x, i) => (Math.abs(x * 1000 + 1800_000 - now) < 5400_000 ? Number(j.hourly?.precipitation_probability?.[i]) || 0 : 0))) };
   } catch { return null; }
 }
 

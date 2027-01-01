@@ -289,8 +289,10 @@ export interface FootPath { id: string; pts: LatLng[]; v?: number; del?: boolean
 export interface Cam { id: string; k: 'light' | 'speed' | 'lamp'; lat: number; lng: number; v?: number; ts: number; del?: boolean }
 /** QO'SHILGAN JOY: xaritada yo'q do'kon, shifoxona, maktab. ok — admin tasdiqlagan, hammaga ko'rinadi; aks holda yo'lovchi taklifi */
 export interface Spot { id: string; n: string; a?: string; k?: string; lat: number; lng: number; ok?: boolean; by?: string; byName?: string; ts: number; del?: boolean }
-/** ADMIN YO'L TUZATISHI (avtomobil uchun): add — xaritada yo'q yo'l, use — shu yo'ldan yursin, ban — shu yo'ldan yurmasin, noback — bu joyda orqaga qayrilmasin (bitta nuqta), noturn — shu ko'chadan shu ko'chaga burilmasin (chorraha orqali chiziq) */
-export interface RoadFix { id: string; kind: 'add' | 'use' | 'ban' | 'noback' | 'noturn'; pts: LatLng[]; v?: number; del?: boolean }
+/** ADMIN YO'L TUZATISHI (avtomobil uchun): add — xaritada yo'q yo'l, use — shu yo'ldan yursin, ban — shu yo'ldan yurmasin, noback — bu joyda orqaga qayrilmasin (bitta nuqta), noturn — shu ko'chadan shu ko'chaga burilmasin (chorraha orqali chiziq), mud — tuproq yo'l, yomg'irdan keyin loy */
+export interface RoadFix { id: string; kind: 'add' | 'use' | 'ban' | 'noback' | 'noturn' | 'mud'; pts: LatLng[]; v?: number; del?: boolean; /** haydovchilar yurishidan o'rganilgan: taqiq emas, iloji bo'lsa chetlab o'tiladi */ soft?: boolean }
+/** HAYDOVCHI TELEFONI O'RGANGANLARI (yur/<haydovchi>): m — yurgan tuproq yo'l bo'laklari, s — ilova aytgan, lekin u burilmagan chorrahalar, t — shu chorrahadan ilova aytganidek o'tgani. Yurgan yo'li yozilmaydi */
+export interface Yur { ts: number; m?: Record<string, number>; s?: Record<string, { t: number; p: LatLng[] }>; t?: Record<string, number> }
 /** Tariflar: ko'p chaqirilgani birinchi turadi */
 export type Tier = 'damas' | 'birga' | 'butun' | 'komfort';
 /** Bitta yo'lovchi oylar bo'yicha qaysi tarifni necha marta chaqirgani */
@@ -306,11 +308,14 @@ export interface Sur { k: SurKind; kind: 'som' | 'pct'; n: number; /** ob-havoga
 /** OB-HAVO QOIDASI: admin yoqib qo'ysa, narx o'zi ko'tariladi va tushadi. since — yoqilgan vaqti: undan oldingi qor hisobga olinmaydi */
 export interface Rule { on: boolean; kind: Sur['kind']; n: number; since: number; /** qor ta'siri necha kun turadi */ days?: number }
 /** Urganchdagi ob-havo: bitta qurilma so'raydi, hammaga tarqaladi */
-export interface Weather { ts: number; temp: number; code: number; mm: number; /** oxirgi qor yoqqan vaqt (3 kun ichida) */ snow?: number }
+export interface Weather { ts: number; temp: number; code: number; mm: number; /** oxirgi qor yoqqan vaqt (3 kun ichida) */ snow?: number; /** yer ivigan oxirgi soat: kamida 1 soat yog'gan */ wet?: number; /** yaqin soatlarda yog'ish ehtimoli, foiz */ may?: number }
+/** «Hozir yomg'ir yog'yaptimi?» javoblari (yog/<kim>): vaqti, kuchi (0 — yo'q, 1-5), joyi 2 km gacha yaxlitlangan. 2 kunlik */
+export type RainRow = [t: number, l: number, lat: number, lng: number];
+export interface Yog { ts: number; r: RainRow[] }
 /** HISOB YOZUVI. Haydovchiniki: top — admin to'ldirgan (yoki ayirgan), day — kunlik to'lov, cash — yo'lovchi cashbackdan to'lagan.
  *  Yo'lovchiniki: bonus — safar uchun, spend — yo'l haqiga, fine — bekor qilgani uchun ayirilgan.
  *  Ikkalasida: ref — do'st chaqirgani uchun. gift — yangi haydovchiga boshlang'ich summa. game — yutuqli o'yin chiptasi */
-export interface Money { n: number; k: 'top' | 'day' | 'cash' | 'bonus' | 'spend' | 'fine' | 'ref' | 'gift' | 'game' | 'pct'; ts: number; t?: Tier; /** foizli tarifda: necha foiz */ p?: number }
+export interface Money { n: number; k: 'top' | 'day' | 'cash' | 'bonus' | 'spend' | 'fine' | 'ref' | 'gift' | 'game' | 'pct'; ts: number; t?: Tier; /** foizli tarifda: necha foiz */ p?: number; /** haydovchi olgan buyurtmasini bekor qilgani uchun */ c?: 1 }
 /** FOIZLI TARIF (har mashina turiga alohida): n — har safar narxidan foiz, day — kunlik summa ham olinadimi */
 export interface Pct { on: boolean; n: number; day: boolean }
 /** Admin sozlamasi: on — haydovchilar hisobi, cash — yo'lovchilar cashbacki, fee — kunlik to'lovlar, tel — haydovchi qo'ng'iroq qiladigan raqam */
@@ -399,6 +404,13 @@ export interface Config {
   outMul: number;
   /** Yo'lovchi boradigan tomonda yashaydigan yoki ishlaydigan haydovchi eng yaqinidan shuncha daqiqagacha kech yetsa ham birinchi unga taklif boradi. 0 — o'chiq */
   localMin: number;
+  /** LOY: o'zi (ob-havoga qarab), admin yoqqan yoki o'chirgan. mudAt — qo'lda yoqilgan vaqti */
+  mud: 'auto' | 'on' | 'off';
+  mudAt?: number;
+  /** Yomg'irdan keyin shuncha mashina o'tsa, tuproq yo'l yana ochiladi */
+  mudCars: number;
+  /** Shuncha haydovchi bir xil joyda boshqacha yursa, marshrut o'zgaradi. 0 — o'chiq */
+  learnCars: number;
   waitFree: number;
   /** Oxirgi o'zgartirilgan vaqti: yangisi eskisini almashtiradi */
   v?: number;

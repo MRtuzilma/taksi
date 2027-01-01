@@ -31,7 +31,7 @@ function History({ rows, max = 60 }: { rows: [string, Money][]; max?: number }) 
   const l = rows.sort((a, b) => b[1].ts - a[1].ts);
   if (!l.length) return <p className="text-[15px] text-ink-2">Hali harakat yo‘q.</p>;
   return <div>{l.slice(0, max).map(([id, m]) => (
-    <div key={id} className="flex items-center justify-between gap-3 border-b border-hair py-2.5 last:border-0"><span className="min-w-0 leading-tight"><b className="block text-[15px]">{m.k === 'top' && m.n < 0 ? 'Admin ayirdi' : MONEY_NAME[m.k]}{m.t ? `: ${TIER_NAME[m.t]}` : ''}{m.p ? `: ${pctText(m.p)}` : ''}</b><span className="text-[13px] text-ink-2">{when(m.ts)}</span></span><b className={`flex-none text-base ${m.n < 0 ? 'text-red-700' : 'text-brand-ink'}`}>{signed(m.n, som)}</b></div>))}</div>;
+    <div key={id} className="flex items-center justify-between gap-3 border-b border-hair py-2.5 last:border-0"><span className="min-w-0 leading-tight"><b className="block text-[15px]">{m.k === 'top' && m.n < 0 ? 'Admin ayirdi' : m.c ? `Buyurtma bekor qilindi. ${MONEY_NAME[m.k]}` : MONEY_NAME[m.k]}{m.t ? `: ${TIER_NAME[m.t]}` : ''}{m.p ? `: ${pctText(m.p)}` : ''}</b><span className="text-[13px] text-ink-2">{when(m.ts)}</span></span><b className={`flex-none text-base ${m.n < 0 ? 'text-red-700' : 'text-brand-ink'}`}>{signed(m.n, som)}</b></div>))}</div>;
 }
 const rowsOf = (w: Record<string, Money> | undefined, driver: boolean) => Object.entries(w ?? {}).filter(([, m]) => !(driver ? ['bonus', 'spend', 'fine'] : ['top', 'day', 'cash', 'gift', 'pct']).includes(m.k));
 

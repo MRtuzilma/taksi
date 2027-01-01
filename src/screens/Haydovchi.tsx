@@ -1,7 +1,9 @@
 // HAYDOVCHI: ishga chiqish, taklif, kutayotgan yo'lovchilar (yashil — bo'sh, sariq — boshqasi olgan),
 // marshrut, avtomatik "yetib keldim", "Ketdik", yakunlash, yo'ldan o'tirganlar, hisob-kitob.
 import { allCams, camAhead } from '../live/cams';
-import { WorkSwitch } from '../components/WorkSwitch';
+import { SlideCancel, WorkSwitch } from '../components/WorkSwitch';
+import { RainAsk } from '../components/RainAsk';
+import { addTrail, addYur, dirtPass, skippedTurn, tookTurn, type Trail } from '../live/learn';
 import { MahallaPicker } from '../components/MahallaPicker';
 import { billOf, outMeters, clock, startWait, stepMeter, stopWait, waitFee } from '../live/bill';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -25,7 +27,7 @@ import { AboutSheet, aboutBack, type AboutPage } from '../components/About';
 import { GameLayer, giftOf, useOnAir } from '../components/Game';
 import { gameFor, titleOf } from '../live/game';
 import { CashbackSheet, DriverWallet, InviteRow, InviteSheet, useCashNews } from '../components/Wallet';
-import { balance, bonusRow, dayFees, dayKey, pctRow, pulOf, driverCash, tierOf } from '../live/pul';
+import { balance, bonusRow, dayFees, dayKey, dropRows, pctRow, pulOf, driverCash, tierOf } from '../live/pul';
 import { BlackSheet, QueueCard, ShareNote } from '../components/Black';
 import { blackCfg, queueOf, canReturn, stepQueue, takeBack, type QState } from '../live/queue';
 import { Trips } from '../components/Trips';
@@ -40,16 +42,17 @@ import { planSeats, whenText } from '../live/plans';
 import { onRoadText } from '../live/ride';
 import { guideStep, makeGuide, turnM, turnText, type Guide } from '../live/guide';
 import { useLook } from '../live/look';
-import type { Turn } from '../live/offlineRouter';
+import { loadGraph, type Turn } from '../live/offlineRouter';
 import { PHRASES, nearStage, say, warmVoice } from '../live/voice';
 import { onPath, pathLength, walkToStops } from '../live/walk';
 import { open, showPhone } from '../live/contact';
 import { describe, mahallaCoord } from '../live/mahallas';
-import type { Ask, Direction, LatLng, Meter, OrderView, Plan } from '../live/types';
+import type { Yur, Ask, Direction, LatLng, Meter, OrderView, Plan } from '../live/types';
 
 const DIR_KEY = 'ug-driver-dir';
 const LOG_KEY = 'ug-driver-log';
 const OFF_KEY = 'ug-driver-off';
+const MudIcon = () => <svg width="34" height="34" viewBox="0 0 32 32" fill="none" strokeLinecap="round" className="flex-none" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#8A5A2B" /><path d="M16 6.500c2.600 3.200 4.200 5.300 4.200 7.300a4.200 4.200 0 0 1-8.400 0c0-2 1.600-4.100 4.200-7.300z" fill="#fff" /><path d="M8.500 22.500c2.500-1.800 5 1.800 7.500 0s5 1.800 7.500 0" stroke="#fff" strokeWidth="2.200" /></svg>;
 interface Trip { id: string; name: string; seats: number; price: number; ts: number; from: string; to: string; rating?: number }
 
 export default function Haydovchi() {
@@ -248,15 +251,20 @@ export default function Haydovchi() {
   const [turn, setTurn] = useState<{ turn: Turn; m: number } | null>(null);
   const [again, setAgain] = useState(0);
   const astray = useRef(0);
+  // LOY: marshrut tuproq yo'lni chetlab o'tadi. Qisqasi ham ko'rsatiladi, haydovchi xohlasa o'shani tanlaydi
+  const [alt, setAlt] = useState<{ points: LatLng[]; mud: LatLng[][]; save: number } | null>(null), [muddy, setMuddy] = useState<string | null>(null);
   // Marshrut: keyingi yo'lovchiga yoki manzilga
+  const tgtKey = target ? `${target.order.id}:${target.kind}` : '';
   const tgt = target ? (target.kind === 'pickup' ? target.order.pickup : target.order.drop) : null;
   useEffect(() => {
     let off = false;
-    if (!pos || !tgt) { guide.current = null; setTurn(null); setRt(null); return; }
+    if (!pos || !tgt) { guide.current = null; setTurn(null); setRt(null); setAlt(null); return; }
     // Damas doim yo'nalish bo'ylab yuradi. Yengil avto yo'lovchiga to'g'ri boradi, keyin yo'nalish bo'ylab ketadi.
     const along = line && target?.order.lineId === line.id && (isDamas || !target.order.door || target.kind === 'drop');
-    (along ? routeAlong(line, target.order.dir ?? dir, pos, tgt) : drive(pos, tgt, heading(), true)).then((r) => {
+    (along ? routeAlong(line, target.order.dir ?? dir, pos, tgt) : drive(pos, tgt, heading(), true, muddy === tgtKey ? { mud: true } : undefined)).then((r) => {
       if (off) return;
+      setAlt(null);
+      if (!along && live.mudAt && muddy !== tgtKey) drive(pos, tgt, heading(), true, { mud: true }).then((q) => { const save = r.meters - q.meters; if (!off && q.mud?.length && save > Math.max(250, r.meters * 0.08)) setAlt({ points: q.points, mud: q.mud, save }); });
       // Burilishlar yo'nalishsiz safarda va yo'lovchining uyiga borayotganda aytiladi: yo'nalish yo'lini haydovchi biladi
       const was = guide.current;
       guide.current = !along && r.turns ? makeGuide(r.points, r.turns) : null;
@@ -267,9 +275,31 @@ export default function Haydovchi() {
     });
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target?.order.id, target?.kind, tgt?.lat, tgt?.lng, again, !!pos]);
+  }, [target?.order.id, target?.kind, tgt?.lat, tgt?.lng, again, !!pos, muddy, !!live.mudAt]);
+  // AQLLI YO'L: haydovchi qayerda ilova aytganidan boshqacha yurdi va qaysi tuproq yo'ldan o'tdi (learn.ts). Iz telefondan chiqmaydi
+  const trail = useRef<Trail>([]), dirt = useRef(new Map<string, number>()), skips = useRef<{ key: string; s: NonNullable<Yur['s']> }>({ key: '', s: {} });
+  const note = (x: Omit<Yur, 'ts'>) => me && live.publishYur(me.id, addYur(live.yurOf(me.id), x, Date.now()));
+  async function learnSkip() {
+    // Loy paytida chetlab o'tish burilish xatosi emas: o'rganilmaydi
+    if (sim || !rt?.byRoad || !guide.current || live.mudAt) return;
+    const key = tgtKey, l = trail.current, way = rt.points, g = await loadGraph(), s = g && skippedTurn(g, way, l);
+    if (s) skips.current = { key, s: { ...(skips.current.key === key ? skips.current.s : {}), [s.id]: { t: Date.now(), p: s.p } } };
+  }
+  useEffect(() => {
+    if (!pos || sim || !online) return;
+    const was = trail.current, now1 = Date.now();
+    trail.current = addTrail(was, pos, now1);
+    if (trail.current === was) return;
+    const a = was[was.length - 1], l = trail.current;
+    if (live.mudAt && a && l.length > 1) loadGraph().then((g) => { const k = g ? dirtPass(g, a, pos, dirt.current) : []; if (k.length) note({ m: Object.fromEntries(k.map((x) => [x, now1])) }); });
+    const mine = live.yurOf(me!.id), ok = live.learned.filter((x) => now1 - (mine?.t?.[x.id] ?? 0) > 6 * 3600_000 && meters(x.pts[1], pos) < 150 && tookTurn(x.pts, l));
+    if (ok.length) note({ t: Object.fromEntries(ok.map((x) => [x.id, now1])) });
+    // Manziliga yetib bordi: demak, tanlagan yo'li to'g'ri chiqdi
+    if (skips.current.key && skips.current.key === tgtKey && tgt && meters(pos, tgt) < 90) { note({ s: skips.current.s }); skips.current = { key: '', s: {} }; }
+  }, [pos?.lat, pos?.lng, tgtKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { dirt.current.clear(); }, [live.mudAt]);
   // Yo'ldan chiqib ketsagina qayta hisoblanadi: chiziq bekorga yangilanib, sakramaydi
-  useEffect(() => { astray.current = rt && pos && rt.points.length > 1 && onPath(rt.points, pos).m > 60 ? astray.current + 1 : 0; if (astray.current >= 2) setAgain((n) => n + 1); }, [pos?.lat, pos?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { astray.current = rt && pos && rt.points.length > 1 && onPath(rt.points, pos).m > 60 ? astray.current + 1 : 0; if (astray.current >= 2) learnSkip(); if (astray.current >= 2) setAgain((n) => n + 1); }, [pos?.lat, pos?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   // KAMERA: svetoforda yoki yo'lda kamera bo'lsa, yetmasdan ovoz bilan ogohlantiriladi (faqat haydovchiga)
   const cams = useMemo(() => allCams(live.camsRaw), [live.camsRaw]), camTold = useRef(new Set<string>());
   useEffect(() => {
@@ -280,6 +310,8 @@ export default function Haydovchi() {
     if (guideOn) say(c.c.k === 'speed' ? 'camspeed' : 'cam', undefined, true);
     flash(c.c.k === 'speed' ? `${far} tezlik kamerasi${c.c.v ? `, ${c.c.v} km/soat` : ''}` : `${far} svetoforda kamera bor`, 6000);
   }, [pos?.lat, pos?.lng, cams]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mudWays = useMemo(() => { if (!rt?.mud?.length || !pos) return []; const at = onPath(rt.points, pos).done; return rt.mud.filter((w) => w.length > 1 && onPath(rt.points, w[w.length - 1]).done > at + 15); }, [rt, pos?.lat, pos?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mudM = mudWays.reduce((a, w) => a + pathLength(w), 0), mudSig = mudWays.length, mudMap = useMemo(() => (mudWays.length || alt ? { ways: [...mudWays, ...(alt?.mud ?? [])], alt: alt?.points } : null), [mudSig, rt, alt]); // eslint-disable-line react-hooks/exhaustive-deps
   const left = rt && pos && tgt ? remaining(rt, pos) : null;
   // OVOZLI YO'L KO'RSATISH: 300 metr qolganda va burilish joyida aytiladi
   useEffect(() => {
@@ -541,12 +573,17 @@ export default function Haydovchi() {
   /** Naqd pul olindi: yo'lovchidan endi cashback so'ralmaydi */
   function gotCash() { pay?.who.forEach((w) => { const o = orders.find((x) => x.id === w.id); if (o?.assign && !o.cash) live.publishAssign({ ...o.assign, got: Date.now() }); }); setPay(null); }
   /** Voz kechsa yulduzi kamayadimi: yo'nalishsiz buyurtmada ha. Kelib 5 daqiqa kutgan bo'lsa (yo'lovchi chiqmadi), yo'q */
-  const fine = (o: OrderView) => (o.lineId || (o.state === 'arrived' && o.assign?.here && now - o.assign.here > 5 * 60_000) ? 0 : ((live.actOf(me.id)?.miss ?? 0) + 1) % 5 ? 0.2 : 0.3);
+  const noShow = (o: OrderView) => o.state === 'arrived' && !!o.assign?.here && now - o.assign.here > 5 * 60_000;
+  /** Bekor qilsa hisobidan yechiladigan summa: safar tugaganda olinadigan pulning o'zi. Yo'lovchi chiqmagan bo'lsa, olinmaydi */
+  const cutOf = (o: OrderView) => (noShow(o) ? [] : dropRows(live.walletOf(me.id), pul, me.vehicle, o, now));
+  const cutSum = (o: OrderView) => -cutOf(o).reduce((a, [, m]) => a + m.n, 0);
+  const fine = (o: OrderView) => (o.lineId || noShow(o) ? 0 : ((live.actOf(me.id)?.miss ?? 0) + 1) % 5 ? 0.2 : 0.3);
   function release(o: OrderView) {
-    const f = fine(o);
+    const f = fine(o), cut = cutOf(o), sum = cutSum(o);
+    cut.forEach((r) => live.pay(me.id, r));
     left0.current.add(o.id); live.releaseOrder(o, me.id);
     if (f) live.publishAct(me.id, missed(live.actOf(me.id), Date.now()));
-    flash(f ? `Voz kechdingiz. Yulduzingiz ${String(f).replace('.', ',')} ga kamaydi` : 'Buyurtmadan voz kechdingiz');
+    flash(['Buyurtma bekor qilindi', sum > 0 ? `hisobingizdan ${som(sum)} yechildi` : '', f ? `yulduzingiz ${String(f).replace('.', ',')} ga kamaydi` : ''].filter(Boolean).join(', '), 6000);
   }
   function goOffline() { if (me && pos) live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, color: me.color, plate: me.plate ?? '', capacity, free, lat: pos.lat, lng: pos.lng, online: false, ts: Date.now() }); }
 
@@ -576,10 +613,11 @@ export default function Haydovchi() {
     const go = waiting.find((o) => !o.lineId && !o.meter && see(o).to && (o.id === sel || (o.offer?.to === me?.id && now < o.offer!.until)));
     if (go || wholeO) m.push({ id: 'manzil', lat: (go ?? wholeO)!.drop.lat, lng: (go ?? wholeO)!.drop.lng, kind: 'drop' }); // butun mashina: qayerga borishi oldindan ko'rinadi
     for (const o of waiting) if (see(o).from) m.push({ id: 'o' + o.id, lat: o.pickup.lat, lng: o.pickup.lng, kind: o.state === 'waiting' ? 'pass-green' : 'pass-yellow', label: String(o.seats), onClick: () => setSel(o.id) });
+    mudMap?.ways.forEach((w, i) => { if (pathLength(w) > 30) { const p = w[Math.floor(w.length / 2)], q = w.length === 2 ? { lat: (w[0].lat + w[1].lat) / 2, lng: (w[0].lng + w[1].lng) / 2 } : p; m.push({ id: 'loy' + i, ...q, kind: 'mud' }); } });
     for (const d of drivers) if (d.id !== me?.id && isLive(d, now) && d.vehicle === me?.vehicle) m.push({ id: 'dv' + d.id, lat: d.lat, lng: d.lng, kind: d.vehicle, color: d.color });
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pos, jobSig, spotSig, people, offered?.id, wholeO?.id, waiting.map((o) => o.id + o.state).join(), drivers, now, view, placing, line]);
+  }, [pos, jobSig, spotSig, people, offered?.id, wholeO?.id, waiting.map((o) => o.id + o.state).join(), drivers, now, view, placing, line, mudMap]);
 
   const net = useMemo<NetLine[]>(() => (line && pts ? lineNet(line, path!.base, dir, { color: lineColor(line), no: line.no } as Partial<NetLine>, pos) : []), [line, pts]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Taklif kelganda: mashina, yo'lovchi va u chiqadigan bekat bitta ekranga sig'adi */
@@ -623,7 +661,7 @@ export default function Haydovchi() {
 
   return (
     <div className="stage relative h-full w-full overflow-hidden bg-canvas">
-      <LiveMap cams heat={heat} panel gift={gameOn && !placing && !jobs.length ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true), onAir.on) : undefined} marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
+      <LiveMap cams heat={heat} panel gift={gameOn && !placing && !jobs.length ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true), onAir.on) : undefined} marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} mud={placing ? null : mudMap} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
         fitKey={placing ? null : target ? `${target.order.id}:${target.kind}${target.kind === 'pickup' && people[target.order.id] ? '|p' : ''}` : seeNew ? `of${offered!.id}|${seeNew.length}` : walks.some((w) => w.length > 1) ? 'w' + waitFor.map((j) => j.id).join() : line ? `line:${line.id}` : null} follow={!placing && !offered && pos ? pos : null} onLocate={!placing && pos ? () => setCenterKey(Date.now()) : undefined}
         onCenter={placing ? setCenter : undefined}
         centerOn={placing ? { ...(pos ?? cfg.lines[0]?.city ?? { lat: 41.55, lng: 60.63 }), key: 'pl' + placing, zoom: 15 } : pos && (centerKey || !line) ? { ...pos, key: centerKey || 'first', zoom: centerKey ? 16 : 13 } : null} />
@@ -665,6 +703,7 @@ export default function Haydovchi() {
           {status !== 'ulandi' && <div className="rounded-xl bg-red-700 px-3 py-2 text-center text-sm font-bold text-white" role="status">{status === 'ulanmoqda' ? 'Serverga ulanmoqda…' : 'Internet yo‘q. Buyurtmalar kelmaydi.'}</div>}
           {gps.error && !sim && <button onClick={() => setPlacing('car')} className="rounded-xl bg-gold-soft px-3 py-2 text-left text-sm font-semibold text-gold-ink">{gps.error} <u>Joyimni xaritada ko‘rsatish</u></button>}
           {jobs.filter((j) => j.coming && j.state !== 'riding').map((j) => <div key={j.id} role="status" className="flex min-h-12 items-center gap-2.5 rounded-[14px] bg-brand px-4 py-2 text-base font-extrabold text-ink shadow-md"><Icon name="walk" size={22} className="flex-none" /><span className="min-w-0 truncate">{j.forName ?? j.pname}: hozir chiqaman</span></div>)}
+          <RainAsk me={me.id} pos={pos} quiet={!!offered || menu || !!chat || !!callPeer || sim || (gps.speed ?? 0) > 2 || jobs.length > 0} />
           {!menu && !chat && <MsgPop rides={jobs.map((j) => ({ id: j.id, name: j.forName ?? j.pname }))} me={me.id} openId={chat} onOpen={setChat} sec={(id) => { const j = jobs.find((x) => x.id === id); if (!j || !pos || j.state !== 'taken') return null; return target?.order.id === id && rt && left != null && rt.meters ? rt.seconds * (left / rt.meters) : (meters(pos, j.pickup) * 1.3) / 10; }} />}
           {toast && <div className="rounded-xl bg-navy px-3 py-2.5 text-center text-sm font-bold text-white" role="status">{toast}</div>}
         </div>
@@ -752,6 +791,8 @@ export default function Haydovchi() {
                 {rt && left != null && left < 60 ? <span className="flex-none text-base font-extrabold text-brand-ink">Yetib keldingiz</span> : rt && left != null && <span className="flex-none text-right leading-tight"><b className="text-lg">{fmtKm(left)}</b><br /><span className="text-sm text-ink-2">{fmtMin(rt.meters ? rt.seconds * (left / rt.meters) : 0)}</span></span>}
               </div>
             )}
+            {target && alt && <div className="flex flex-none items-center gap-2.5 rounded-2xl bg-[#F4EBE1] py-2 pl-3 pr-2 text-[#5B3A18]"><MudIcon /><span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]">{fmtKm(alt.save)} qisqa yo‘l</b><span className="block text-[13px] font-semibold">Tuproq, loy bo‘lishi mumkin</span></span><button onClick={() => setMuddy(tgtKey)} className="h-12 flex-none rounded-xl bg-[#fff] px-3.5 text-[15px] font-extrabold text-[#5B3A18]">Shu yo‘ldan</button></div>}
+            {target && !alt && mudM > 30 && <div className="flex flex-none items-center gap-2.5 rounded-2xl bg-[#F4EBE1] py-2 pl-3 pr-2 text-[#5B3A18]"><MudIcon /><span className="min-w-0 flex-1 leading-tight"><b className="block text-[15px]"><span className="whitespace-nowrap">{fmtKm(mudM)}</span> tuproq yo‘l</b><span className="block text-[13px] font-semibold">Loy bo‘lishi mumkin</span></span>{muddy === tgtKey && <button onClick={() => setMuddy(null)} className="h-12 flex-none rounded-xl bg-[#fff] px-3.5 text-[15px] font-extrabold text-[#5B3A18]">Aylanib o‘tish</button>}</div>}
             {arrived.length > 1 && <button onClick={() => setSt(arrived, 'riding')} className="h-14 flex-none rounded-xl2 bg-brand text-lg font-extrabold text-ink">Hammasi o‘tirdi, ketdik</button>}
             {near.length > 1 && !phase.some((j) => j.state !== 'riding') && <button onClick={() => finish(near)} className="h-14 flex-none rounded-xl2 bg-brand text-lg font-extrabold text-ink">Hammasi tushdi, {som(near.reduce((a, o) => a + o.price, 0))}</button>}
             {[...phase, ...jobs.filter((j) => !phase.includes(j))].map((j) => {
@@ -771,7 +812,7 @@ export default function Haydovchi() {
                   {j.state === 'arrived' && <button onClick={() => setSt([j], 'riding')} className="h-14 rounded-xl bg-brand text-lg font-extrabold text-ink">Ketdik</button>}
                   {j.state === 'riding' && (at ? <button onClick={() => finish([j])} className="h-14 rounded-xl bg-brand text-lg font-extrabold text-ink">Manzilga yetib keldim, {som(j.price)}</button>
                     : <ConfirmButton confirmText="Ha, tushdi" onConfirm={() => finish([j])} className={j.meter ? 'h-14 rounded-xl bg-brand text-lg font-extrabold text-ink' : 'h-12 rounded-xl bg-brand-soft text-[15px] font-extrabold text-brand-ink'}>{j.meter ? `Safar tugadi, ${som(j.price)}` : 'Yetib keldim, yo‘lovchi tushdi'}</ConfirmButton>)}
-                  {j.state !== 'riding' && <ConfirmButton confirmText={fine(j) ? `Ha, yulduzim ${String(fine(j)).replace('.', ',')} ga kamaysin` : 'Ha, voz kechaman'} onConfirm={() => release(j)} className="h-10 text-sm font-bold text-red-700">Buyurtmadan voz kechish</ConfirmButton>}
+                  {j.state !== 'riding' && <SlideCancel onDone={() => release(j)} note={[cutSum(j) > 0 ? `hisobingizdan ${som(cutSum(j))} yechiladi` : '', fine(j) ? `yulduzingiz ${String(fine(j)).replace('.', ',')} ga kamayadi` : ''].filter(Boolean).join(', ')} />}
                 </div>
               );
             })}

@@ -23,6 +23,8 @@
 //   ROOT/lin/<yo'nalishId>         yo'nalish (har biri alohida: bir admin boshqasinikini o'chirib yubormaydi)
 //   ROOT/fot/<yo'lakId>             piyodalar yo'lagi
 //   ROOT/rod/<id>                  avtomobil yo'li tuzatishi (admin)
+//   ROOT/yog/<kim>                 «hozir yomg'ir yog'yaptimi» javoblari (rain.ts), joyi 2 km gacha yaxlitlangan
+//   ROOT/yur/<haydovchiId>          o'rganilgan yo'llar: loydan o'tgan bo'laklari va aytilgandan boshqacha yurgan chorrahalari (learn.ts)
 //   ROOT/rat/<kimga>/<buyurtmaId>   baho (1-5 yulduz): yo'lovchi haydovchiga, haydovchi yo'lovchiga
 //   ROOT/wnt/<id>                  vaqtga yozilish: yo'lovchi yozadi, haydovchi qabul qilsa reysga o'tadi
 //   ROOT/use/<yo'lovchiId>          qaysi tarif necha marta chaqirilgani, oylar bo'yicha
@@ -47,7 +49,9 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { DEFAULT_CONFIG, TOPIC_ROOT } from './config';
 import { mineLive, pubDrivers, pubLines, svcOf } from './svc';
 import { assignWins, avgStars, driverStars, mergeOrder } from './dispatch';
-import { setRoads } from './offlineRouter';
+import { setRoads, setWet } from './offlineRouter';
+import { learnedTurns, openDirt, softFix } from './learn';
+import { mudMap, saysOf, sinceAt } from './rain';
 import { coordFits, setCustomMahallas } from './mahallas';
 import { setFoot } from './foot';
 import { getKeys, type Keys } from './contact';
@@ -59,7 +63,7 @@ import { connectMqtt, type Connect, type Status, type Transport } from './transp
 import { addRow, compact, DAYS, type Dmd, type History, type Row } from './forecast';
 import { lockCfg, lockState, shareWith } from './lock';
 import { activeBlacks, blackCfg, blackKey, votersOf } from './queue';
-import type { Ask, Black, BlackVote, Carried, Assign, Booking, Cam, Config, Decline, DriverPresence, ExtraStop, FootPath, GameEntry, GameWin, Invite, LatLng, LinePass, Act, Line, Lost, Meter, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, Spot, RoadFix, Star, Tier, Usage, Want, Weather } from './types';
+import type { Ask, Black, BlackVote, Carried, Assign, Booking, Cam, Config, Decline, DriverPresence, ExtraStop, FootPath, GameEntry, GameWin, Invite, LatLng, LinePass, Act, Line, Lost, Meter, Money, Msg, Offer, Order, OrderView, Place, Plan, Profile, Reg, Spot, RoadFix, Yog, Yur, Star, Tier, Usage, Want, Weather } from './types';
 
 interface Raw {
   drivers: Record<string, DriverPresence>;
@@ -67,6 +71,8 @@ interface Raw {
   offers: Record<string, Offer>;
   assigns: Record<string, Assign>;
   mets: Record<string, Meter>;
+  yurs: Record<string, Yur>;
+  yogs: Record<string, Yog>;
   spots: Record<string, Spot>;
   cams: Record<string, Cam>;
   declines: Record<string, Record<string, Decline>>;
@@ -104,7 +110,7 @@ interface Raw {
   cfg: Config;
 }
 
-const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, mets: {}, spots: {}, cams: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, blk: {}, blv: {}, cnt: {}, dmd: {}, pas: {}, phn: {}, ref: {}, inv: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
+const empty: Raw = { drivers: {}, orders: {}, offers: {}, assigns: {}, mets: {}, yurs: {}, yogs: {}, spots: {}, cams: {}, declines: {}, msgs: {}, tels: {}, plans: {}, books: {}, asks: {}, mfy: {}, stops: {}, mains: {}, locs: {}, lin: {}, fot: {}, rod: {}, rats: {}, uses: {}, wants: {}, acts: {}, losts: {}, wx: {}, pul: {}, reg: {}, blk: {}, blv: {}, cnt: {}, dmd: {}, pas: {}, phn: {}, ref: {}, inv: {}, gam: {}, gwn: {}, gmk: {}, cfg: DEFAULT_CONFIG };
 
 /** Telefon xotirasi. Demo sahifada har bir "telefon" o'z nomi bilan saqlaydi va hech narsa brauzerda qolmaydi. */
 export interface Kv { get: (k: string) => string | null; set: (k: string, v: string | null) => void }
@@ -277,6 +283,7 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     for (const f of r.cfg.foot ?? []) if (!r.fot[f.id]) publish(`fot/${f.id}`, { ...f, v: 1 });
     for (const [k, m] of [['lin', r.lin], ['fot', r.fot], ['rod', r.rod], ['mfy', r.mfy], ['joy', r.spots], ['cam', r.cams]] as const) for (const [id, x] of Object.entries(m)) if (!heard.current.has(`${k}/${id}`)) publish(`${k}/${id}`, x);
     for (const [d, m] of Object.entries(r.blk)) for (const [k, b] of Object.entries(m)) if (Date.now() - b.ts > 30 * 86400_000) publish(`blk/${d}/${k}`, null); // eski chorniylar
+    for (const [d, y] of Object.entries(r.yogs)) if (Date.now() - y.ts > 3 * 86400_000) publish(`yog/${d}`, null);
     for (const [t, x] of Object.entries(r.inv)) if (!invLive(x, Date.now())) publish(`inv/${t}`, null);
     for (const [d, m] of Object.entries(r.blv)) for (const [k, b] of Object.entries(m)) if (Date.now() - b.ts > 30 * 86400_000) publish(`blv/${d}/${k}`, null);
     if (r.cfg.lines.length || r.cfg.foot?.length || (r.cfg.v && !heard.current.has('cfg'))) publish('cfg', { ...r.cfg, lines: [], foot: undefined, roads: undefined, v: r.cfg.v ?? 1 });
@@ -306,7 +313,14 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     foot: [...(raw.cfg.foot ?? []).filter((f) => !raw.fot[f.id]), ...Object.values(raw.fot).filter((f) => !f.del)],
     roads: Object.values(raw.rod).filter((x) => !x.del),
   }), [raw.cfg, raw.lin, raw.fot, raw.rod, sky]);
-  setRoads(net.roads); // yo'nalish chiziqlari ham yangi yo'llar bilan qayta hisoblanadi
+  // AQLLI YO'L: haydovchilar yurishidan o'rganilgan chorrahalar va yomg'irdan keyingi loy. Ikkalasi ham hamma telefonda bir xil chiqadi
+  const slot = Math.floor(now / 300_000), learned = useMemo(() => learnedTurns(raw.yurs, raw.cfg.learnCars, now, (id) => !!raw.rod[id]), [raw.yurs, raw.cfg.learnCars, raw.rod, slot]); // eslint-disable-line react-hooks/exhaustive-deps
+  const says = useMemo(() => saysOf(raw.yogs, now), [raw.yogs, slot]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mud = useMemo(() => mudMap(weather, raw.cfg, says, now), [weather, raw.cfg.mud, raw.cfg.mudAt, says, slot]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mudAt = mud.last, mudZone = useMemo(() => Object.entries(mud.own).map(([k, t]) => k + (t ? '+' : '-')).sort().join(' ') + (mud.base ? '*' : ''), [mud]), opened = useMemo(() => (mudAt ? openDirt(raw.yurs, (p) => sinceAt(mud, p), raw.cfg.mudCars) : []), [raw.yurs, mud, raw.cfg.mudCars]); // eslint-disable-line react-hooks/exhaustive-deps
+  const roadsAll = useMemo(() => [...(net.roads ?? []), ...softFix(learned)], [net.roads, learned]);
+  setRoads(roadsAll); // yo'nalish chiziqlari ham yangi yo'llar bilan qayta hisoblanadi
+  setWet(!!mudAt, opened, (p) => sinceAt(mud, p) > 0, mudZone);
   const cfg = useMemo<Config>(() => {
     // Mahallaning asosiy bekati: biriktirilgan yoki yaqinidan o'tadigan yo'nalishlarga (yo'ldan uzoqda bo'lsa, boardStops chiqarib tashlaydi)
     const mains = net.lines.flatMap((l) => Object.entries(raw.mains).filter(([id, p]) => l.mfy?.includes(Number(id)) || lineDistance(l, p) < 3000).map(([id, p]): ExtraStop => ({ ...p, id: 'm' + id, lineId: l.id, by: 'admin', byName: 'Asosiy bekat', ts: 0, main: true })));
@@ -342,7 +356,11 @@ function useLiveValue({ connect = connectMqtt, kv = phoneKv, fixedGps = null, de
     lastProfile: (role: Profile['role']) => readJson<Profile | null>(kv, LAST_KEY + role, null),
     drivers, orders,
     bootOf: (id?: string) => raw.drivers[id ?? '']?.boot ?? 0,
-    cfg, weather,
+    cfg, weather, learned, mudAt, says, opened: opened.length,
+    yogOf: (id: string): Yog | undefined => rawRef.current.yogs[id],
+    publishYog: (id: string, y: Yog) => publish(`yog/${id}`, y),
+    yurOf: (id: string): Yur | undefined => rawRef.current.yurs[id],
+    publishYur: (id: string, y: Yur) => publish(`yur/${id}`, y),
     /** Foydalanuvchilar tasdiqlagan mahalla joylari */
     mfyCoords,
     keys,
@@ -542,6 +560,8 @@ export function applyMessage(r: Raw, parts: string[], val: unknown, retained: bo
     case 'ofr': { const o = val as Offer | null; return { ...r, offers: put(r.offers, o && !retained ? { ...o, until: Date.now() + (o.until - o.ts) } : o) }; }
     case 'cam': return { ...r, cams: put(r.cams) };
     case 'joy': return { ...r, spots: put(r.spots) };
+    case 'yog': return val && ((val as Yog).ts ?? 0) < (r.yogs[id]?.ts ?? 0) ? r : { ...r, yogs: put(r.yogs) };
+    case 'yur': return val && ((val as Yur).ts ?? 0) < (r.yurs[id]?.ts ?? 0) ? r : { ...r, yurs: put(r.yurs) };
     case 'mtr': return { ...r, mets: put(r.mets) };
     case 'asg': return { ...r, assigns: put(r.assigns) };
     case 'dec': return { ...r, declines: put2(r.declines) };

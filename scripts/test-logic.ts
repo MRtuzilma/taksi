@@ -23,7 +23,11 @@ import { autoSur, fuelPct, noWeather, withSur } from '../src/live/market';
 import { advance, push, shownAt, track } from '../src/live/motion';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { findRoute, patchGraph, readGraph } from '../src/live/offlineRouter';
+import { findRoute, mudOf, patchGraph, readGraph } from '../src/live/offlineRouter';
+import { addYur, dirtPass, learnedTurns, mudSince, openDirt, skippedTurn, soaked, softFix, tookTurn, type Trail } from '../src/live/learn';
+import { addYog, askRain, mudAtPlace, mudMap, saysOf, sinceAt } from '../src/live/rain';
+import { dropRows } from '../src/live/pul';
+const placeOn = (l: { lat: number; lng: number }[], m: number) => { for (let i = 1; i < l.length; i++) { const d = meters(l[i - 1], l[i]); if (d >= m) return { lat: l[i - 1].lat + ((l[i].lat - l[i - 1].lat) * m) / (d || 1), lng: l[i - 1].lng + ((l[i].lng - l[i - 1].lng) * m) / (d || 1) }; m -= d; } return l[l.length - 1]; };
 import { guideStep, makeGuide } from '../src/live/guide';
 import { nearStage } from '../src/live/voice';
 import { avgStars, carsOn, isFresh, tierCfg, bookableCars, doorFee, wholePrice, RETRY_AUTO, RETRY_REFUSED, WAIT_LIMIT, assignWins, canServe, etaSeconds, giveSeats, isLive, splitPlan, seatsTaken, mergeOrder, nextOfferTarget, nextTarget, seatPrice, yengilPrice, damasPrice, commission } from '../src/live/dispatch';
@@ -653,6 +657,90 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   const z = applyMessage(applyMessage({ gwn: {} } as never, ['gwn', 'y', 'a'], { tag: 'a', n: 'A', ts: 1, of: 2 }, false), ['gwn', 'y', 'a'], null, false);
   check('G‘olib yozuvi o‘chmaydi', z.gwn.y.a.n === 'A');
   if (process.env.XLSX) writeFileSync(process.env.XLSX, makeXlsx('Ro\'yxat', ['№', 'Ism', 'Telefon'], [[1, 'O‘tkir & <b>', '+998 90 111 22 33'], [2, '=1+1', '']], [6, 20, 20]));
+}
+
+// ---- v0.54: loy, o'rganish, bekor qilish ----
+{
+  const f = gunzipSync(readFileSync('src/assets/map/roads.ugr')), g = readGraph(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer)!;
+  const now = Date.now(), h = (n: number) => Math.floor(now / 1000 / 3600) * 3600 - n * 3600, T = [5, 4, 3, 2, 1, 0].map(h);
+  check('Loy: 10 daqiqalik tomchi hisobga olinmaydi', soaked(T, [0, 0, 0.3, 0, 0, 0], now) === undefined);
+  check('Loy: 1 soat yomg‘ir (1,5 mm) yerni ivitadi', soaked(T, [0, 0, 1.5, 0, 0, 0], now) === (h(3) + 3600) * 1000);
+  const W = (wet: number, temp = 8) => ({ ts: now, temp, code: 3, mm: 0, wet });
+  check('Loy: ertasiga ham turadi, ikki kundan keyin yo‘q', mudSince(W(now - 30 * 3600_000), { mud: 'auto' }, now) > 0 && mudSince(W(now - 40 * 3600_000), { mud: 'auto' }, now) === 0);
+  check('Loy: issiqda tez quriydi, sovuqda muzlaydi, admin o‘chira oladi', !mudSince(W(now - 20 * 3600_000, 32), { mud: 'auto' }, now) && !mudSince(W(now - 3600_000, -8), { mud: 'auto' }, now) && !mudSince(W(now - 3600_000), { mud: 'off' }, now));
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  // Loy: tuproq yo'ldan o'tadigan marshrutlar
+  const dirty: number[] = []; for (let u = 0; u < g.n; u++) for (let e = g.off[u]; e < g.off[u + 1]; e++) if (g.flag[e] & 8) dirty.push(u);
+  const len = (r: { mud?: { lat: number; lng: number }[][] } | null) => (r?.mud ?? []).reduce((a, w) => a + w.reduce((q, p, i) => q + (i ? meters(w[i - 1], p) : 0), 0), 0);
+  g.mud = mudOf(g, new Set());
+  let n = 0, a0 = 0, a1 = 0, longer = 0, clean = 0, worst = 0, lost = 0; const openKeys = new Set<string>(); let pick: { a: { lat: number; lng: number }; b: { lat: number; lng: number } } | null = null;
+  for (let k = 0; k < 1500 && n < 60; k++) {
+    const u = dirty[Math.floor(rnd() * dirty.length)], an = rnd() * 6.28, R = 0.006 + rnd() * 0.01, a = { lat: g.lat[u] + Math.sin(an) * R, lng: g.lng[u] + Math.cos(an) * R * 1.33 }, b = { lat: g.lat[u] - Math.sin(an) * R, lng: g.lng[u] - Math.cos(an) * R * 1.33 };
+    const q = findRoute(g, a, b, false, undefined, { mud: true }); if (!q || len(q) < 120) continue; if (q.mud!.some((w) => w.some((p) => meters(p, q.road[0]) < 40 || meters(p, q.road[q.road.length - 1]) < 40))) continue; // boshi yoki oxiri tuproq yo'lda: iloji yo'q
+    const r = findRoute(g, a, b); n++; if (!r) { lost++; continue; }
+    a0 += len(q); a1 += len(r); if (len(r) < 20) clean++; longer += r.meters - q.meters; worst = Math.max(worst, r.meters / q.meters); if (!pick && len(r) < 5 && r.meters > q.meters + 300) pick = { a, b };
+  }
+  console.log({ marshrut: n, loy_oldin: Math.round(a0), loy_keyin: Math.round(a1), loysiz: clean, ortiq_m: Math.round(longer / n), eng_uzun: +worst.toFixed(2), topilmadi: lost });
+  check('Loy: marshrutlar tuproq yo‘lni chetlab o‘tadi, hech biri yo‘qolmaydi', n > 20 && !lost && a1 < a0 * 0.8 && clean >= n * 0.3);
+  check('Loy: tekshirish uchun yo‘l topildi', !!pick);
+  if (pick) {
+    // Mashina qisqa (loy) yo'ldan har 11 metrda nuqta qoldirib o'tadi
+    const q = findRoute(g, pick.a, pick.b, false, undefined, { mud: true })!, way = q.road, sum = new Map<string, number>(), keys: string[] = []; let s = 0; const L = pathLength(way); let was = way[0];
+    for (s = 11; s < L; s += 11) { const p = placeOn(way, s), w = { lat: p.lat + (rnd() - 0.5) * 0.00005, lng: p.lng + (rnd() - 0.5) * 0.00005 }; keys.push(...dirtPass(g, was, w, sum)); was = w; }
+    const y = (d: number) => Object.fromEntries(Array.from({ length: d }, (_, i) => ['d' + i, addYur(undefined, { m: Object.fromEntries(keys.map((k) => [k, now])) }, now)]));
+    check('Loy: 4 mashina o‘tsa yo‘l hali yopiq, 5-sidan keyin ochiladi', !openDirt(y(4), now - 3600_000, 5).length && openDirt(y(5), now - 3600_000, 5).length === new Set(keys).size);
+    g.mud = mudOf(g, new Set(openDirt(y(5), now - 3600_000, 5)));
+    const r = findRoute(g, pick.a, pick.b)!; console.log({ loy_yol: Math.round(q.meters), ochilgach: Math.round(r.meters) });
+    check('Loy: ochilgach marshrut yana qisqa yo‘ldan', Math.abs(r.meters - q.meters) < 40);
+    check('Loy: qayta yomg‘ir yog‘sa, yana yopiladi', !openDirt(y(5), now + 1, 5).length);
+  }
+  g.mud = undefined;
+  // O'RGANISH: haydovchi ilova aytgan tomonga burilmay, boshqa yo'ldan boradi
+  let tried = 0, found = 0, right = 0, same = 0, took = 0, falseTook = 0, silent = 0;
+  for (let k = 0; k < 400 && tried < 40; k++) {
+    const a = { lat: 41.535 + rnd() * 0.04, lng: 60.6 + rnd() * 0.06 }, b = { lat: 41.535 + rnd() * 0.04, lng: 60.6 + rnd() * 0.06 }; if (meters(a, b) < 1500) continue;
+    const r = findRoute(g, a, b); if (!r || r.turns.length < 2) continue;
+    const c = r.turns[0], J = r.road.findIndex((p) => meters(p, c) < 2); if (J < 2 || c.kind === 'ring' || c.kind === 'back' || pathLength(r.road.slice(0, J + 1)) < 90) continue;
+    const d1 = pathLength(r.road.slice(0, J + 1)), cut = [placeOn(r.road, d1 - 15), r.road[J], placeOn(r.road, d1 + 15)];
+    const other = findRoute(patchGraph(g, [{ id: 'z', kind: 'noturn', pts: cut }]), a, b); if (!other) continue;
+    // Haydovchi marshrut bo'ylab kelib, shu chorrahada boshqacha ketgan bo'lsa
+    const part = (w: { lat: number; lng: number }[]) => { const L = pathLength(w), o: Trail = []; for (let s = 0; s < L; s += 12) { const p = placeOn(w, s); o.push({ lat: p.lat + (rnd() - 0.5) * 0.00006, lng: p.lng + (rnd() - 0.5) * 0.00006, t: now }); } return o; };
+    const tr = part(other.road), at = tr.findIndex((p) => meters(p, r.road[J]) < 15); if (at < 6 || tr.slice(0, at).some((p) => onPath(r.road, p).m > 18)) continue;
+    let end = at; while (end < tr.length && onPath(r.road, tr[end]).m < 62) end++; if (end + 1 >= tr.length || end - at > 25) continue;
+    tried++;
+    const x = skippedTurn(g, r.points, tr.slice(Math.max(0, end - 35), end + 2));
+    if (x) { found++; if (meters(x.p[1], r.road[J]) < 30) right++;
+      const all = Object.fromEntries([1, 2, 3].map((i) => ['d' + i, addYur(undefined, { s: { [x.id]: { t: now, p: x.p } } }, now)])), l3 = learnedTurns(all, 3, now), two = learnedTurns({ a: all.d1, b: all.d2 }, 3, now);
+      if (l3[0].on && !two[0].on) { const nw = findRoute(patchGraph(g, softFix(l3)), a, b)!; if (!tookTurn(x.p, part(nw.road))) same++; }
+      if (tookTurn(x.p, part(r.road))) took++; if (tookTurn(x.p, tr)) falseTook++;
+    }
+    if (!skippedTurn(g, r.points, part(r.road).slice(0, 38))) silent++;
+  }
+  console.log({ tried, found, right, same, took, falseTook, silent });
+  check('O‘rganish: burilmagan chorraha topiladi', tried > 12 && found >= tried * 0.7 && right >= found * 0.9);
+  check('O‘rganish: 3 haydovchidan keyin marshrut u yerdan burilmaydi (2 tasida hali yo‘q)', same >= found * 0.9);
+  check('O‘rganish: aytilganidek yurgani taniladi, adashmaydi', took >= found * 0.8 && falseTook <= 1 && silent === tried);
+  const z = { t: now, p: [{ lat: 41.55, lng: 60.63 }, { lat: 41.5501, lng: 60.63 }, { lat: 41.5501, lng: 60.6302 }] }, three = { a: { ts: now, s: { q: z } }, b: { ts: now, s: { q: z } }, c: { ts: now, s: { q: z } } };
+  check('O‘rganish: yo‘l tuzatilsa (boshqalar aytilganidek yursa), o‘zi bekor bo‘ladi', learnedTurns(three, 3, now)[0].on && !learnedTurns({ ...three, d: { ts: now, t: { q: now } }, e: { ts: now, t: { q: now } } }, 3, now)[0].on);
+  check('O‘rganish: 30 kundan keyin unutiladi, admin hal qilgani chiqmaydi', !learnedTurns(three, 3, now + 31 * 86400_000).length && !learnedTurns(three, 3, now, () => true).length);
+  // YOMG'IR SO'ROG'I
+  const U = { lat: 41.55, lng: 60.63 }, far = { lat: 41.35, lng: 61.0 }, dry = { ts: now, temp: 8, code: 3, mm: 0 }, rainy = { ...dry, code: 61, mm: 1 }, au = { mud: 'auto' as const }, H1 = 3600_000;
+  const says = (l: [string, number, number][], p = U) => saysOf(Object.fromEntries(l.map(([w, t, v]) => [w, addYog(undefined, v, p, now - t * H1)])), now);
+  check('Yomg‘ir so‘rovi: bitta odamga ishonilmaydi, ikkitasi yetadi', !mudAtPlace(U, dry, au, says([['a', 1, 3]]), now) && !!mudAtPlace(U, dry, au, says([['a', 1, 3], ['b', 1.2, 4]]), now));
+  check('Yomg‘ir so‘rovi: xizmat ham yog‘yapti desa, bittasi yetadi', !!mudAtPlace(U, rainy, au, says([['a', 0.5, 3]]), now));
+  check('Yomg‘ir so‘rovi: ko‘pchilik «yo‘q» desa, loy yo‘q', !mudAtPlace(U, { ...dry, wet: now - H1 }, au, says([['a', 1, 0], ['b', 1.1, 0], ['c', 1.2, 0]]), now) && !mudAtPlace(U, dry, au, says([['a', 1, 3], ['b', 1, 3], ['c', 1, 0], ['d', 1, 0]]), now));
+  const two = (t: number, v: number) => !!mudAtPlace(U, dry, au, says([['a', t, v], ['b', t, v]]), now);
+  check('Yomg‘ir so‘rovi: kuchiga qarab: juda past — yo‘q, past — 12 soat, juda kuchli — 2 kun', !two(1, 1) && two(11, 2) && !two(13, 2) && two(23, 3) && !two(25, 3) && two(47, 5));
+  const mm = mudMap(dry, au, says([['a', 1, 4], ['b', 1, 4]]), now);
+  check('Yomg‘ir so‘rovi: faqat shu atrofda, boshqa tumanda yo‘l yopilmaydi', sinceAt(mm, U) > 0 && !sinceAt(mm, far) && mm.last > 0);
+  check('So‘rash: ochiq havoda so‘ralmaydi, yomg‘ir ehtimolida so‘raladi, javob bergan qayta bezovta qilinmaydi', !askRain(U, dry, [], 'me', now) && askRain(U, { ...dry, may: 60 }, [], 'me', now) && askRain(U, rainy, [], 'me', now) && !askRain(U, rainy, says([['me', 1, 3]]), 'me', now) && askRain(U, rainy, says([['me', 1.6, 3]]), 'me', now));
+  check('So‘rash: 6 kishi javob bersa, boshqalardan so‘ralmaydi', !askRain(U, rainy, says(['a', 'b', 'c', 'd', 'e', 'f'].map((x) => [x, 0.3, 2])), 'me', now));
+  // BEKOR QILISH
+  const P = pulOf({ on: true, pct: { yengil: { on: true, n: 10, day: false } } }), o = { id: 'o1', price: 15000, lineId: undefined, comfort: false }, d1 = dropRows({}, P, 'yengil', o, now);
+  check('Bekor qilish: safar foizining o‘zi, bir marta', d1.length === 1 && d1[0][1].n === -1500 && !dropRows({ xo1: d1[0][1] }, P, 'yengil', o, now).length);
+  const D = pulOf({ on: true }), dd = dropRows({}, D, 'yengil', o, now);
+  check('Bekor qilish: kunlik tarifda o‘sha kunlik to‘lov, keyin qayta olinmaydi', dd.length === 1 && dd[0][1].n === -2000 && !dropRows({ [dd[0][0]]: dd[0][1] }, D, 'yengil', o, now).length);
+  check('Bekor qilish: hisob o‘chiq bo‘lsa, pul olinmaydi', !dropRows({}, pulOf({}), 'yengil', o, now).length);
 }
 
 console.log(`\nHammasi to‘g‘ri: ${ok} ta tekshiruv.`);

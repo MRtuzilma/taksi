@@ -27,3 +27,27 @@ export function WorkSwitch({ on, locked, text, note, onChange }: { on: boolean; 
     </div>
   );
 }
+
+/** BUYURTMANI BEKOR QILISH (haydovchi): o'ngdan chapga surib. Nima yechilishi oldindan yozib turadi */
+export function SlideCancel({ note, onDone }: { note: string; onDone: () => void }) {
+  const box = useRef<HTMLDivElement>(null), from = useRef<{ x: number; w: number } | null>(null);
+  const [x, setX] = useState(0), [drag, setDrag] = useState(false), [nudge, setNudge] = useState(0), [sure, setSure] = useState(false);
+  const end = (go: boolean) => { const f = from.current; from.current = null; setDrag(false); const done = go && !!f && f.w > 0 && x >= f.w * 0.75; setX(0); if (done) { try { navigator.vibrate?.(40); } catch { /* */ } onDone(); } };
+  const ask = () => (sure ? onDone() : setSure(true)); // klaviatura va ekran o'quvchi dastur: ikki marta
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div ref={box} role="button" tabIndex={0} aria-label={`Buyurtmani bekor qilish: chapga suring${note ? `. ${note}` : ''}${sure ? '. Tasdiqlash uchun yana bosing' : ''}`}
+        onKeyDown={(e) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ask(); } }}
+        onClick={(e) => { if (e.detail === 0) ask(); else if (!drag) setNudge((n) => n + 1); }} onBlur={() => setSure(false)}
+        onPointerDown={(e) => { from.current = { x: e.clientX, w: (box.current?.clientWidth ?? 0) - KNOB - GAP * 2 }; e.currentTarget.setPointerCapture(e.pointerId); setDrag(true); }}
+        onPointerMove={(e) => { const f = from.current; if (f) setX(Math.max(0, Math.min(f.w, f.x - e.clientX))); }}
+        onPointerUp={() => end(true)} onPointerCancel={() => end(false)}
+        className="relative h-12 cursor-grab touch-none select-none overflow-hidden rounded-[14px] border-[1.5px] border-red-700/40 bg-white text-red-700">
+        <span className="absolute inset-y-0 right-0 bg-red-700" style={{ width: x ? x + KNOB + GAP : 0, transition: drag ? 'none' : 'width .25s ease' }} />
+        <span className="absolute inset-0 flex items-center justify-center gap-1 pl-2 pr-[56px] text-[15px] font-extrabold" style={{ opacity: from.current ? Math.max(0, 1 - (x / (from.current.w || 1)) * 1.6) : 1 }}><span className="ug-slide flex flex-none rotate-180" aria-hidden="true"><Icon name="next" size={16} /><Icon name="next" size={16} className="-ml-2" /><Icon name="next" size={16} className="-ml-2" /></span><span className="truncate">{sure ? 'Yana bir marta bosing' : 'Buyurtmani bekor qilish'}</span></span>
+        <span key={nudge} className={`absolute top-[2.5px] flex h-10 w-12 items-center justify-center rounded-[11px] bg-red-700 text-[#fff] ${nudge && !drag ? 'ug-nudge-l' : ''}`} style={{ right: GAP, transform: `translateX(${-x}px)`, transition: drag ? 'none' : 'transform .25s ease', boxShadow: x ? '0 0 0 2px #fff' : 'none' }}><Icon name="close" size={22} /></span>
+      </div>
+      {note && <p className="text-center text-[13px] font-semibold leading-snug text-ink-2">Bekor qilsangiz, {note}</p>}
+    </div>
+  );
+}

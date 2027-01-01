@@ -1,6 +1,13 @@
-# SHAHARGA — sinov versiyasi (v0.53)
+# SHAHARGA — sinov versiyasi (v0.54)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.54 da nima yangi
+- **Loy yo‘llar.** Yomg‘irdan keyin marshrut tuproq yo‘lni chetlab o‘tadi (`src/live/learn.ts`, `offlineRouter.ts`). Qisqa tuproq yo‘l jigarrang ko‘rinadi, haydovchi xohlasa «Shu yo‘ldan»ni bosadi. 5 ta mashina o‘tsa, o‘sha bo‘lak yana ochiladi.
+- **Yomg‘ir so‘rovi.** Yomg‘ir ehtimoli bo‘lsa, haydovchi va yo‘lovchidan so‘raladi, kuchi 5 darajada (`src/live/rain.ts`, `RainAsk.tsx`). Javob 9 km atrofga ta’sir qiladi.
+- **Haydovchilardan o‘rganish.** 3 haydovchi bitta chorrahada aytilgan tomonga burilmay manziliga yetsa, keyingi marshrutlar u yerni chetlab o‘tadi. Admin → Yo‘nalishlar → Aqlli yo‘l.
+- **Bekor qilish.** Haydovchi o‘ngdan chapga suradi, safar tugaganda olinadigan summa hisobidan yechiladi (`dropRows`). Yo‘lovchi 5 daqiqada chiqmasa, yechilmaydi.
+- **Admin → Mashina yo‘li → Tuproq yo‘l**: xaritada yozilmagan tuproq ko‘chalar qo‘lda belgilanadi.
 
 ## v0.53 da nima yangi
 

@@ -1,6 +1,6 @@
 // Masofa, marshrut va harakat hisoblari.
 import { ROUTER_URL } from './config';
-import { offlineRoute, roadVersion, type Turn } from './offlineRouter';
+import { offlineRoute, roadVersion, type Turn, type Way } from './offlineRouter';
 import type { LatLng } from './types';
 
 /** Ikki nuqta orasidagi to'g'ri masofa (metr) — faqat "kim yaqinroq" ni tanlash uchun. */
@@ -20,6 +20,7 @@ export interface RouteResult {
   meters: number;
   seconds: number;
   turns?: Turn[]; // burilishlar: ovozli yo'l ko'rsatish uchun
+  mud?: LatLng[][]; // loy bo'lishi mumkin bo'lgan qismlari
   byRoad: boolean; // false bo'lsa — yo'l serveri javob bermadi, to'g'ri chiziq
 }
 
@@ -34,8 +35,8 @@ const cache = new Map<string, RouteResult>();
  * MASHINA YO'LI: chiziq ko'chada boshlanadi va ko'chada tugaydi. Mashina kira olmaydigan joygacha (hovli, bozor ichi) chizilmaydi,
  * u yerdan yo'lovchi piyoda yuradi. `car` — chiziq mashinaning o'zidan boshlansin.
  */
-export async function drive(from: LatLng, to: LatLng, heading?: number, car = false): Promise<RouteResult> {
-  const r = await route(from, to, heading);
+export async function drive(from: LatLng, to: LatLng, heading?: number, car = false, way?: Way): Promise<RouteResult> {
+  const r = await route(from, to, heading, way);
   if (!r.road?.length) return r;
   const points = car && meters(from, r.road[0]) > 1 ? [from, ...r.road] : r.road.length > 1 ? r.road : [r.road[0], r.road[0]];
   let m = 0;
@@ -44,13 +45,13 @@ export async function drive(from: LatLng, to: LatLng, heading?: number, car = fa
 }
 
 /** Yo'l bo'yicha marshrut. Narx ham shu masofadan hisoblanadi (to'g'ri chiziqdan emas). */
-export async function route(from: LatLng, to: LatLng, heading?: number): Promise<RouteResult> { // heading: mashina yurayotgan tomon, orqaga keskin qaytmasligi uchun
-  const key = roadVersion + ':' + [from.lat, from.lng, to.lat, to.lng].map((n) => n.toFixed(heading == null ? 4 : 5)).join(',') + (heading == null ? '' : `@${Math.round(heading / 20)}`);
+export async function route(from: LatLng, to: LatLng, heading?: number, way?: Way): Promise<RouteResult> { // heading: mashina yurayotgan tomon, orqaga keskin qaytmasligi uchun
+  const key = roadVersion + (way?.plain ? 'p' : way?.mud ? 'm' : '') + ':' + [from.lat, from.lng, to.lat, to.lng].map((n) => n.toFixed(heading == null ? 4 : 5)).join(',') + (heading == null ? '' : `@${Math.round(heading / 20)}`);
   const hit = cache.get(key);
   if (hit) return hit;
   // 1) Internetsiz: ilova ichidagi yo'l tarmog'i
   try {
-    const off = await offlineRoute(from, to, heading);
+    const off = await offlineRoute(from, to, heading, way);
     if (off) {
       const out: RouteResult = { ...off, byRoad: true };
       if (cache.size > 200) cache.clear();

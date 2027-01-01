@@ -6,6 +6,7 @@ import { AdminMap } from '../components/AdminMap';
 import { FootEditor } from '../components/FootEditor';
 import { Spots } from '../components/PlacesAdmin';
 import { CamEditor } from '../components/CamEditor';
+import { LearnAdmin } from '../components/LearnAdmin';
 import { RoadEditor } from '../components/RoadEditor';
 import { brands } from '../live/models';
 import info from '../assets/map/info.json';
@@ -54,7 +55,7 @@ const GROUPS = [
   { t: 'Xarita', ic: 'map', d: 'Mashinalar va buyurtmalar jonli', subs: [['map', 'Xarita']] },
   { t: 'Haydovchilar', ic: 'wheel', d: 'Ro‘yxat, balans va tariflar', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['fee', 'Tariflar']] },
   { t: 'Chorniy', ic: 'ban', d: 'Begona mashinalar va odam olish foizi', subs: [['blk', 'Chorniy']] },
-  { t: 'Yo‘nalishlar', ic: 'route', d: 'Yo‘nalish, mahalla va yo‘llar', subs: [['lines', 'Yo‘nalishlar'], ['lock', 'Parollar'], ['mfy', 'Mahallalar'], ['spot', 'Joylar'], ['road', 'Mashina yo‘li'], ['cam', 'Kameralar'], ['foot', 'Piyoda yo‘lak'], ['zone', 'Shahar chegarasi']] },
+  { t: 'Yo‘nalishlar', ic: 'route', d: 'Yo‘nalish, mahalla va yo‘llar', subs: [['lines', 'Yo‘nalishlar'], ['lock', 'Parollar'], ['mfy', 'Mahallalar'], ['spot', 'Joylar'], ['road', 'Mashina yo‘li'], ['learn', 'Aqlli yo‘l'], ['cam', 'Kameralar'], ['foot', 'Piyoda yo‘lak'], ['zone', 'Shahar chegarasi']] },
   { t: 'Narxlar', ic: 'tag', d: 'Tariflar, qor va yomg‘ir, Komfort', subs: [['price', 'Asosiy narxlar'], ['surge', 'Qo‘shimcha haq'], ['comfort', 'Komfort modellar']] },
   { t: 'Cashback', ic: 'coins', d: 'Safar va do‘st uchun, hisobot', subs: [['cash', 'Sozlash'], ['pulC', 'Hisobot'], ['link', 'Do‘st havolasi']] },
   { t: 'Yutuqli o‘yin', ic: 'gift', d: 'Shartlar, chiptalar, lototron', subs: [['game', 'Yutuqli o‘yin']] },
@@ -229,6 +230,7 @@ export default function Admin() {
 
         {tab === 'game' && <GameAdmin say={say} auto={auto} onAuto={() => setAuto(false)} />}
         {tab === 'svc' && <SvcAdmin say={say} />}
+        {tab === 'learn' && <LearnAdmin say={say} />}
         {tab === 'lock' && <LockAdmin say={say} />}
         {tab === 'blk' && <BlackAdmin say={say} />}
         {tab === 'help' && <HelpAdmin say={say} />}

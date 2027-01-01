@@ -11,6 +11,8 @@ const KMH = { motorway: 90, trunk: 75, primary: 65, secondary: 55, tertiary: 45,
 // Asfaltsiz yoki buzuq yo'l: sekinroq hisoblanadi, marshrut tekis yo'lni tanlaydi
 const ROUGH = new Set(['unpaved', 'gravel', 'ground', 'dirt', 'earth', 'sand', 'mud', 'compacted', 'dirt/sand']), BAD = new Set(['bad', 'very_bad', 'horrible', 'very_horrible', 'impassable']);
 const speed = (t) => { const v = KMH[(t.highway ?? '').replace('_link', '')]; return v && v < 55 && (ROUGH.has(t.surface) || BAD.has(t.smoothness)) ? (v >= 45 ? 30 : v >= 35 ? 25 : Math.min(v, 22)) : v; };
+// Tuproq yo'l: yomg'irdan keyin loy bo'ladi (shag'al va zichlangan yo'l kirmaydi)
+const DIRT = new Set(['unpaved', 'ground', 'dirt', 'earth', 'sand', 'mud', 'dirt/sand']);
 // Mashina kirmaydigan joy: ruxsat bilan kiriladigan (shaxsiy) yo'l. Piyoda yuriladi. Ko'p qavatli uylar hovlisi ochiq: taksi eshikkacha boradi.
 const NO = new Set(['private', 'permit', 'no', 'delivery', 'military']), INNER = new Set(['emergency_access']);
 const shut = (t) => (KMH[t.highway] ?? 99) <= 28 && (INNER.has(t.service) || [t.access, t.vehicle, t.motor_vehicle, t.motorcar].some((x) => NO.has(x)));
@@ -55,11 +57,11 @@ const oneWay = (t) => {
   return o == null && (t.junction === 'roundabout' || t.junction === 'circular' || t.highway === 'motorway') ? 1 : 0;
 };
 const edges = new Map(); // "a,b" → { v, way, f: a→b mumkin, r: b→a mumkin }, a < b
-const put = (a, c, v, way, one, ring, no) => {
+const put = (a, c, v, way, one, ring, no, dirt) => {
   if (a === c) return;
   if (a > c) { [a, c] = [c, a]; one = -one; }
   const k = a * 4e6 + c, o = edges.get(k);
-  if (o) { o.no &&= no; o.v = Math.max(o.v, v); o.f ||= one >= 0; o.r ||= one <= 0; } else edges.set(k, { v, way, ring, no, f: one >= 0, r: one <= 0 });
+  if (o) { o.no &&= no; o.dirt &&= dirt; o.v = Math.max(o.v, v); o.f ||= one >= 0; o.r ||= one <= 0; } else edges.set(k, { v, way, ring, no, dirt, f: one >= 0, r: one <= 0 });
 };
 // Bir tomonlama va katta yo'llar faqat OpenStreetMap'da ulangan joyida ulanadi: tez yo'l ustidan o'tgan ko'cha chorraha emas
 const strict = (v, one) => one !== 0 || v >= 55;
@@ -77,7 +79,7 @@ for (const w of ways) {
     const p = pos.get(n), lng = p && xLng(p[0]), lat = p && yLat(p[1]);
     if (!p || lng < BOX[0] || lng > BOX[2] || lat < BOX[1] || lat > BOX[3]) { was = -1; continue; }
     const i = used.get(n) ?? node(p[0], p[1], big.has(n)); used.set(n, i);
-    if (was >= 0 && was !== i) { lines.push([was, i, v, w.id, one, level, ring, no]); if (one) oneKm += Math.hypot(X[i] - X[was], Y[i] - Y[was]) / 1000; }
+    if (was >= 0 && was !== i) { lines.push([was, i, v, w.id, one, level, ring, no, DIRT.has(w.t.surface)]); if (one) oneKm += Math.hypot(X[i] - X[was], Y[i] - Y[was]) / 1000; }
     was = i;
   }
 }
@@ -105,10 +107,10 @@ for (const list of cells.values()) for (let i = 0; i < list.length; i++) for (le
   const t = ((X[d] - X[a]) * sy - (Y[d] - Y[a]) * sx) / q, w = ((X[d] - X[a]) * ry - (Y[d] - Y[a]) * rx) / q;
   if (t > 0 && t < 1 && w > 0 && w < 1) { const n = node(X[a] + t * rx, Y[a] + t * ry); cuts[s].push([t, n]); cuts[u].push([w, n]); crossings++; }
 }
-cuts.forEach((l, s) => { l.sort((p, q) => p[0] - q[0]); for (let i = 1; i < l.length; i++) put(l[i - 1][1], l[i][1], segs[s][2], segs[s][3], segs[s][4], segs[s][6], segs[s][7]); });
+cuts.forEach((l, s) => { l.sort((p, q) => p[0] - q[0]); for (let i = 1; i < l.length; i++) put(l[i - 1][1], l[i][1], segs[s][2], segs[s][3], segs[s][4], segs[s][6], segs[s][7], segs[s][8]); });
 // 3) Burilish taqiqlari: qaysi bo'lakdan qaysi bo'lakka o'tib bo'lmaydi
 const adj = X.map(() => []); // [qo'shni, km/soat, shu tomonga yurish mumkinmi, OSM yo'li, aylanma harakatmi, mashinaga yopiqmi]
-for (const [k, { v, way, ring, f, r, no }] of edges) { const a = Math.floor(k / 4e6), c = k % 4e6; adj[a].push([c, v, f, way, ring, no]); adj[c].push([a, v, r, way, ring, no]); }
+for (const [k, { v, way, ring, f, r, no, dirt }] of edges) { const a = Math.floor(k / 4e6), c = k % 4e6; adj[a].push([c, v, f, way, ring, no, dirt]); adj[c].push([a, v, r, way, ring, no, dirt]); }
 // Darvoza yoki to'siq turgan kichik yo'l: mashina undan o'tmaydi
 let gated = 0;
 for (const o of gates) { const i = used.get(o); if (i == null || !adj[i].length || adj[i].some((q) => q[1] > 28)) continue; gated++; for (const q of adj[i]) { q[5] = true; adj[q[0]].find((x) => x[0] === i)[5] = true; } }
@@ -127,7 +129,7 @@ for (let again = true; again;) {
   for (let i = 0; i < X.length; i++) {
     if (adj[i].length !== 2 || fixed.has(i)) continue;
     const [p, q] = adj[i], a = p[0], c = q[0];
-    if (a === c || p[1] !== q[1] || p[4] !== q[4] || !p[5] !== !q[5] || adj[a].some((x) => x[0] === c)) continue;
+    if (a === c || p[1] !== q[1] || p[4] !== q[4] || !p[5] !== !q[5] || !p[6] !== !q[6] || adj[a].some((x) => x[0] === c)) continue;
     const ai = adj[a].find((x) => x[0] === i), ci = adj[c].find((x) => x[0] === i);
     if (ai[2] !== q[2] || ci[2] !== p[2]) continue; // yo'nalishi bir xil bo'lsagina
     const dx = X[c] - X[a], dy = Y[c] - Y[a], L = Math.hypot(dx, dy);
@@ -152,7 +154,7 @@ let cut = 0;
 for (const q of part) if (q !== top && q.km < 5) { cut += q.km; for (const u of q.l) for (const e of adj[u]) e[5] = true; }
 let shutKm = 0; adj.forEach((l, i) => l.forEach((e) => { if (e[5] && comp[i] >= 0 && keep.has(comp[i])) shutKm += Math.hypot(X[i] - X[e[0]], Y[i] - Y[e[0]]) / 2000; }));
 console.log({ darvoza: gated, yopiq_km: Math.round(shutKm), ortida_km: Math.round(cut), katta_bolaklar: part.filter((q) => q !== top && q.km >= 5).map((q) => Math.round(q.km)) });
-// 5) Yozish: UGR2 — tugunlar, qo'shnilar, vaqt, belgi (1 — taqiqlangan tomon, 2 — aylanma harakat, 4 — mashina kirmaydi) va burilish taqiqlari
+// 5) Yozish: UGR2 — tugunlar, qo'shnilar, vaqt, belgi (1 — taqiqlangan tomon, 2 — aylanma harakat, 4 — mashina kirmaydi, 8 — tuproq yo'l) va burilish taqiqlari
 const id = new Int32Array(X.length).fill(-1); let n = 0;
 for (let i = 0; i < X.length; i++) if (comp[i] >= 0 && keep.has(comp[i])) id[i] = n++;
 const real = [...id.keys()].filter((i) => id[i] >= 0), m = real.reduce((a, i) => a + adj[i].length, 0), turn = bans.filter((b) => b.every((i) => id[i] >= 0));
@@ -161,7 +163,7 @@ out.write('UGR2', 0); out.writeUInt32LE(n, 4); out.writeUInt32LE(m, 8); out.writ
 let p = 16, e = 0, km = 0;
 for (const i of real) { out.writeInt32LE(Math.round(yLat(Y[i]) * 1e6), p); out.writeInt32LE(Math.round(xLng(X[i]) * 1e6), p + 4); p += 8; }
 const offs = p, tg = offs + (n + 1) * 4, wt = tg + m * 4, fl = wt + m * 4;
-real.forEach((i, k) => { out.writeUInt32LE(e, offs + k * 4); for (const [o, v, ok, , ring, no] of adj[i]) { const d = Math.hypot(X[i] - X[o], Y[i] - Y[o]) * M; km += d / 2000; out.writeUInt32LE(id[o], tg + e * 4); out.writeFloatLE(d / (v / 3.6), wt + e * 4); out[fl + e] = (ok ? 0 : 1) + (ring ? 2 : 0) + (no ? 4 : 0); e++; } });
+real.forEach((i, k) => { out.writeUInt32LE(e, offs + k * 4); for (const [o, v, ok, , ring, no, dirt] of adj[i]) { const d = Math.hypot(X[i] - X[o], Y[i] - Y[o]) * M; km += d / 2000; out.writeUInt32LE(id[o], tg + e * 4); out.writeFloatLE(d / (v / 3.6), wt + e * 4); out[fl + e] = (ok ? 0 : 1) + (ring ? 2 : 0) + (no ? 4 : 0) + (dirt ? 8 : 0); e++; } });
 out.writeUInt32LE(e, offs + n * 4);
 turn.flat().forEach((i, k) => out.writeUInt32LE(id[i], fl + pad + k * 4));
 fs.writeFileSync(OUT, zlib.gzipSync(out, { level: 9 }));

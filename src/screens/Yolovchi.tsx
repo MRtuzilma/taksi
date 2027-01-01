@@ -6,6 +6,7 @@ import { noBreak } from '../live/address';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CallButton, CallScreen, CallSheet, useContacts, type Peer } from '../components/Call';
+import { RainAsk } from '../components/RainAsk';
 import { Chat, ChatButton, MsgPop, WaitAsk, useUnread } from '../components/Chat';
 import { LiveMap, type Mark, type NetLine } from '../components/LiveMap';
 import { MahallaPicker } from '../components/MahallaPicker';
@@ -909,6 +910,7 @@ export default function Yolovchi() {
         )}
         {homeMap && cashSeen(pul, cashback(wallet)) && <button onClick={() => setCashOpen(true)} className="hush pointer-events-auto flex h-11 items-center gap-2 self-start rounded-full bg-white px-4 text-sm font-extrabold shadow-md"><Icon name="coins" size={20} className="flex-none text-brand-ink" /><span className="font-semibold text-ink-2">Cashback</span>{som(cashback(wallet))}</button>}
         {swap && <div role="status" className="pointer-events-auto flex items-center gap-3 rounded-xl bg-navy py-2 pl-3 pr-2 text-sm font-bold text-white"><span className="min-w-0 flex-1">Shu tomonga ketyapsiz, bekat almashdi: {swap.to}</span><button onClick={() => { swap.undo(); setSwap(null); }} className="h-10 flex-none rounded-lg bg-white px-3 font-extrabold text-navy">Qaytarish</button></div>}
+        <RainAsk me={profile.id} pos={gps.pos} quiet={anyOverlay || !homeMap} />
         {!anyOverlay && <MsgPop rides={actives.filter((o) => o.assign && ['taken', 'arrived', 'riding'].includes(o.state)).map((o) => ({ id: o.id, name: o.assign!.driverName }))} me={profile.id} openId={chat && active ? active.id : null} onOpen={(id) => { setFocus(id); setChat(true); }} />}
         {active?.state === 'riding' && active.assign && !anyOverlay && <button onClick={() => setRateOpen(true)} className="pointer-events-auto flex h-12 items-center gap-2 self-end rounded-full bg-white px-4 text-[15px] font-extrabold shadow-md"><span className="text-xl leading-none text-brand" aria-hidden="true">★</span>{parts ? `Bahoyingiz ${average(parts).toFixed(1).replace('.', ',')}` : 'Baholash'}</button>}
         {toast && <div className="rounded-xl bg-navy px-3 py-2.5 text-center text-sm font-bold text-white" role="status">{toast}</div>}
@@ -1284,7 +1286,7 @@ function Active({ bonus, fine, onTurn, opposite, o, line, split, onSplit, walkNo
           <button onClick={onNew} className="h-[58px] rounded-xl2 bg-brand text-base font-extrabold text-ink">Tayyor</button>
         </>
       )}
-      {(o.state === 'waiting' || o.state === 'taken' || o.state === 'arrived') && <ConfirmButton confirmText={fine ? `Ha, ${som(fine)} cashback ayirilsin` : 'Ha, bekor qilinsin'} onConfirm={onCancel} className="h-12 w-full rounded-xl text-sm font-extrabold text-red-700">Buyurtmani bekor qilish</ConfirmButton>}
+      {(o.state === 'waiting' || o.state === 'taken' || o.state === 'arrived') && <ConfirmButton confirmText={fine ? `Ha, ${som(fine)} cashback ayirilsin` : 'Ha, bekor qilinsin'} onConfirm={onCancel} className="h-12 w-full rounded-xl border-[1.5px] border-red-700/40 bg-white text-[15px] font-extrabold text-red-700">Buyurtmani bekor qilish</ConfirmButton>}
     </div>
   );
 }

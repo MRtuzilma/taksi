@@ -86,6 +86,11 @@ export function dayFees(w: Wallet, p: Pul, tiers: Tier[], now: number): Row[] {
   if (!p.on) return [];
   return [...new Set(tiers)].filter((t) => p.fee[t] > 0 && dailyOn(p, t === 'damas' ? 'damas' : 'yengil') && !w?.[`k${dayKey(now)}-${t}`]).map((t) => [`k${dayKey(now)}-${t}`, { n: -p.fee[t], k: 'day', ts: now, t }]);
 }
+/** HAYDOVCHI OLGAN BUYURTMASINI BEKOR QILSA: safar tugaganda olinadigan summaning o'zi (foiz va bugun hali olinmagan kunlik to'lov) */
+export function dropRows(w: Wallet, p: Pul, v: VehicleType | undefined, o: Pick<OrderView, 'id' | 'price' | 'lineId' | 'comfort'>, now: number): Row[] {
+  const r = pctRow(w, p, v, o, now);
+  return [...(r && !w?.[`x${o.id}`] ? [[`x${o.id}`, { ...r[1], c: 1 }] as Row] : []), ...dayFees(w, p, [tierOf(v, o)], now).map(([k, m]): Row => [k, { ...m, c: 1 }])];
+}
 /** Safar uchun cashback */
 export const bonusRow = (w: Wallet, p: Pul, orderId: string, now: number): Row | null => (p.cash && p.bonus > 0 && !w?.[`b${orderId}`] ? [`b${orderId}`, { n: p.bonus, k: 'bonus', ts: now }] : null);
 /** Haydovchi olgandan keyin bekor qilsa, bitta safarning cashbacki qaytadi (borida, qarzga kirmaydi) */
