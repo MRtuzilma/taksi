@@ -1,6 +1,12 @@
-# SHAHARGA — sinov versiyasi (v0.51)
+# SHAHARGA — sinov versiyasi (v0.52)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.52 da nima yangi
+
+- Asosiy yo'llar yo'g'onroq chiziladi (`offlineMap.ts` `width`).
+- Svetoforlar: `src/assets/map/svetofor.json`, `scripts/lights.mjs` OpenStreetMap'dan yasaydi, xarita bilan birga yangilanadi.
+- Kameralar: Admin → Kameralar (`cam/<id>`, `cams.ts`). Haydovchiga yetmasdan ovoz bilan aytiladi, yo'lovchiga ko'rinmaydi.
 
 ## v0.51 da nima yangi
 

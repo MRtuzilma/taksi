@@ -31,6 +31,7 @@ import { applyMessage } from '../src/live/LiveStore';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../src/live/config';
 import { MAHALLAS, describe, districtAt, guessMahalla, norm } from '../src/live/mahallas';
 import { findAddress, readBook, splitHouse, withSpots } from '../src/live/address';
+import { allCams, camAhead } from '../src/live/cams';
 import { billed, billOf, meterPrice, outMeters, startWait, stepMeter, stopWait, waitFee } from '../src/live/bill';
 import { ownFoot, setFoot } from '../src/live/foot';
 import { autoStops, addWay, boardStops, dirAtEnd, dirFor, passedBy, nearestStop, lanes, lineColor, linesHere, linesNear, snapStop, unspur } from '../src/live/lines';
@@ -237,6 +238,16 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
     const go = stepMeter(w, { state: 'riding' }, at(5), 186_000).m, far = stepMeter(w, { state: 'arrived' }, at(400), 186_000);
     check('Kutish: «Ketdik» yoki mashina yursa o‘zi to‘xtaydi', !go.w!.on && !far.m.w!.on && !!far.stopped && Math.round(stopWait(go, 500_000).w!.n) === 186);
     check('Kutish: yakuniy narx o‘zgarmaydi, narxi yo‘q bo‘lsa pul yozilmaydi', billOf({ price: 1, wr: 500 }, w, 9000).price === 9000 && billOf({ price: 12000 }, w).price === 12000);
+  }
+  // Kamera ogohlantirishi
+  {
+    const C = { lat: 41.55, lng: 60.63 }, at = (n: number, e = 0) => ({ lat: C.lat + n / 111320, lng: C.lng + e / 83300 }), cam = { id: 'c', k: 'light' as const, ...C, ts: 1 }, told = new Set<string>(), said: number[] = [];
+    for (let m = -900; m <= 900; m += 15) { const r = camAhead([cam], at(m), 0, 12, told); if (r) said.push(m); }
+    check('Kamera: yetmasdan bir marta aytiladi', said.length === 1 && said[0] < -100 && said[0] >= -170);
+    for (let m = -900; m <= 900; m += 15) { const r = camAhead([cam], at(m), 0, 12, told); if (r) said.push(m); }
+    check('Kamera: keyingi o‘tishda yana aytiladi', said.length === 2);
+    check('Kamera: orqada, yon ko‘chada yoki kamerasiz svetoforda aytilmaydi', !camAhead([cam], at(100), 0, 12, new Set()) && !camAhead([cam], at(-50, 100), 0, 12, new Set()) && !camAhead([{ ...cam, k: 'lamp' }], at(-100), 0, 12, new Set()));
+    check('Kamera: admin o‘chirgani chiqmaydi', allCams({ c: cam }).length === 1 && allCams({ c: { ...cam, del: true } }).length === 0);
   }
   // Shahardan tashqari baravar va shu tomonlik haydovchi
   {

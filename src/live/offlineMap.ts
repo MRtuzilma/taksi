@@ -70,9 +70,9 @@ function dayStyle(): StyleSpecification {
     return [make(l.id, all, false, rest), ...groups.map(([k, kinds, color]) => make(`${l.id}-${k}`, kinds, true, color))];
   };
   const width = (add: number): maplibregl.ExpressionSpecification => ['interpolate', ['exponential', 1.6], ['zoom'],
-    8, ['match', ['get', 'kind'], ['motorway', 'trunk'], 2 + add, 'primary', 1.6 + add, 'secondary', 1.1 + add, 0.4 + add / 2],
-    12, ['match', ['get', 'kind'], ['motorway', 'trunk'], 5 + add, 'primary', 4 + add, 'secondary', 3.2 + add, 'tertiary', 2.4 + add, 1.2 + add],
-    16, ['match', ['get', 'kind'], ['motorway', 'trunk'], 18 + add, 'primary', 15 + add, 'secondary', 13 + add, 'tertiary', 11 + add, ['residential', 'unclassified', 'living_street'], 8 + add, 5 + add]];
+    8, ['match', ['get', 'kind'], ['motorway', 'trunk'], 2.6 + add, 'primary', 2.2 + add, 'secondary', 1.5 + add, 0.4 + add / 2],
+    12, ['match', ['get', 'kind'], ['motorway', 'trunk'], 7 + add, 'primary', 6 + add, 'secondary', 4.6 + add, 'tertiary', 3 + add, 1.2 + add],
+    16, ['match', ['get', 'kind'], ['motorway', 'trunk'], 24 + add, 'primary', 21 + add, 'secondary', 17.5 + add, 'tertiary', 13 + add, ['residential', 'unclassified', 'living_street'], 8 + add, 5 + add]];
   const roadWidth = width(0);
   return {
     version: 8,

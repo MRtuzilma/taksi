@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { AdminMap } from '../components/AdminMap';
 import { FootEditor } from '../components/FootEditor';
 import { Spots } from '../components/PlacesAdmin';
+import { CamEditor } from '../components/CamEditor';
 import { RoadEditor } from '../components/RoadEditor';
 import { brands } from '../live/models';
 import info from '../assets/map/info.json';
@@ -53,7 +54,7 @@ const GROUPS = [
   { t: 'Xarita', ic: 'map', d: 'Mashinalar va buyurtmalar jonli', subs: [['map', 'Xarita']] },
   { t: 'Haydovchilar', ic: 'wheel', d: 'Ro‘yxat, balans va tariflar', subs: [['pulD', 'Damaslar'], ['pulY', 'Yengil avtolar'], ['fee', 'Tariflar']] },
   { t: 'Chorniy', ic: 'ban', d: 'Begona mashinalar va odam olish foizi', subs: [['blk', 'Chorniy']] },
-  { t: 'Yo‘nalishlar', ic: 'route', d: 'Yo‘nalish, mahalla va yo‘llar', subs: [['lines', 'Yo‘nalishlar'], ['lock', 'Parollar'], ['mfy', 'Mahallalar'], ['spot', 'Joylar'], ['road', 'Mashina yo‘li'], ['foot', 'Piyoda yo‘lak'], ['zone', 'Shahar chegarasi']] },
+  { t: 'Yo‘nalishlar', ic: 'route', d: 'Yo‘nalish, mahalla va yo‘llar', subs: [['lines', 'Yo‘nalishlar'], ['lock', 'Parollar'], ['mfy', 'Mahallalar'], ['spot', 'Joylar'], ['road', 'Mashina yo‘li'], ['cam', 'Kameralar'], ['foot', 'Piyoda yo‘lak'], ['zone', 'Shahar chegarasi']] },
   { t: 'Narxlar', ic: 'tag', d: 'Tariflar, qor va yomg‘ir, Komfort', subs: [['price', 'Asosiy narxlar'], ['surge', 'Qo‘shimcha haq'], ['comfort', 'Komfort modellar']] },
   { t: 'Cashback', ic: 'coins', d: 'Safar va do‘st uchun, hisobot', subs: [['cash', 'Sozlash'], ['pulC', 'Hisobot'], ['link', 'Do‘st havolasi']] },
   { t: 'Yutuqli o‘yin', ic: 'gift', d: 'Shartlar, chiptalar, lototron', subs: [['game', 'Yutuqli o‘yin']] },
@@ -145,9 +146,10 @@ export default function Admin() {
       {tab === 'map' && <AdminMap onEdit={setLine} onAdd={add} />}
       {tab === 'zone' && <ZoneEditor say={say} />}
       {tab === 'road' && <RoadEditor say={say} />}
+      {tab === 'cam' && <CamEditor say={say} />}
       {tab === 'spot' && <Spots say={say} />}
       {tab === 'foot' && <FootEditor onSave={(f) => { live.saveFoot(f); say('Yo‘lak saqlandi. Yo‘lovchilar endi shu yerdan ham yuradi.'); }} onDrop={(id) => { live.dropFoot(id); say('Yo‘lak o‘chirildi.'); }} />}
-    <div className={`h-full overflow-y-auto ${tab === 'map' || tab === 'foot' || tab === 'road' || tab === 'spot' || tab === 'zone' ? 'hidden' : ''}`}>
+    <div className={`h-full overflow-y-auto ${tab === 'map' || tab === 'foot' || tab === 'road' || tab === 'cam' || tab === 'spot' || tab === 'zone' ? 'hidden' : ''}`}>
       <main className="mx-auto flex max-w-[1100px] flex-col gap-4 p-4 lg:p-6">
         
         {tab === 'lines' && <>

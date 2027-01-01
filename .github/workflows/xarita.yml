@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [urganchga-apk]
-    paths: [scripts/addresses.mjs, scripts/buildings.py, scripts/footpaths.mjs, scripts/roads.mjs, scripts/xarita-sxema.yml, .github/workflows/xarita.yml]
+    paths: [scripts/addresses.mjs, scripts/buildings.py, scripts/footpaths.mjs, scripts/lights.mjs, scripts/roads.mjs, scripts/xarita-sxema.yml, .github/workflows/xarita.yml]
 
 permissions:
   contents: write
@@ -50,6 +50,7 @@ jobs:
           osmium tags-filter /tmp/xo.osm.pbf w/highway r/type=restriction -o /tmp/r.osm.pbf
           osmium cat /tmp/r.osm.pbf -f opl,add_metadata=false -o /tmp/yollar.opl
           node scripts/roads.mjs /tmp/yollar.opl
+          node scripts/lights.mjs /tmp/yollar.opl || true
           osmium tags-filter /tmp/xo.osm.pbf w/highway=footway,path,pedestrian,steps,track,service,cycleway,bridleway -o /tmp/foot.osm.pbf
           osmium export /tmp/foot.osm.pbf --geometry-types=linestring -f geojsonseq -o /tmp/foot.geojsonseq
           node scripts/footpaths.mjs /tmp/foot.geojsonseq

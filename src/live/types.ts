@@ -285,6 +285,8 @@ export interface Assign {
 
 export interface FootPath { id: string; pts: LatLng[]; v?: number; del?: boolean }
 
+/** KAMERA: light — svetoforda, speed — tezlik (v — ruxsat etilgan km/soat), lamp — kamerasiz svetofor (xaritada yo'q bo'lsa) */
+export interface Cam { id: string; k: 'light' | 'speed' | 'lamp'; lat: number; lng: number; v?: number; ts: number; del?: boolean }
 /** QO'SHILGAN JOY: xaritada yo'q do'kon, shifoxona, maktab. ok — admin tasdiqlagan, hammaga ko'rinadi; aks holda yo'lovchi taklifi */
 export interface Spot { id: string; n: string; a?: string; k?: string; lat: number; lng: number; ok?: boolean; by?: string; byName?: string; ts: number; del?: boolean }
 /** ADMIN YO'L TUZATISHI (avtomobil uchun): add — xaritada yo'q yo'l, use — shu yo'ldan yursin, ban — shu yo'ldan yurmasin, noback — bu joyda orqaga qayrilmasin (bitta nuqta), noturn — shu ko'chadan shu ko'chaga burilmasin (chorraha orqali chiziq) */

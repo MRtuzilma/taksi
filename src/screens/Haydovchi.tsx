@@ -1,5 +1,6 @@
 // HAYDOVCHI: ishga chiqish, taklif, kutayotgan yo'lovchilar (yashil — bo'sh, sariq — boshqasi olgan),
 // marshrut, avtomatik "yetib keldim", "Ketdik", yakunlash, yo'ldan o'tirganlar, hisob-kitob.
+import { allCams, camAhead } from '../live/cams';
 import { MahallaPicker } from '../components/MahallaPicker';
 import { billOf, outMeters, clock, startWait, stepMeter, stopWait, waitFee } from '../live/bill';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -268,6 +269,16 @@ export default function Haydovchi() {
   }, [target?.order.id, target?.kind, tgt?.lat, tgt?.lng, again, !!pos]);
   // Yo'ldan chiqib ketsagina qayta hisoblanadi: chiziq bekorga yangilanib, sakramaydi
   useEffect(() => { astray.current = rt && pos && rt.points.length > 1 && onPath(rt.points, pos).m > 60 ? astray.current + 1 : 0; if (astray.current >= 2) setAgain((n) => n + 1); }, [pos?.lat, pos?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  // KAMERA: svetoforda yoki yo'lda kamera bo'lsa, yetmasdan ovoz bilan ogohlantiriladi (faqat haydovchiga)
+  const cams = useMemo(() => allCams(live.camsRaw), [live.camsRaw]), camTold = useRef(new Set<string>());
+  useEffect(() => {
+    if (!pos || !track.current || Date.now() - track.current.t > 8000) return;
+    const c = camAhead(cams, pos, track.current.dir, gps.speed ?? 11, camTold.current);
+    if (!c) return;
+    const far = `${Math.max(50, Math.round(c.m / 50) * 50)} metrdan keyin`;
+    if (guideOn) say(c.c.k === 'speed' ? 'camspeed' : 'cam', undefined, true);
+    flash(c.c.k === 'speed' ? `${far} tezlik kamerasi${c.c.v ? `, ${c.c.v} km/soat` : ''}` : `${far} svetoforda kamera bor`, 6000);
+  }, [pos?.lat, pos?.lng, cams]); // eslint-disable-line react-hooks/exhaustive-deps
   const left = rt && pos && tgt ? remaining(rt, pos) : null;
   // OVOZLI YO'L KO'RSATISH: 300 metr qolganda va burilish joyida aytiladi
   useEffect(() => {
@@ -609,7 +620,7 @@ export default function Haydovchi() {
 
   return (
     <div className="stage relative h-full w-full overflow-hidden bg-canvas">
-      <LiveMap heat={heat} panel gift={gameOn && !placing && !jobs.length ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true), onAir.on) : undefined} marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
+      <LiveMap cams heat={heat} panel gift={gameOn && !placing && !jobs.length ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true), onAir.on) : undefined} marks={marks} walk={walks} net={placing || rt || trip ? undefined : net} next={placing ? null : trip} fitPts={seeNew} speed={sim ? null : gps.speed} followMoving={!target} car={target ? pos : null} route={placing ? null : rt?.points ?? null} rough={!!rt && !rt.byRoad} topPad={(line ? 175 : 125) + (pul.on && !jobs.length ? 50 : 0)} bottomPad={sheetH}
         fitKey={placing ? null : target ? `${target.order.id}:${target.kind}${target.kind === 'pickup' && people[target.order.id] ? '|p' : ''}` : seeNew ? `of${offered!.id}|${seeNew.length}` : walks.some((w) => w.length > 1) ? 'w' + waitFor.map((j) => j.id).join() : line ? `line:${line.id}` : null} follow={!placing && !offered && pos ? pos : null} onLocate={!placing && pos ? () => setCenterKey(Date.now()) : undefined}
         onCenter={placing ? setCenter : undefined}
         centerOn={placing ? { ...(pos ?? cfg.lines[0]?.city ?? { lat: 41.55, lng: 60.63 }), key: 'pl' + placing, zoom: 15 } : pos && (centerKey || !line) ? { ...pos, key: centerKey || 'first', zoom: centerKey ? 16 : 13 } : null} />
