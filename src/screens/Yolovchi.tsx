@@ -1,6 +1,7 @@
 // YO'LOVCHI: qayerdan → qayerga, o'rin tanlash, chaqirish, haydovchini kuzatish, yozishma, "Ketdik", baholash.
 // Damas va yengil avto («Birga») admin belgilagan raqamli yo'nalishda yuradi. Yengil avtoning hamma joyi olinsa,
 // yo'lovchi xohlagan manziliga ketadi. Sig'adigan mashina bo'lmasa, guruhni ikki mashinaga bo'lish taklif qilinadi.
+import { flushSync } from 'react-dom';
 import { noBreak } from '../live/address';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -83,6 +84,7 @@ export default function Yolovchi() {
     const n = whoTry.n.trim(), p = cleanPhone(whoTry.p);
     if (n.length < 2) return setWhoTry({ ...whoTry, bad: 'Ismini yozing.' });
     if (!p) return setWhoTry({ ...whoTry, bad: 'Telefon raqamini to‘liq yozing. Namuna: 90 123 45 67' });
+    if (locked) dropOff(); // boshqa odamning minish joyi qaytadan belgilanadi
     setWho(n); setWhoPhone(whoTry.p); setWhoSheet(false); flash(`Endi xaritani suring: belgi ${n} turgan joyda bo‘lsin.`);
   };
   const [warn, setWarn] = useState(false);
@@ -698,6 +700,14 @@ export default function Yolovchi() {
 
   // Chaqirilgach: minish joyim va yaqin mashinalar (taklif ketgani to'lqinli) bitta ekranda ko'rinadi
   const seek = active?.state === 'waiting' ? [active.pickup, ...(asked ? [asked] : carsFor(active, drivers, now).sort((a, b) => meters(a, active.pickup) - meters(b, active.pickup)).slice(0, 3))].map((p) => ({ lat: p.lat, lng: p.lng })) : null;
+  const homeMap = !active && !mapPick && !needMahalla && !editMfy; // belgi o'rtada turadi, xarita suriladi
+  // Manzil tanlangach minish joyi qulflanadi: xarita surilsa ham belgi joyidan qo'zg'almaydi. Manzil olib tashlansa, ochiladi
+  const locked = homeMap && whole && (!!drop || guide) && !!pickup;
+  useEffect(() => {
+    if (active) return;
+    if (whole && (drop || guideOn) && !pickup && point) hold();
+    else if (!whole && held.current) { held.current = false; setPickup(null); }
+  }); // eslint-disable-line react-hooks/exhaustive-deps
   const marks = useMemo<Mark[]>(() => {
     const m: Mark[] = [];
     if (mapPick) return [...(gps.pos ? [{ id: 'me', ...gps.pos, kind: 'me' as const }] : []), ...(legB && stopB ? [{ id: 'halt', ...stopB, kind: 'halt' as const, label: legB.m >= 80 ? 'Shu yerda tushasiz' : undefined }] : []), ...(mapPick.side === 'drop' && point ? [{ id: 'hail', ...only(legA && stopA ? stopA : point), kind: 'hail' as const, label: whole ? 'Avtomobil shu yerga keladi' : 'Shu yerdan ketasiz' }] : [])];
@@ -723,14 +733,15 @@ export default function Yolovchi() {
       if (active.onFoot?.to) m.push({ id: 'end', ...active.onFoot.to, kind: 'halt' });
       if (active.onFoot?.from && active.forName && !riding) m.push({ id: 'who', ...active.onFoot.from, kind: 'halt' });
     } else {
-      if (whole && legA && stopA) m.push({ id: 'halt', ...stopA, kind: 'halt', label: 'Avtomobil shu yerga keladi' });
+      if (locked && pickup) { m.push({ id: 'hail', ...only(legA && stopA ? stopA : pickup), kind: 'hail', label: 'Avtomobil shu yerga keladi' }); if (legA) m.push({ id: 'halt', ...only(pickup), kind: 'halt' }); }
+      else if (whole && legA && stopA) m.push({ id: 'halt', ...stopA, kind: 'halt', label: 'Avtomobil shu yerga keladi' });
       if (whole && legB && effDrop) m.push({ id: 'end', ...only(effDrop), kind: 'halt' });
       if (walk && walk.m > 60 && effPickup) m.push({ id: 'road', lat: effPickup.lat, lng: effPickup.lng, kind: 'hail', label: 'Shu yerda minasiz' });
       if (effDrop && (whole || !line || meters(effDrop, line.city) > 80)) m.push({ id: 'dr', ...only(legB && stopB ? stopB : effDrop), kind: 'drop', label: 'Shu yerda tushasiz' });
     }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gps.pos, drivers, now, active, effPickup?.lat, effPickup?.lng, effDrop?.lat, effDrop?.lng, vehicle, dir, showLine, mapPick, walk, ends?.chosen, asked?.id, lux, whole, point?.lat, point?.lng, legA, legB, stopA?.lat, stopA?.lng, stopB?.lat, stopB?.lng]);
+  }, [locked, pickup, gps.pos, drivers, now, active, effPickup?.lat, effPickup?.lng, effDrop?.lat, effDrop?.lng, vehicle, dir, showLine, mapPick, walk, ends?.chosen, asked?.id, lux, whole, point?.lat, point?.lng, legA, legB, stopA?.lat, stopA?.lng, stopB?.lat, stopB?.lng]);
 
   // Butun mashina kelayotganda: olib ketish joyidan manzilgacha yo'l uzuk-uzuk chiziqda
   const wholeA = active && !active.lineId && !active.meter && (active.state === 'taken' || active.state === 'arrived') ? active : null;
@@ -744,8 +755,7 @@ export default function Yolovchi() {
   }, [wholeA?.id, wholeA?.pickup.lat, wholeA?.pickup.lng, wholeA?.drop.lat, wholeA?.drop.lng]);
 
   const shown = (mapPick && !toPick) || needMahalla || editMfy ? null : driverRoute ?? (active ? null : preview);
-  const homeMap = !active && !mapPick && !needMahalla && !editMfy; // belgi o'rtada turadi, xarita suriladi
-  const fitKey = active?.state === 'waiting' ? (seek!.length > 1 ? `${active.id}:waiting:${asked?.id ?? ''}|${seek!.length}` : null) : active ? `${active.id}:${active.state}|${walkNow?.id === active.id ? 1 : 0}:${driverRoute ? 1 : 0}:${Math.round(sheetH / 90)}` : null;
+  const fitKey = active?.state === 'waiting' ? (seek!.length > 1 ? `${active.id}:waiting:${asked?.id ?? ''}|${seek!.length}` : null) : active ? `${active.id}:${active.state}|${walkNow?.id === active.id ? 1 : 0}:${driverRoute ? 1 : 0}:${Math.round(sheetH / 90)}` : locked && drop && preview ? `q${drop.lat},${drop.lng}|${pickup!.lat}:${Math.round(sheetH / 90)}` : null;
   /** Xaritadagi yo'nalishlar: tanlangani to'liq, qolgan ikkitasi xiraroq */
   const net = useMemo<NetLine[]>(() => {
     if (active) return showLine && pts && path?.id === showLine.id ? lineNet(showLine, pts, active.dir, { color: lineColor(showLine), no: showLine.no } as Partial<NetLine>) : [];
@@ -764,6 +774,8 @@ export default function Yolovchi() {
     else { setGuideOn(false); setDrop(p === 'gps' ? here : p); }
     setSearch(null);
   }
+  /** Qidiruv darhol klaviatura bilan ochiladi: iPhone klaviaturani faqat bosilgan zahoti chizilgan maydonga chiqaradi */
+  const openSearch = (s: Side) => flushSync(() => setSearch(s));
   if (!profile) return null;
   /** Yo'lda qo'yilgan bo'limli baho */
   const parts = active?.assign ? live.starOf(active.assign.driverId, active.id)?.p : undefined;
@@ -795,8 +807,12 @@ export default function Yolovchi() {
     forget(active.id); // serverdagi yozuv 1 daqiqadan keyin tozalanadi, haydovchi ko'rib ulguradi
     flash(back ? `Buyurtma bekor qilindi, ${som(-back[1].n)} cashback ayirildi.` : 'Buyurtma bekor qilindi.');
   }
-  /** Minish joyi belgi turgan joyda saqlanadi, darhol boradigan joy qidiruvi ochiladi */
-  function chooseTo() { if (!point) { setSearch('pickup'); return; } hold(); setSearch('drop'); }
+  /** Minish joyi belgi turgan joyda saqlanadi. Tepadagi tugma qidiruvni, pastdagisi xaritani ochadi */
+  function chooseTo(map = false) {
+    if (!point) { openSearch('pickup'); return; }
+    hold();
+    if (map) { setCenter(null); setMapPick({ side: 'drop', near: null }); } else openSearch('drop');
+  }
   /** Yo'lovchi manzil qidirguncha minish joyi siljib ketmaydi */
   function hold() { if (whole && !pickup && point) { held.current = true; setPickup(point); } }
   function dropOff() { setDrop(null); setGuideOn(false); if (held.current) { held.current = false; setPickup(null); } }
@@ -805,9 +821,10 @@ export default function Yolovchi() {
   // Eng yaqin mashina (va ustidagi bo'sh o'rinlar soni) ekranga sig'adigan masshtab
   const need = whole ? CAPACITY.yengil : 1;
   const near1 = fits(vehicle, need)[0] ?? null;
-  if (!active) jump0.current = jump;
+  if (!active && !locked) jump0.current = jump;
   const centerOn = mapPick
     ? { ...(mapPick.near ?? (mapPick.side === 'pickup' ? point : drop ?? point) ?? city), key: 'pick' + mapPick.side + (mapPick.name ?? ''), zoom: mapPick.near ? 13 : toPick ? 14.5 : 16 }
+    : locked ? (jump !== jump0.current && gps.pos ? { ...gps.pos, key: 'l' + jump, zoom: 16 } : guide ? { lat: pickup!.lat, lng: pickup!.lng, key: 'lg', zoom: 16 } : null)
     : homeMap && point ? { lat: point.lat, lng: point.lng, force: `h${jump}`, key: `h${jump}:${pickup ? '' : `${point.lat.toFixed(3)},${point.lng.toFixed(3)}`}:${pickup || !near1 ? '' : near1.vehicle + vehicle}`, zoom: pickup || !near1 ? undefined : zoomFor(meters(point, near1)) }
     : active && jump !== jump0.current ? { ...(driver && active.state === 'riding' ? driver : gps.pos ?? active.pickup), key: 'a' + jump, zoom: 16 }
     : active?.state === 'waiting' ? { lat: active.pickup.lat, lng: active.pickup.lng, key: 'w' + active.id, zoom: 15 }
@@ -834,9 +851,9 @@ export default function Yolovchi() {
         <MiniSeats v={vehicle} cap={carCap} mine={mySeats} taken={car?.taken ?? []} />
         <span className="leading-tight"><span className="block text-[15px] font-extrabold">{whole ? '4 joy' : `${seats} kishi`}</span><span className="block text-[13px] font-bold text-brand-ink">{whole ? 'Hammasi' : 'Joylar'}</span></span>
       </button>
-      <button onClick={() => (!point ? setSearch('pickup') : whole && !drop && !guide ? chooseTo() : callCar())} disabled={!!point && !(whole && !drop && !guide) && (price == null || !effPickup || (!effDrop && !guide) || status !== 'ulandi' || tooClose)}
+      <button onClick={() => (!point ? setSearch('pickup') : whole && !drop && !guide ? chooseTo(true) : callCar())} disabled={!!point && !(whole && !drop && !guide) && (price == null || !effPickup || (!effDrop && !guide) || status !== 'ulandi' || tooClose)}
         className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center rounded-xl2 bg-brand px-2 leading-tight text-ink disabled:bg-hair disabled:text-ink-2">
-        {!point ? <b className="text-base">Qayerdan ketasiz?</b> : whole && !drop && !guide ? <b className="text-lg">Qayerga borasiz?</b>
+        {!point ? <b className="text-base">Qayerdan ketasiz?</b> : whole && !drop && !guide ? <><b className="text-lg">Qayerga borasiz?</b><span className="text-[13px] font-bold">Xaritadan ko‘rsatish</span></>
           : !whole && !line ? <b className="text-sm">Yo‘nalish yo‘q</b>
           : status !== 'ulandi' ? <b className="text-sm">Internet kutilmoqda…</b>
           : tooClose ? <b className="text-sm">Manzil juda yaqin</b>
@@ -851,19 +868,19 @@ export default function Yolovchi() {
       <LiveMap panel marks={marks} net={needMahalla || editMfy || driverRoute ? undefined : net} onNet={homeMap ? (id) => setLineSel(id) : undefined} gift={gameOn && homeMap ? giftOf(cfg.game, now, live.winsOf(cfg.game?.id).length, () => setGameOpen(true), onAir.on) : undefined}
         walk={homeMap && walk && walk.m > 60 ? [walk.points] : walkNow && walkNow.id === walking?.id ? [walkNow.w.points] : feetPts.length ? feetPts : null} car={active ? driver : null} route={active || whole ? shown?.points ?? null : null} next={ahead} rough={!!shown && !shown.byRoad} fitKey={fitKey} fitPts={seek} topPad={mapPick ? 0 : homeMap ? (120) : 60} bottomPad={sheetH}
         centerOn={centerOn} follow={active?.state === 'riding' && driver ? driver : null}
-        onLocate={gps.pos || active ? () => { if (!active) setPickup(null); setJump(jump + 1); } : undefined}
+        onLocate={gps.pos || active ? () => { if (!active && !locked) setPickup(null); setJump(jump + 1); } : undefined}
         pinKind={mapPick?.side ?? 'pickup'}
-        pinText={homeMap && n != null ? fmtMin(n) : null} pinLabel={toPick || mapPick?.side === 'drop' ? 'Shu yerga borasiz' : mapPick ? 'Shu yerdan ketasiz' : homeMap && whole ? (legA ? (who.trim() ? `${who.trim()} shu yerda` : 'Siz shu yerdasiz') : 'Avtomobil shu yerga keladi') : null}
+        pinText={homeMap && !locked && n != null ? fmtMin(n) : null} pinLabel={toPick || mapPick?.side === 'drop' ? 'Shu yerga borasiz' : mapPick ? 'Shu yerdan ketasiz' : homeMap && !locked && whole ? (legA ? (who.trim() ? `${who.trim()} shu yerda` : 'Siz shu yerdasiz') : 'Avtomobil shu yerga keladi') : null}
         onCenter={mapPick ? (p, street) => setCenter({ ...p, label: [street, describe(p)].filter(Boolean).join(', ') })
-          : homeMap ? (p, street, byUser) => { const label = [street, describe(p)].filter(Boolean).join(', '); if (byUser) { held.current = false; keepLine(p); setPickup({ ...p, label }); } else if (!pickup) setHereLabel(label); } : undefined} />
+          : homeMap && !locked ? (p, street, byUser) => { const label = [street, describe(p)].filter(Boolean).join(', '); if (byUser) { held.current = false; keepLine(p); setPickup({ ...p, label }); } else if (!pickup) setHereLabel(label); } : undefined} />
 
       {/* Yuqori panel: qayerdan ketishi */}
       {!mapPick && (
         <div className="topbar absolute top-3 z-[500] flex items-center gap-2">
           <button aria-label="Menyu" onClick={() => setMenu(true)} className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-2xl bg-white shadow-md"><Icon name="menu" /></button>
-          <button onClick={() => (homeMap ? setSearch('pickup') : setMenu(true))} className="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-2xl bg-white px-3.5 text-left shadow-md">
+          <button onClick={() => (locked ? flash('Minish joyi saqlangan. O‘zgartirish uchun avval manzilni ✕ bilan olib tashlang.') : homeMap ? openSearch('pickup') : setMenu(true))} className="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-2xl bg-white px-3.5 text-left shadow-md">
             {homeMap ? <><SpotBadge k="pickup" />
-              <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[13px] font-semibold text-ink-3">{pickup && gps.pos && meters(pickup, gps.pos) > 50 ? `Sizdan ${fmtKm(meters(pickup, gps.pos))} narida` : gps.pos || pickup ? 'Qayerdan, turgan joyingiz' : 'Qayerdan'}</span><span className="block truncate text-[15px] font-extrabold">{point?.label ?? 'Joyni tanlang'}</span></span></>
+              <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[13px] font-semibold text-ink-3">{pickup && gps.pos && meters(pickup, gps.pos) > 50 ? `Sizdan ${fmtKm(meters(pickup, gps.pos))} narida` : gps.pos || pickup ? 'Qayerdan, turgan joyingiz' : 'Qayerdan'}</span><span className="block truncate text-[15px] font-extrabold">{point?.label ?? 'Joyni tanlang'}</span></span>{locked && <Icon name="lock" size={17} className="flex-none text-ink-3" />}</>
               : <><Icon name="home" size={18} className="flex-none text-brand-ink" /><span className="truncate text-[15px] font-bold">{profile.mahalla ?? profile.name}</span></>}
           </button>
           <NightButton className="h-[52px] w-[52px] shadow-md" />
@@ -898,7 +915,7 @@ export default function Yolovchi() {
             </span>
             {toPick && <div className="flex items-center gap-3 rounded-2xl bg-soft px-3.5 py-2.5">
               <span className="min-w-0 flex-1 leading-tight"><b className="block text-[26px] leading-none">{price != null ? som(price) : '…'}</b><span className="mt-1.5 block text-[13px] font-semibold text-ink-2">{preview ? `${fmtKm(preview.meters)}, ${fmtMin(preview.seconds)}${least ? '. Eng kam narx' : come ? `. Shundan kelishi ${som(come)}` : ''}${feetSay ? `. Piyoda: ${feetSay}` : ''}` : tooClose || !center ? 'Xaritani boradigan joyingizga suring' : 'Hisoblanmoqda…'}</span></span>
-              <button onClick={() => { setMapPick(null); setSearch('drop'); }} className="flex h-12 flex-none items-center gap-2 rounded-xl border-[1.5px] border-line px-3 text-sm font-extrabold"><Icon name="search" size={18} />{whole ? 'Qidirish' : 'Ro‘yxat'}</button>
+              <button onClick={() => flushSync(() => { setMapPick(null); setSearch('drop'); })} className="flex h-12 flex-none items-center gap-2 rounded-xl border-[1.5px] border-line px-3 text-sm font-extrabold"><Icon name="search" size={18} />{whole ? 'Qidirish' : 'Ro‘yxat'}</button>
             </div>}
             {toPick ? <div className="flex gap-2">
               <button onClick={() => setMapPick(null)} className="h-14 flex-1 rounded-xl2 border-[1.5px] border-line font-extrabold">Orqaga</button>
@@ -940,7 +957,7 @@ export default function Yolovchi() {
               {([['toCity', 'Shaharga', 'city'], ['toMahalla', 'Mahallaga', 'village']] as const).map(([d, t, ic]) => <button key={d} role="radio" aria-checked={dir === d} aria-label={`${t} ketaman`} onClick={() => chooseDir(d)} className={`flex h-[52px] items-center justify-center gap-2.5 rounded-xl px-1 text-base font-extrabold ${dir === d ? 'bg-brand text-ink shadow-sm' : 'text-ink-2'}`}><Icon name={ic} size={27} className="flex-none" />{t}</button>)}
             </div>}
             <div className="flex items-center rounded-2xl bg-soft">
-              <button onClick={() => (whole ? chooseTo() : setSearch('drop'))} className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 rounded-2xl px-3.5 text-left">
+              <button onClick={() => (whole ? chooseTo() : openSearch('drop'))} className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 rounded-2xl px-3.5 text-left">
                 <SpotBadge k="drop" />
                 {guide ? <span className="min-w-0 flex-1 leading-tight"><span className="block text-[13px] font-semibold text-ink-3">Qayerga borasiz?</span><span className="block truncate text-base font-extrabold">O‘zim ko‘rsatib boraman</span></span>
                   : whole && !drop ? <b className="flex-1 text-lg">Qayerga borasiz?</b>

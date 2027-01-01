@@ -1,5 +1,5 @@
 // QAYERGA? — joyni ro'yxatdan, uy manzilidan, oxirgi joylardan yoki xaritadan tanlash.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { findAddress, loadBook, noBreak, popular, type Book, type Found, type Street } from '../live/address';
 import { fmtKm, meters } from '../live/geo';
 import { DISTRICTS, MAHALLAS, coordOf, describe, districtAt, districtName, norm } from '../live/mahallas';
@@ -30,7 +30,8 @@ interface Props {
 }
 
 export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPick, onMap, onClose, addr = false, onGuide }: Props) {
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(''), box = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => { box.current?.focus({ preventScroll: true }); }, []); // kursor qo'yiladi, klaviatura chiqadi
   const [book, setBook] = useState<Book | null | undefined>(undefined), [street, setStreet] = useState<Street | null>(null);
   useEffect(() => { let off = false; if (addr) loadBook().then((b) => !off && setBook(b)); return () => { off = true; }; }, [addr]);
   const found = useMemo<Found[]>(() => (!addr || !book ? [] : q.trim().length < 2 ? popular(book, from, areaOf) : findAddress(book, q, from, areaOf)), [addr, book, q, from]);
@@ -71,7 +72,7 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
       <div className="sticky top-0 z-10 flex gap-2 bg-white">
       <label className="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-[14px] border-2 border-brand bg-white px-3.5">
         <Icon name="search" size={20} className="flex-none text-ink-3" />
-        <input value={q} onChange={(e) => { setQ(e.target.value); setStreet(null); }} placeholder={addr ? 'Ko‘cha va uy raqami' : 'Qishloq yoki mahalla nomi'} autoComplete="off" className="min-w-0 flex-1 bg-transparent text-base font-semibold !outline-none" />
+        <input ref={box} enterKeyHint="search" value={q} onChange={(e) => { setQ(e.target.value); setStreet(null); }} placeholder={addr ? 'Ko‘cha va uy raqami' : 'Qishloq yoki mahalla nomi'} autoComplete="off" className="min-w-0 flex-1 bg-transparent text-base font-semibold !outline-none" />
         {q && <button aria-label="Tozalash" onClick={() => { setQ(''); setStreet(null); }} className="flex h-10 w-10 items-center justify-center text-ink-3"><Icon name="close" size={18} /></button>}
       </label>
       <button onClick={() => onMap(null)} aria-label="Xaritadan belgilash" className="flex h-[52px] w-[60px] flex-none flex-col items-center justify-center gap-0.5 rounded-[14px] bg-brand-soft text-[12px] font-extrabold leading-none text-brand-ink"><Icon name="map" size={22} />Xarita</button>

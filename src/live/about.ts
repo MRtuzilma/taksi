@@ -3,6 +3,7 @@
 // PRIVACY: serverga yangi ma'lumot yuborila boshlasa yoki server almashsa, albatta yangilanadi (sanasi bilan).
 export interface News { v: string; d: string; all?: string[]; p?: string[]; dr?: string[] }
 export const NEWS: News[] = [
+  { v: '0.49', d: '01.01.2027', p: ['Butun mashinada manzil tanlangach minish joyi saqlanadi: xarita surilsa ham siljimaydi.', 'Tepadagi «Qayerga borasiz?» qidiruvni, pastdagisi xaritani ochadi.'] },
   { v: '0.48', d: '01.01.2027', p: ['«O‘zim ko‘rsatib boraman»: manzilni oldindan aytmaysiz, haqi safar oxirida yurgan masofaga qarab chiqadi.', '«Qayerga borasiz?» bosilganda qidiruv darhol ochiladi. Xarita tugmasi qidiruv yonida.'], dr: ['Mijozni kutib qolsangiz, «Kutish»ni bosing: har daqiqasi yo‘l haqiga qo‘shiladi (narxini admin belgilaydi).', 'Manzilsiz safar: yo‘lni yo‘lovchi ko‘rsatadi, ilova masofani o‘zi hisoblaydi.'] },
   { v: '0.47', d: '31.12.2026', p: ['Butun mashinada manzil qidiriladi: ko‘cha va uy raqami, shifoxona, bozor, do‘kon. Masalan: Pahlavon Mahmud 10.'] },
   { v: '0.46', d: '31.12.2026', all: ['Mashina iloji boricha eshikkacha boradi: hovli yo‘llari ochildi, piyoda yurish kamaydi.'] },

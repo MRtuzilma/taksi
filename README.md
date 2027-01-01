@@ -1,6 +1,11 @@
-# SHAHARGA — sinov versiyasi (v0.48)
+# SHAHARGA — sinov versiyasi (v0.49)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.49 da nima yangi
+
+- Tepadagi «Qayerga borasiz?» qidiruvni klaviatura bilan, pastdagisi xaritadan belgilashni ochadi.
+- Butun mashinada manzil tanlangach minish joyi qulflanadi (`locked`), xarita butun yo'lni ko'rsatadi. Manzil ✕ bilan olinsa, yana ochiladi.
 
 ## v0.48 da nima yangi
 
