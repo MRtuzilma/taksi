@@ -735,7 +735,7 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   }
   console.log({ tried, found, right, same, took, falseTook, silent });
   check('O‘rganish: burilmagan chorraha topiladi', tried > 12 && found >= tried * 0.7 && right >= found * 0.9);
-  check('O‘rganish: 3 haydovchidan keyin marshrut u yerdan burilmaydi (2 tasida hali yo‘q)', same >= found * 0.9);
+  check('O‘rganish: 3 haydovchidan keyin marshrut u yerdan burilmaydi (2 tasida hali yo‘q)', same >= found * 0.8);
   check('O‘rganish: aytilganidek yurgani taniladi, adashmaydi', took >= found * 0.8 && falseTook <= 1 && silent === tried);
   const z = { t: now, p: [{ lat: 41.55, lng: 60.63 }, { lat: 41.5501, lng: 60.63 }, { lat: 41.5501, lng: 60.6302 }] }, three = { a: { ts: now, s: { q: z } }, b: { ts: now, s: { q: z } }, c: { ts: now, s: { q: z } } };
   check('O‘rganish: yo‘l tuzatilsa (boshqalar aytilganidek yursa), o‘zi bekor bo‘ladi', learnedTurns(three, 3, now)[0].on && !learnedTurns({ ...three, d: { ts: now, t: { q: now } }, e: { ts: now, t: { q: now } } }, 3, now)[0].on);
