@@ -19,6 +19,8 @@ const start = () => ReactDOM.createRoot(document.getElementById('root')!).render
 // Ilova harakat tugagach yig'iladi: aks holda og'ir hisob animatsiyani uzib qo'yadi.
 const splash = document.getElementById('splash'), wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 void (async () => {
+  // Admin sahifasi faqat kompyuter ilovasida ochiladi
+  if (__ADMIN__ === 'app' && !(window as { shahargaAdmin?: boolean }).shahargaAdmin) { location.replace('./'); return; }
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   splash?.classList.add('go');
   await wait(calm ? 300 : 1550);

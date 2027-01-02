@@ -1,12 +1,12 @@
-// SHAHARGA ADMIN: Windows kompyuter ilovasi. Admin oynasi ilovaning ichida turadi (app/ papkasi), saytda yo'q.
-// Yangi versiyani o'zi yuklab oladi (GitHub Releases, "admin" belgisi) va so'rab o'rnatadi.
-const { app, BrowserWindow, Menu, dialog, net, protocol, session, shell } = require('electron');
-const path = require('node:path'), fs = require('node:fs'), { pathToFileURL } = require('node:url');
+// SHAHARGA ADMIN: Windows kompyuter ilovasi. Ichida oddiy brauzer oynasi bor, lekin u faqat admin sahifasini ochadi: manzil qatori ham, boshqa sayt ham yo'q.
+// Admin sahifasi internetdan olinadi, shuning uchun sayt yangilansa, ilova ham darhol yangi bo'ladi: qayta o'rnatish shart emas.
+// Faqat shu qobiqning o'zi (oyna, menyu) o'zgarsa, u yangi versiyani GitHub Releases'dan ("admin" belgisi) o'zi oladi.
+const { app, BrowserWindow, Menu, dialog, session, shell } = require('electron');
+const path = require('node:path');
 
-const ROOT = path.join(__dirname, 'app'), HOME = 'app://shaharga/index.html';
-protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
+const SITE = (!app.isPackaged && process.env.SHAHARGA_URL) || 'https://mrtuzilma.github.io/taksi/', HOME = SITE + 'boshqaruv.html';
 app.setAppUserModelId('uz.shaharga.admin');
-if (process.env.SHAHARGA_DATA) app.setPath('userData', process.env.SHAHARGA_DATA); // sinov uchun
+if (!app.isPackaged && process.env.SHAHARGA_DATA) app.setPath('userData', process.env.SHAHARGA_DATA); // sinov uchun
 
 let win = null;
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -17,20 +17,26 @@ const outside = (url) => { if (/^(https:|tel:|mailto:)/.test(url)) void shell.op
 function open() {
   win = new BrowserWindow({
     width: 1360, height: 860, minWidth: 1040, minHeight: 640, show: false, title: 'SHAHARGA Admin', backgroundColor: '#12cdbb', autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png'),
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false },
   });
   win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.webContents.setWindowOpenHandler(({ url }) => { outside(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://shaharga/')) { e.preventDefault(); outside(url); } });
-  win.webContents.on('render-process-gone', () => win?.reload());
-  win.on('closed', () => { win = null; });
-  void win.loadURL(HOME);
+  win.webContents.on('will-navigate', (e, url) => { if (url.split(/[?#]/)[0] !== HOME) { e.preventDefault(); outside(url); } });
+  win.webContents.on('render-process-gone', () => load());
+  // Internet yo'q bo'lsa: tushunarli oyna, har 5 soniyada o'zi qayta urinadi
+  win.webContents.on('did-fail-load', (_e, code, _d, _u, main) => { if (main && code !== -3) lost(); });
+  win.webContents.on('did-navigate', (_e, url, code) => { if (code >= 400 && url.startsWith('http')) lost(); });
+  win.on('closed', () => { win = null; clearTimeout(again); });
+  load();
 }
+let again = null;
+const load = () => { clearTimeout(again); void win?.loadURL(HOME).catch(() => {}); };
+function lost() { clearTimeout(again); void win?.loadFile(path.join(__dirname, 'internet.html')).catch(() => {}); again = setTimeout(load, 5000); }
 
 const zoom = (d) => { const w = win?.webContents; if (w) w.setZoomLevel(d ? Math.max(-3, Math.min(4, w.getZoomLevel() + d)) : 0); };
 const menu = () => Menu.buildFromTemplate([
   { label: 'Oyna', submenu: [
-    { label: 'Qayta yuklash', accelerator: 'F5', click: () => win?.reload() },
+    { label: 'Qayta yuklash', accelerator: 'F5', click: load },
     { label: 'Kattaroq', accelerator: 'CmdOrCtrl+=', click: () => zoom(0.5) },
     { label: 'Kichikroq', accelerator: 'CmdOrCtrl+-', click: () => zoom(-0.5) },
     { label: 'Asl o‘lchami', accelerator: 'CmdOrCtrl+0', click: () => zoom(0) },
@@ -38,7 +44,7 @@ const menu = () => Menu.buildFromTemplate([
     { type: 'separator' }, { label: 'Chiqish', click: () => app.quit() }] },
   { label: 'Tahrirlash', submenu: [
     { label: 'Bekor qilish', role: 'undo' }, { label: 'Kesish', role: 'cut' }, { label: 'Nusxalash', role: 'copy' }, { label: 'Qo‘yish', role: 'paste' }, { label: 'Hammasini belgilash', role: 'selectAll' }] },
-  { label: 'Yordam', submenu: [{ label: 'Yangi versiyani tekshirish', click: () => check(true) }, { label: `Versiya ${app.getVersion()}`, enabled: false }] },
+  { label: 'Yordam', submenu: [{ label: 'Ilovaning yangisini tekshirish', click: () => check(true) }, { label: `Ilova versiyasi ${app.getVersion()}`, enabled: false }] },
 ]);
 
 // YANGILANISH
@@ -58,11 +64,6 @@ async function check(byHand) {
 }
 
 app.whenReady().then(() => {
-  protocol.handle('app', (req) => {
-    const u = new URL(req.url), f = path.normalize(path.join(ROOT, decodeURIComponent(u.pathname)));
-    if (u.host !== 'shaharga' || (f !== ROOT && !f.startsWith(ROOT + path.sep)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return new Response('', { status: 404 });
-    return net.fetch(pathToFileURL(f).toString());
-  });
   // Faqat kerakli ruxsatlar: lototron efiri uchun kamera va mikrofon, eslatma, nusxa olish
   const may = new Set(['media', 'notifications', 'clipboard-sanitized-write', 'fullscreen']);
   session.defaultSession.setPermissionRequestHandler((_w, p, done) => done(may.has(p)));

@@ -1,10 +1,11 @@
 # SHAHARGA Admin — Windows kompyuter ilovasi (o'rnatuvchi .exe).
-# Har yuklashda yig'iladi va Releases'dagi "admin" belgisiga qo'yiladi. O'rnatilgan ilova yangi versiyani o'sha yerdan o'zi oladi.
+# Faqat desktop/ o'zgarsa yig'iladi (admin sahifasining o'zi saytda, u sayt bilan yangilanadi). Releases'dagi "admin" belgisiga qo'yiladi, o'rnatilgan ilova yangi versiyani o'sha yerdan o'zi oladi.
 name: Admin ilovasi
 
 on:
   push:
     branches: [urganchga-apk]
+    paths: ['desktop/**', '.github/workflows/admin.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,16 +28,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - name: Admin oynasini yig'ish
-        run: npm run admin
       - name: O'rnatuvchini yig'ish
         working-directory: desktop
         run: |
           npm ci
-          npm version --no-git-tag-version --allow-same-version "$(node -p "require('../package.json').version")"
           npm run dist
           ls -la release
       - name: Releases'ga qo'yish

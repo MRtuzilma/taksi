@@ -29,7 +29,7 @@ jobs:
       - run: npm ci
 
       - run: npm test
-      - run: npm run build
+      - run: npm run sayt
       - name: Saytni gh-pages tarmog'iga qo'yish
         run: |
           cd dist

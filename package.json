@@ -1,14 +1,14 @@
 {
   "name": "urganchga",
   "private": true,
-  "version": "0.59.0",
+  "version": "0.60.0",
   "description": "SHAHARGA — taksi va Damas yo'lovchi tashish ilovasi (sinov versiyasi)",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "demo": "VITE_DEMO=1 vite build",
-    "admin": "node scripts/admin-app.mjs",
+    "sayt": "tsc -b && node scripts/admin-app.mjs",
     "preview": "vite preview",
     "test": "node scripts/test-logic.mjs",
     "sinov-broker": "node scripts/local-broker.mjs"

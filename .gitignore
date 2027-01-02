@@ -8,6 +8,5 @@ android/
 out/
 dist-demo
 dist-admin
-desktop/app
 desktop/release
 desktop/node_modules

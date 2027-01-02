@@ -1,7 +1,7 @@
 {
   "name": "shaharga-admin",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "SHAHARGA Admin — kompyuter ilovasi",
   "author": "SHAHARGA",
   "main": "main.cjs",
@@ -21,7 +21,7 @@
     "productName": "SHAHARGA Admin",
     "artifactName": "SHAHARGA-Admin-Setup.${ext}",
     "directories": { "output": "release" },
-    "files": ["main.cjs", "icon.png", "app/**"],
+    "files": ["main.cjs", "preload.cjs", "internet.html", "icon.png"],
     "electronLanguages": ["en-US", "ru"],
     "win": { "icon": "icon.png", "target": ["nsis"] },
     "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": "always", "createStartMenuShortcut": true, "shortcutName": "SHAHARGA Admin", "runAfterFinish": true },

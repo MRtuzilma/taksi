@@ -1,6 +1,10 @@
-# SHAHARGA — sinov versiyasi (v0.59)
+# SHAHARGA — sinov versiyasi (v0.60)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.60 da nima yangi
+- **Admin ilovasi onlayn**: `desktop/` endi faqat qobiq. Admin sahifasini saytdan (`boshqaruv.html`) ochadi, shuning uchun sayt yangilansa, ilova ham yangi bo‘ladi, qayta o‘rnatilmaydi. Sahifa oddiy brauzerda va telefonda ochilmaydi (`desktop/preload.cjs`). O‘rnatuvchi faqat `desktop/` o‘zgarsa yig‘iladi, versiyasi `desktop/package.json`da.
+- Sayt `npm run sayt` bilan yig‘iladi (sayt + admin sahifasi). Telefon ilovasi uchun `npm run build`, unda admin yo‘q.
 
 ## v0.59 da nima yangi
 - **Mahallalar**: 2026-yilgi rasmiy ro‘yxat, 530 tasi chegarasi bilan (`src/live/mfy-chegara.json`, `mahallaAt`). Manba: [pdlpad/SOATO](https://github.com/pdlpad/SOATO), CC BY 4.0. Qayta yig‘ish: `scripts/mfy-borders.py`. Hozirgi ro‘yxatda yo‘q eski nomlar yashirildi (`o: 1`), raqamlari saqlangan.
