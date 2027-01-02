@@ -131,12 +131,12 @@ export default function Admin() {
             </div>); })}
         </nav>
         <NightButton className="mx-3 mt-auto hidden h-11 w-11 border border-line lg:flex" />
-        <Link to="/" className="hidden px-5 py-4 text-sm font-bold underline lg:block">Chiqish</Link>
+        {__ADMIN__ === 'app' ? <span className="hidden px-5 py-4 text-[13px] text-ink-3 lg:block">Versiya {VERSION}</span> : <Link to="/" className="hidden px-5 py-4 text-sm font-bold underline lg:block">Chiqish</Link>}
       </header>
       {drawer && <div className="fixed inset-0 z-[980] lg:hidden"><Overlay title="Admin bo‘limlari" onClose={() => setDrawer(false)}>
         <div className="flex flex-col gap-4">{GROUPS.map((g) => <section key={g.t} className="flex flex-col gap-2"><h3 className="flex items-center gap-2 text-[15px] font-extrabold text-ink-2"><Icon name={g.ic} size={19} className="flex-none text-brand-ink" />{g.t}</h3>
           <div className="grid grid-cols-2 gap-2">{g.subs.map(([k, t]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { go(k); setDrawer(false); }} className={`flex min-h-12 items-center rounded-xl px-3.5 py-2 text-left text-[15px] font-bold leading-tight ${tab === k ? 'bg-brand text-ink' : 'bg-soft'}`}>{t}</button>)}</div></section>)}
-          <Link to="/" className="mt-4 flex h-12 items-center justify-center rounded-xl border-[1.5px] border-line text-sm font-extrabold">Admin panelidan chiqish</Link></div>
+          {__ADMIN__ !== 'app' && <Link to="/" className="mt-4 flex h-12 items-center justify-center rounded-xl border-[1.5px] border-line text-sm font-extrabold">Admin panelidan chiqish</Link>}</div>
       </Overlay></div>}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col"><GameAlarm onOpen={() => { go('game'); setAuto(true); }} /><SurTip say={say} />
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
@@ -266,7 +266,7 @@ export default function Admin() {
           </div>
         </section>
 
-        <p className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">Sinov versiyasi: admin paneli parolsiz. Ishga tushirishdan oldin parol bilan himoyalanadi.</p>
+        <p className="rounded-xl bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">Sinov versiyasi: bu ilova hali parolsiz. O‘rnatish faylini boshqalarga bermang.</p>
         <section className="flex flex-col gap-2 rounded-2xl bg-white p-4">
           <H icon="info">Sinov ma’lumotlari</H>
           <p className="text-sm text-ink-2">Barcha sinov buyurtmalari va haydovchi belgilarini serverdan o‘chiradi.</p>

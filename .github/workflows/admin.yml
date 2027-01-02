@@ -1,0 +1,51 @@
+# SHAHARGA Admin — Windows kompyuter ilovasi (o'rnatuvchi .exe).
+# Har yuklashda yig'iladi va Releases'dagi "admin" belgisiga qo'yiladi. O'rnatilgan ilova yangi versiyani o'sha yerdan o'zi oladi.
+name: Admin ilovasi
+
+on:
+  push:
+    branches: [urganchga-apk]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: admin-ilova
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: urganchga-apk
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Admin oynasini yig'ish
+        run: npm run admin
+      - name: O'rnatuvchini yig'ish
+        working-directory: desktop
+        run: |
+          npm ci
+          npm version --no-git-tag-version --allow-same-version "$(node -p "require('../package.json').version")"
+          npm run dist
+          ls -la release
+      - name: Releases'ga qo'yish
+        working-directory: desktop/release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('../package.json').version")
+          gh release view admin >/dev/null 2>&1 || gh release create admin --target urganchga-apk --title "SHAHARGA Admin (Windows)" --notes "Kompyuterga o'rnatiladigan admin ilovasi."
+          gh release upload admin SHAHARGA-Admin-Setup.exe SHAHARGA-Admin-Setup.exe.blockmap --clobber
+          gh release upload admin latest.yml --clobber
+          gh release edit admin --title "SHAHARGA Admin (Windows) $V"

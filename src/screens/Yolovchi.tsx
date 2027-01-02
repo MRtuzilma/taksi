@@ -179,7 +179,7 @@ export default function Yolovchi() {
   // MAHALLA faqat yo'nalishli mashina uchun kerak. Shaharda birinchi marta kirgan odam butun mashinadan boshlaydi va undan so'ralmaydi
   const [gpsLate, setGpsLate] = useState(false);
   useEffect(() => { const t = setTimeout(() => setGpsLate(true), 6000); return () => clearTimeout(t); }, []);
-  const newInCity = !!profile && !profile.mahalla && !kv.get('ug-vehicle') && svc.free && !!gps.pos && inUrganch(gps.pos), started = useRef(false);
+  const newInCity = !!profile && !profile.mahalla && svc.free && !!gps.pos && inUrganch(gps.pos), started = useRef(false);
   const goWhole = () => { setVehicle('yengil'); setComfort(false); setPicked([]); setSeatsN(CAPACITY.yengil); };
   useEffect(() => { if (newInCity && !started.current) { started.current = true; goWhole(); } }, [newInCity]); // eslint-disable-line react-hooks/exhaustive-deps
   const needMahalla = !!profile && !profile.mahalla && svc.line && !whole && (!!gps.pos || !!gps.error || gpsLate) && !(newInCity && !started.current);
@@ -946,7 +946,7 @@ export default function Yolovchi() {
               if (sure && gps.pos) live.publishMfyCoord(m.id, gps.pos);
               setEditMfy(false);
             }} />
-            {!editMfy && svc.free && <button onClick={goWhole} className="mt-2 h-12 w-full rounded-xl2 border-[1.5px] border-line text-[15px] font-extrabold">Mahallasiz, butun mashina</button>}
+            {/* Shaharda Damas yoki «Birga»ni bosib kelgan: orqaga, butun mashinaga */ !editMfy && svc.free && started.current && <button onClick={goWhole} className="mt-2 h-12 w-full text-[15px] font-bold text-ink-2">Orqaga</button>}
             {editMfy && <button onClick={() => setEditMfy(false)} className="mt-2 h-11 w-full text-sm font-bold text-ink-2">Bekor qilish</button>}
           </>
         ) : active ? (

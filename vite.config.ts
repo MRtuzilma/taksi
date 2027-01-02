@@ -6,9 +6,11 @@ import react from '@vitejs/plugin-react';
 // VITE_DEMO=1 bo'lsa: serversiz demo sahifa (dist-demo), katta fayllar .txt nomi bilan (hosting faqat ma'lum turlarni oladi).
 const demo = !!process.env.VITE_DEMO;
 const ver = JSON.parse(readFileSync('package.json', 'utf8')).version as string, build = Date.now().toString(36);
-export default defineConfig({
-  define: { __VER__: JSON.stringify(ver), __BUILD__: JSON.stringify(build) },
-  plugins: [react(), { name: 'versiya', generateBundle() { (this as unknown as { emitFile: (f: object) => void }).emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ ver, build }) }); } }, ...(demo ? [{ name: 'klassik-skript', enforce: 'post' as const,
+// ADMIN: saytda va telefonda admin qismi umuman yo'q. VITE_ADMIN=app — kompyuter ilovasi (dist-admin), VITE_ADMIN=bor — sinov uchun hammasi.
+const adminApp = process.env.VITE_ADMIN === 'app';
+export default defineConfig(({ command }) => ({
+  define: { __ADMIN__: JSON.stringify(adminApp ? 'app' : demo || command === 'serve' || process.env.VITE_ADMIN === 'bor' ? 'bor' : ''), __VER__: JSON.stringify(ver), __BUILD__: JSON.stringify(build) },
+  plugins: [react(), ...(adminApp ? [{ name: 'admin-sarlavha', transformIndexHtml: (h: string) => h.replace(/<title>.*?<\/title>/, '<title>SHAHARGA Admin</title>').replace(/\s*<link rel="manifest"[^>]*>/, '') }] : []), { name: 'versiya', generateBundle() { (this as unknown as { emitFile: (f: object) => void }).emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ ver, build }) }); } }, ...(demo ? [{ name: 'klassik-skript', enforce: 'post' as const,
     generateBundle() { (this as unknown as { emitFile: (f: object) => void }).emitFile({ type: 'asset', fileName: 'assets/maplibre-worker.js', source: readFileSync('node_modules/maplibre-gl/dist/maplibre-gl-csp-worker.js', 'utf8').replace(/\/\/# sourceMappingURL.*/, '') }); },
     transformIndexHtml: (h: string) => h.replace(/<script type="module" crossorigin/g, '<script defer').replace(/ crossorigin/g, '').replace(/\s*<link rel="manifest"[^>]*>/, '') }] : [])],
   base: './',
@@ -18,5 +20,5 @@ export default defineConfig({
     outDir: 'dist-demo', assetsInlineLimit: 0, modulePreload: false,
     rollupOptions: { output: { format: 'iife', inlineDynamicImports: true, entryFileNames: 'app.js',
       assetFileNames: (a) => { const n = a.names?.[0] ?? ''; return /\.(pbf|pmtiles|ugr|ugv)$/.test(n) ? 'data/[name]-[hash].txt' : 'assets/[name]-[hash][extname]'; } } },
-  } : undefined,
-});
+  } : adminApp ? { outDir: 'dist-admin' } : undefined,
+}));

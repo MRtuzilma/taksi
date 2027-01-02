@@ -1,7 +1,6 @@
 // MAHALLALAR RO'YXATI (admin): joyini xaritada belgilash, yangisini qo'shish; yo'nalishga biriktirishda — tanlash.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DISTRICTS, MAHALLAS, URGANCH_SHAHRI, coordOf, districtIdAt, districtName, mahallasOf, norm, type Mahalla } from '../live/mahallas';
-import { inUrganch } from '../live/places';
+import { DISTRICTS, MAHALLAS, coordFits, coordOf, districtName, mahallasOf, norm, type Mahalla } from '../live/mahallas';
 import { useLive } from '../live/LiveStore';
 import { STOP_MAX, linePath } from '../live/lines';
 import { fmtKm } from '../live/geo';
@@ -30,13 +29,13 @@ export function MahallaList({ title, extra, start, picked, onPicked, onPlace, on
   useEffect(() => { const b = chip.current, r = b?.parentElement; if (b && r) r.scrollLeft = b.offsetLeft - (r.clientWidth - b.clientWidth) / 2; }, [d, !norm(q), !!edit, !!bekat]); // eslint-disable-line react-hooks/exhaustive-deps
   const nq = norm(q);
   // Qidirganda hamma tuman bo'yicha topiladi
-  const list = (nq ? MAHALLAS.filter((m) => norm(m.n).includes(nq)).slice(0, 80) : mahallasOf(d)).filter((m) => !only || !coordOf(m, extra))
+  const list = (nq ? MAHALLAS.filter((m) => !m.o && norm(m.n).includes(nq)).slice(0, 80) : mahallasOf(d)).filter((m) => !only || !coordOf(m, extra))
     .sort((a, b) => Number(first.includes(b.id)) - Number(first.includes(a.id)));
-  const known = useMemo(() => MAHALLAS.filter((m) => coordOf(m, extra)).length, [extra, list.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = MAHALLAS.filter((m) => !m.o), known = useMemo(() => shown.filter((m) => coordOf(m, extra)).length, [extra, list.length]); // eslint-disable-line react-hooks/exhaustive-deps
   if (bekat) return <MainStop m={bekat} at={coordOf(bekat, extra)} onClose={() => setBekat(null)} />;
   if (edit) {
     const c = coordOf(edit, extra), ds = DISTRICTS.find((x) => x.id === edit.d);
-    const wrong = !!center && (edit.d === URGANCH_SHAHRI ? !inUrganch(center) : districtIdAt(center) !== edit.d);
+    const wrong = !!center && !coordFits(edit.id, center);
     return (
       <Overlay title={edit.n} onClose={() => setEdit(null)} footer={(
         <div className="flex flex-col gap-2">
@@ -65,7 +64,7 @@ export function MahallaList({ title, extra, start, picked, onPicked, onPlace, on
           </div>
         )}
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] font-semibold text-ink-2">{nq ? `${list.length} ta topildi` : `${mahallasOf(d).length} ta mahalla`}. Jami {MAHALLAS.length} tadan {known} tasining joyi ma’lum</span>
+          <span className="text-[13px] font-semibold text-ink-2">{nq ? `${list.length} ta topildi` : `${mahallasOf(d).length} ta mahalla`}. Jami {shown.length} tadan {known} tasining joyi ma’lum</span>
           <button aria-pressed={only} onClick={() => setOnly(!only)} className={`h-10 flex-none rounded-full px-3.5 text-sm font-bold ${only ? 'bg-gold-soft text-gold-ink' : 'bg-soft'}`}>Joyi yo‘qlari</button>
         </div>
         {list.map((m) => {
@@ -82,7 +81,7 @@ export function MahallaList({ title, extra, start, picked, onPicked, onPlace, on
           );
         })}
         {!list.length && <p className="py-4 text-center text-[15px] text-ink-2">{only && !nq ? 'Bu tumanda hamma mahallaning joyi ma’lum.' : 'Bunday mahalla topilmadi.'}</p>}
-        {q.trim().length > 2 && !MAHALLAS.some((m) => m.d === d && norm(m.n) === nq) && <button onClick={() => { onAdd(d, q.trim()); setQ(''); }} className="min-h-12 rounded-xl bg-brand px-3 text-[15px] font-extrabold text-ink">«{q.trim()}»ni {districtName(d)}ga qo‘shish</button>}
+        {q.trim().length > 2 && !shown.some((m) => m.d === d && norm(m.n).replace(/ mfy$/, '') === nq) && <button onClick={() => { onAdd(d, q.trim()); setQ(''); }} className="min-h-12 rounded-xl bg-brand px-3 text-[15px] font-extrabold text-ink">«{q.trim()}»ni {districtName(d)}ga qo‘shish</button>}
       </div>
     </Overlay>
   );

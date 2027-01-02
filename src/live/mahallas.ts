@@ -1,16 +1,19 @@
 // VILOYAT → TUMAN → MAHALLA RO'YXATI
+// 2026-yilgi rasmiy ro'yxat, chegarasi bilan (530 ta): github.com/pdlpad/SOATO, CC BY 4.0 (scripts/mfy-borders.py). Qolgani: qishloqlar va eski nomlar.
 // Manba: github.com/kenjebaev/regions (MFY/QFY ro'yxati, 2025), ilovaning eski ro'yxati va O'zbekiston xaritangizdagi qishloqlar
 // (scripts/merge-mahallas.mjs). Hozircha Xorazm viloyati faol.
 // Koordinatasi bor mahallalar tuman chegarasi bilan tekshirilgan (scripts/check-coords.mjs). Qolganlari odamlar
 // «Ha, shu yerdaman» deganda yoki Damaschi bekatini belgilaganda to'ldiriladi.
 import raw from './mahallas.json';
 import grid from './districts.json';
+import borders from './mfy-chegara.json';
 import { meters } from './geo';
 import { inUrganch, nearestPlace } from './places';
 import type { LatLng } from './types';
 
 export interface District { id: number; n: string; lat?: number; lng?: number }
-export interface Mahalla { id: number; d: number; n: string; lat?: number; lng?: number }
+/** o: eski nom, hozirgi rasmiy ro'yxatda yo'q. Ro'yxatlarda ko'rinmaydi, lekin eski profillar va yo'nalishlar uchun saqlanadi */
+export interface Mahalla { id: number; d: number; n: string; lat?: number; lng?: number; o?: 1 }
 
 const data = raw as { regions: string[]; active: string; districts: District[]; mahallas: Mahalla[] };
 export const REGIONS = data.regions;
@@ -61,8 +64,31 @@ export function districtAt(p: LatLng): District | null {
 /** Nuqta shu mahallaning tumani ichidami. */
 export function coordFits(id: number, p: LatLng): boolean {
   const d = MAHALLAS.find((m) => m.id === id)?.d;
-  return !!d && (d === URGANCH_SHAHRI ? inUrganch(p) : districtIdAt(p) === d);
+  return !!d && (mahallaAt(p)?.d === d || (d === URGANCH_SHAHRI ? inUrganch(p) : districtIdAt(p) === d));
 }
+
+// MAHALLA CHEGARALARI: kichraytirilgan (20 m), birinchi kerak bo'lganda ochiladi
+interface Area { id: number; w: number; e: number; s: number; n: number; r: [number, number][] }
+let areas: Area[] | null = null;
+function decode(s: string): [number, number][] {
+  const o: [number, number][] = []; let i = 0, x = 0, y = 0;
+  const num = () => { let v = 0, sh = 0, c: number; do { c = s.charCodeAt(i++) - 63; v |= (c & 31) << sh; sh += 5; } while (c >= 32); return v & 1 ? ~(v >> 1) : v >> 1; };
+  while (i < s.length) { x += num(); y += num(); o.push([60 + x / 1e4, 40.5 + y / 1e4]); }
+  return o;
+}
+const allAreas = () => (areas ??= Object.entries(borders as Record<string, string[]>).flatMap(([id, l]) => l.map((s) => { const r = decode(s), a = r.map((q) => q[0]), b = r.map((q) => q[1]); return { id: Number(id), r, w: Math.min(...a), e: Math.max(...a), s: Math.min(...b), n: Math.max(...b) }; })).sort((a, b) => (a.e - a.w) * (a.n - a.s) - (b.e - b.w) * (b.n - b.s)));
+/** Nuqta qaysi mahalla chegarasi ichida (chegaralar ustma-ust tushsa, kichigi) */
+export function mahallaAt(p: LatLng): Mahalla | null {
+  const a = allAreas().find((q) => {
+    if (p.lng < q.w || p.lng > q.e || p.lat < q.s || p.lat > q.n) return false;
+    let on = false;
+    for (let i = 0, j = q.r.length - 1; i < q.r.length; j = i++) { const [xi, yi] = q.r[i], [xj, yj] = q.r[j]; if ((yi > p.lat) !== (yj > p.lat) && p.lng < ((xj - xi) * (p.lat - yi)) / (yj - yi) + xi) on = !on; }
+    return on;
+  });
+  return a ? MAHALLAS.find((m) => m.id === a.id) ?? null : null;
+}
+/** Nomi «MFY»siz */
+export const bareName = (n: string) => n.replace(/ (MFY|QFY|SHFY|FY)$/, '').replace(/ \(.*\)$/, '');
 
 /** Mahallaning xaritadagi joyi (ma'lum bo'lsa). */
 export function mahallaCoord(id: number | undefined, extra: Record<number, LatLng>): LatLng | null {
@@ -72,17 +98,17 @@ export function mahallaCoord(id: number | undefined, extra: Record<number, LatLn
 
 /** Haydovchi tushunadigan joy nomi: "Navxos yaqinida, Xonqa tumani". */
 export function describe(p: LatLng): string {
-  const d = districtAt(p);
-  if (d?.id === URGANCH_SHAHRI) return 'Urganch shahri';
+  const m = mahallaAt(p), d = m ? DISTRICTS.find((x) => x.id === m.d) : districtAt(p), mfy = m && `${bareName(m.n)} mahallasi`;
+  if (d?.id === URGANCH_SHAHRI) return mfy ? `${mfy}, Urganch shahri` : 'Urganch shahri';
   const n = nearestPlace(p);
-  const near = n && n.meters < 3000 ? (n.meters < 700 ? n.place.name : `${n.place.name} yaqinida`) : null;
+  const near = n && n.meters < 700 ? n.place.name : mfy || (n && n.meters < 3000 ? `${n.place.name} yaqinida` : null);
   return [near, d?.n].filter(Boolean).join(', ') || 'Belgilangan joy';
 }
 
 /** Tumandagi mahallalar, qidiruv bilan. Raqamli MFY'lar (1-MFY, 2-MFY…) oxirida. */
 export function mahallasOf(districtId: number, q = ''): Mahalla[] {
   const nq = norm(q);
-  return MAHALLAS.filter((m) => m.d === districtId && (!nq || norm(m.n).includes(nq))).sort((a, b) => {
+  return MAHALLAS.filter((m) => !m.o && m.d === districtId && (!nq || norm(m.n).includes(nq))).sort((a, b) => {
     const an = /^\d/.test(a.n), bn = /^\d/.test(b.n);
     if (an !== bn) return an ? 1 : -1;
     return a.n.localeCompare(b.n, 'uz', { numeric: true });
@@ -91,6 +117,8 @@ export function mahallasOf(districtId: number, q = ''): Mahalla[] {
 
 /** Joylashuvga qarab tuman va (ma'lum bo'lsa) mahallani taxmin qiladi. */
 export function guessMahalla(p: LatLng, extra: Record<number, LatLng> = {}): { district: District; mahalla: Mahalla | null } {
+  const on = mahallaAt(p), od = on && DISTRICTS.find((d) => d.id === on.d);
+  if (on && od) return { district: od, mahalla: on };
   let district: District | undefined = districtAt(p) ?? undefined;
   if (!district) {
     // Eng yaqin ma'lum mahalla qaysi tumanda bo'lsa — o'sha tuman
@@ -109,11 +137,18 @@ export function guessMahalla(p: LatLng, extra: Record<number, LatLng> = {}): { d
   let mahalla: Mahalla | null = null;
   let md = 2500;
   for (const m of MAHALLAS) {
-    if (m.d !== district.id) continue;
+    if (m.o || m.d !== district.id) continue;
     const c = coordOf(m, extra);
     if (!c) continue;
     const dd = meters(p, c);
     if (dd < md) { md = dd; mahalla = m; }
   }
   return { district, mahalla };
+}
+
+/** Yo'l bo'yidagi mahallalar: o'rtasi yaqin yoki yo'l ichidan kamida 300 m o'tgan */
+export function mahallasOn(way: LatLng[], reach: number, extra: Record<number, LatLng>, off: (p: LatLng) => number): number[] {
+  const inM = new Map<number, number>();
+  for (let i = 1; i < way.length; i++) { const a = way[i - 1], b = way[i], l = meters(a, b), n = Math.max(1, Math.round(l / 60)); for (let k = 0; k < n; k++) { const m = mahallaAt({ lat: a.lat + ((b.lat - a.lat) * (k + 0.5)) / n, lng: a.lng + ((b.lng - a.lng) * (k + 0.5)) / n }); if (m) inM.set(m.id, (inM.get(m.id) ?? 0) + l / n); } }
+  return MAHALLAS.filter((m) => { const c = coordOf(m, extra); return !m.o && ((inM.get(m.id) ?? 0) >= 300 || (!!c && off(c) < reach)); }).map((m) => m.id);
 }

@@ -1,4 +1,5 @@
 // YUTUQLI O'YIN oynalari: xaritadagi sovg'a, qatnashish, g'olibga xabar va admin bo'limi (ro'yxat, Excel, lototron).
+import { HERE } from '../live/config';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { open, seal, showPhone } from '../live/contact';
 import { alarmStage, dayInput, fromInput, gameIcs, gameFor, inTime, leftText, needOf, newTicket, pool, ticketNo, timeInput, titleOf, tripsIn, waiting, winPhone, type GameRole } from '../live/game';
@@ -166,7 +167,7 @@ export function GameAdmin({ say: tell, auto, onAuto }: { say: (t: string) => voi
         <div className="flex flex-col gap-1.5"><label className="flex flex-col gap-1.5"><b className="text-[15px]">Lototron aylanadigan vaqt</b><input type="datetime-local" value={d.at ? timeInput(d.at) : ''} onChange={(e) => setD({ ...d, at: e.target.value ? new Date(e.target.value).getTime() : undefined })} className={`${input} h-12`} /></label>
           <p className="text-[13px] text-ink-2">Yozilsa, sovg‘a tagida qolgan vaqt ko‘rinadi. Vaqti kelganda siz lototronni aylantirasiz, uni ochib turgan hamma jonli ko‘radi.{d.at && d.at < d.to ? ' Lototron vaqtidan keyin chipta berilmaydi.' : ''}</p>
           {g?.at && g.at > now && g.at === d.at && <div className="flex flex-col gap-2 rounded-2xl bg-bg p-3.5"><b className="text-[15px]">Sizga eslatma</b><p className="text-[13px] text-ink-2">Admin paneli ochiq tursa, bir kun oldindan tepada eslatma chiqadi, 10 daqiqa qolganda va vaqti kelganda ovoz beradi. Panel yopiq bo‘lsa ham eslatishi uchun telefoningiz kalendariga qo‘shib qo‘ying.</p>
-            <div className="flex flex-wrap gap-2"><button onClick={() => download('Yutuqli-oyin.ics', gameIcs(g, location.origin + location.pathname + '#/admin'), 'text/calendar;charset=utf-8')} className="flex h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-extrabold text-ink"><Icon name="clock" size={18} />Kalendarga qo‘shish</button>
+            <div className="flex flex-wrap gap-2"><button onClick={() => download('Yutuqli-oyin.ics', gameIcs(g, __ADMIN__ === 'app' ? 'kompyuterdagi SHAHARGA Admin ilovasi' : HERE + '#/admin'), 'text/calendar;charset=utf-8')} className="flex h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-extrabold text-ink"><Icon name="clock" size={18} />Kalendarga qo‘shish</button>
               {note === 'default' && <button onClick={() => { void Notification.requestPermission().then(setNote); }} className="flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-extrabold"><Icon name="bell" size={18} />Brauzer xabarini yoqish</button>}</div></div>}
           {d.at && <button onClick={() => setD({ ...d, at: undefined })} className="h-10 w-fit text-sm font-bold text-red-700">Vaqtni olib tashlash</button>}</div>
         <div>

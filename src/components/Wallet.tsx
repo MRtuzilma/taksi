@@ -3,7 +3,7 @@ import { slogan, svcOf } from '../live/svc';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import { cleanPhone, showPhone } from '../live/contact';
-import { SITE_URL } from '../live/config';
+import { HERE, SITE_URL } from '../live/config';
 import { say as speak } from '../live/voice';
 import { isLive } from '../live/dispatch';
 import { som } from '../live/geo';
@@ -129,7 +129,7 @@ export function CashSettings({ say }: { say: (t: string) => void }) {
 
 /** Havola o'zimizning saytni ochadimi: boshqa sayt yozilsa, kim chaqirgani yo'qoladi */
 async function ourSite(u: string): Promise<boolean> {
-  const x = new URL(u); if ([SITE_URL, location.origin + location.pathname].some((y) => new URL(y).href === x.origin + x.pathname)) return true;
+  const x = new URL(u); if ([SITE_URL, HERE].some((y) => new URL(y).href === x.origin + x.pathname)) return true;
   try { const r = await fetch(new URL('version.json', x.origin + x.pathname), { cache: 'no-store', signal: AbortSignal.timeout(8000) }); return r.ok && typeof (await r.json()).build === 'string'; } catch { return false; }
 }
 /** ADMIN: do'stga yuboriladigan havola va do'kon sahifalari */
@@ -300,7 +300,7 @@ function Qr({ text }: { text: string }) {
 /** DO'ST CHAQIRISH: shaxsiy havola va tushuntirish (yo'lovchi va haydovchi uchun bitta) */
 export function InviteSheet({ me, phone: mine, onClose }: { me: string; phone?: string; onClose: () => void }) {
   const live = useLive(), p = pulOf(live.cfg.pul), w = live.walletOf(me), [num, setNum] = useState('+998 '), [note, setNote] = useState<{ t: string; ok?: boolean } | null>(null);
-  const paid = p.cash && p.ref > 0, site = p.link ?? (live.demo ? SITE_URL : location.origin + location.pathname), url = inviteUrl(site, me), sum = som(p.ref), friends = live.friendsOf(me);
+  const paid = p.cash && p.ref > 0, site = p.link ?? (live.demo ? SITE_URL : HERE), url = inviteUrl(site, me), sum = som(p.ref), friends = live.friendsOf(me);
   // Reklama havolasida kim chaqirgani yo'q: kanalga tarqalsa ham faqat raqami yozib qo'yilgan do'st hisoblanadi
   const text = `Shaharga: ${slogan(svcOf(live.cfg))}. ` + 'Mashina qayerdaligi xaritada ko‘rinadi, narxi oldindan ma’lum. Kiring va sinab ko‘ring!';
   const done = Object.entries(w ?? {}).filter(([id, m]) => m.k === 'ref' && id !== 'rf').length, wait = live.friendsWait(me);

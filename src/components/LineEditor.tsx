@@ -1,6 +1,6 @@
 // ADMIN: yo'nalishni xaritada bosib chizish. Boshi — mahalla, oxirgi bosilgan joy — shahar bekati.
-import { useEffect, useState } from 'react';
-import { MAHALLAS, coordOf, describe, districtAt } from '../live/mahallas';
+import { useEffect, useMemo, useState } from 'react';
+import { MAHALLAS, coordOf, mahallasOn, describe, districtAt } from '../live/mahallas';
 import { roadAt } from '../live/offlineRouter';
 import { onPath } from '../live/walk';
 import { newId } from '../live/LiveStore';
@@ -90,7 +90,7 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
 
   const reach = l.reach ?? REACH;
   const mfy = l.mfy ?? [];
-  const near = rt ? MAHALLAS.filter((m) => { const c = coordOf(m, extra); return c && !mfy.includes(m.id) && onPath(rt.points, c).m < reach; }) : [];
+  const on = useMemo(() => (rt ? mahallasOn(rt.points, reach, extra, (c) => onPath(rt.points, c).m) : []), [rt, reach, extra]), near = MAHALLAS.filter((m) => on.includes(m.id) && !mfy.includes(m.id));
   const setL = (n: Line) => { setPast((p) => [...p.slice(-40), { l, road }]); setLine(n); };
   const setBoth = (n: Line, r: LatLng[]) => { setL(n); setRoad(r); };
   const undo = () => { const b = past[past.length - 1]; if (!b) return; if (b.road.length < 2) setMode('start'); setErr(null); setLine(b.l); setRoad(b.road); setPast(past.slice(0, -1)); };
@@ -102,8 +102,8 @@ export function LineEditor({ line, used, prices, extra, mahallaTools, cityStop, 
       if (off) return;
       setRt(r);
       if (!auto) return;
-      const spots = [...PLACES.filter((p) => p.kind !== 'city' && !inUrganch(p)), ...MAHALLAS.flatMap((m) => { const c = coordOf(m, extra); return c && !inUrganch(c) ? [{ name: m.n, ...c }] : []; })];
-      setLine((x) => ({ ...x, stops: autoStops(r.points, spots, stopName(road[0])), mfy: MAHALLAS.filter((m) => { const c = coordOf(m, extra); return c && onPath(r.points, c).m < (x.reach ?? REACH); }).map((m) => m.id) }));
+      const spots = [...PLACES.filter((p) => p.kind !== 'city' && !inUrganch(p)), ...MAHALLAS.flatMap((m) => { const c = coordOf(m, extra); return c && !m.o && !inUrganch(c) ? [{ name: m.n, ...c }] : []; })];
+      setLine((x) => ({ ...x, stops: autoStops(r.points, spots, stopName(road[0])), mfy: mahallasOn(r.points, x.reach ?? REACH, extra, (c) => onPath(r.points, c).m) }));
     }); else setRt(null);
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

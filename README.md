@@ -1,6 +1,10 @@
-# SHAHARGA — sinov versiyasi (v0.58)
+# SHAHARGA — sinov versiyasi (v0.59)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.59 da nima yangi
+- **Mahallalar**: 2026-yilgi rasmiy ro‘yxat, 530 tasi chegarasi bilan (`src/live/mfy-chegara.json`, `mahallaAt`). Manba: [pdlpad/SOATO](https://github.com/pdlpad/SOATO), CC BY 4.0. Qayta yig‘ish: `scripts/mfy-borders.py`. Hozirgi ro‘yxatda yo‘q eski nomlar yashirildi (`o: 1`), raqamlari saqlangan.
+- **Admin — kompyuter ilovasi** (`desktop/`, Windows): saytda va telefonda admin qismi umuman yo‘q (`__ADMIN__`). O‘rnatuvchi har yuklashda `admin.yml` bilan yig‘iladi va Releases’dagi `admin` belgisiga qo‘yiladi, o‘rnatilgan ilova o‘zi yangilanadi. Sinash: `npm run admin`, keyin `desktop` ichida `npm start`. Brauzerda hammasi: `VITE_ADMIN=bor npx vite build`.
 
 ## v0.58 da nima yangi
 - **Yo‘l ikkiga ajralgan joy** (aylanma): yo‘lovchi piyoda yaqinroq shoxiga chiqadi yoki o‘sha yerda tushadi (`sidesTo`). Farq 30 m gacha bo‘lsa yoki u tomonga yurib bo‘lmasa (`canGo`), admin tanlagan shox qoladi.

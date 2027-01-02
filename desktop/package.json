@@ -1,0 +1,30 @@
+{
+  "name": "shaharga-admin",
+  "private": true,
+  "version": "0.0.0",
+  "description": "SHAHARGA Admin — kompyuter ilovasi",
+  "author": "SHAHARGA",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "uz.shaharga.admin",
+    "productName": "SHAHARGA Admin",
+    "artifactName": "SHAHARGA-Admin-Setup.${ext}",
+    "directories": { "output": "release" },
+    "files": ["main.cjs", "icon.png", "app/**"],
+    "electronLanguages": ["en-US", "ru"],
+    "win": { "icon": "icon.png", "target": ["nsis"] },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": "always", "createStartMenuShortcut": true, "shortcutName": "SHAHARGA Admin", "runAfterFinish": true },
+    "publish": [{ "provider": "generic", "url": "https://github.com/MRtuzilma/taksi/releases/download/admin" }]
+  }
+}

@@ -37,7 +37,7 @@ export default function Kirish() {
         </Link>
         <div className="flex flex-col items-center gap-2 pt-3 text-xs text-ink-3">
           <span>{status === 'ulandi' ? 'Serverga ulangan' : status === 'ulanmoqda' ? 'Serverga ulanmoqda…' : 'Internet yo‘q'}</span>
-          <Link to="/admin" className="px-3 py-1.5 font-bold underline">Admin paneli</Link>
+          {__ADMIN__ && <Link to="/admin" className="px-3 py-1.5 font-bold underline">Admin paneli</Link>}
         </div>
       </div>
     </Screen>

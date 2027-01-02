@@ -45,10 +45,11 @@ export function PlaceSearch({ title, from, gps, home, recent, stop, extra, onPic
     const short = (n: string) => norm(n).replace(/ (mfy|qfy|shfy)$/, '').replace(/\byer\b/, 'er'); // «Madaniy er» va «Madaniy yer» bitta joy
     const byName = new Map(rows.map((r) => [short(r.name) + r.sub, r]));
     for (const m of MAHALLAS) {
+      if (m.o) continue;
       const at = coordOf(m, extra);
       const sub = districtName(m.d);
       const same = byName.get(short(m.n) + sub);
-      if (same) { same.mfy = m.id; continue; }
+      if (same && (!at || !same.at || meters(at, same.at) < 3000)) { same.mfy = m.id; continue; }
       const d = DISTRICTS.find((x) => x.id === m.d);
       rows.push({ key: 'm' + m.id, mfy: m.id, name: m.n, sub, at, near: d?.lat != null ? { lat: d.lat, lng: d.lng! } : null });
     }

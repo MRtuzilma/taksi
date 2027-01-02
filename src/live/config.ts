@@ -14,6 +14,8 @@ export const MQTT_URL: string = import.meta.env?.VITE_MQTT_URL || 'wss://broker.
 
 /** Do'st chaqirish havolasi ochadigan sayt */
 export const SITE_URL = 'https://mrtuzilma.github.io/taksi/';
+/** Shu ilova turgan havola. Kompyuter ilovasining havolasi yo'q, uning o'rnida sayt */
+export const HERE = typeof location === 'undefined' || !/^https?:$/.test(location.protocol) ? SITE_URL : location.origin + location.pathname;
 
 /** Barcha xabarlar shu nom ostida yuradi (boshqa sinovchilar bilan aralashmasligi uchun). */
 export const TOPIC_ROOT = 'urganchga-uz/sinov-v1';

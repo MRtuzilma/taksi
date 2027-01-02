@@ -34,7 +34,8 @@ import { nearStage } from '../src/live/voice';
 import { avgStars, carsOn, isFresh, tierCfg, bookableCars, doorFee, wholePrice, RETRY_AUTO, RETRY_REFUSED, WAIT_LIMIT, assignWins, canServe, etaSeconds, giveSeats, isLive, splitPlan, seatsTaken, mergeOrder, nextOfferTarget, nextTarget, seatPrice, yengilPrice, damasPrice, commission } from '../src/live/dispatch';
 import { applyMessage } from '../src/live/LiveStore';
 import { DEFAULT_CONFIG, SAMPLE_LINES } from '../src/live/config';
-import { MAHALLAS, describe, districtAt, guessMahalla, norm } from '../src/live/mahallas';
+import chegara from '../src/live/mfy-chegara.json';
+import { MAHALLAS, describe, districtAt, guessMahalla, norm, mahallaAt, coordFits, mahallasOf } from '../src/live/mahallas';
 import { findAddress, readBook, splitHouse, withSpots } from '../src/live/address';
 import { allCams, camAhead } from '../src/live/cams';
 import { billed, billOf, meterPrice, outMeters, startWait, stepMeter, stopWait, waitFee } from '../src/live/bill';
@@ -140,7 +141,18 @@ check('Yo‘nalishlar o‘zidan-o‘zi chiqmaydi, admin tuzadi', DEFAULT_CONFIG.
 }
 check('Mahalla biriktirilgan yo‘nalish birinchi chiqadi', linesNear([L1, { ...SAMPLE_LINES[4], mfy: [77] }], { lat: 41.48, lng: 60.79 }, 77)[0].line.no === 5);
 check('Eski ro‘yxatdagi mahallalar joyida', ['Sayot', 'Madaniy yer', 'Hurriyat', 'Iftixor', 'Chatko‘pir'].every((q) => MAHALLAS.some((x) => norm(x.n).startsWith(norm(q)))) && MAHALLAS.length >= 730);
-check('Bitta tumanda bir xil nom ikki marta yozilmagan', new Set(MAHALLAS.map((m) => m.d + norm(m.n))).size === MAHALLAS.length);
+check('Bitta tumanda bir xil nom ikki marta yozilmagan', (() => { const l = MAHALLAS.filter((m) => !m.o); return new Set(l.map((m) => m.d + norm(m.n).replace(/ mfy$/, ''))).size === l.length; })());
+{ // RASMIY CHEGARALAR
+  const l = MAHALLAS.filter((m) => !m.o), ofi = Object.keys(chegara).map(Number), at = (n: string, d: number) => l.find((m) => m.d === d && norm(m.n) === norm(n + ' MFY'))!;
+  const wrong = ofi.filter((id) => { const m = MAHALLAS.find((x) => x.id === id)!; return mahallaAt({ lat: m.lat!, lng: m.lng! })?.id !== id; }), far = ofi.filter((id) => { const m = MAHALLAS.find((x) => x.id === id)!; return !coordFits(id, { lat: m.lat!, lng: m.lng! }); });
+  console.log({ rasmiy: ofi.length, korinadigan: l.length, joysiz: l.filter((m) => m.lat == null).length, ustma_ust: wrong.length, tuman_katagidan_tashqari: far.map((id) => MAHALLAS.find((x) => x.id === id)!.n) });
+  check('Mahalla: ro‘yxatdagi hammasining joyi ma’lum, 530 tasi chegarasi bilan', ofi.length >= 525 && l.every((m) => m.lat != null));
+  check('Mahalla: admin belgilasa, joyi qabul qilinadi', !far.length);
+  check('Mahalla: markazi o‘z chegarasi ichida', wrong.length <= ofi.length * 0.04);
+  check('Mahalla: joydan nomi topiladi', ofi.every((id) => { const m = MAHALLAS.find((x) => x.id === id)!, g = guessMahalla({ lat: m.lat!, lng: m.lng! }); return !!g.mahalla && (wrong.includes(id) || (g.mahalla.id === id && g.district.id === m.d)); }));
+  check('Mahalla: nomidan joyi topiladi', meters(at('Madaniy yer', 194) as LatLng, { lat: 41.48, lng: 60.79 }) < 6000 && /Gulzor mahallasi, Urganch shahri/.test(describe(at('Gulzor', 191) as LatLng)));
+  check('Eski nomlar ro‘yxatda ko‘rinmaydi, lekin raqami saqlangan', MAHALLAS.some((m) => m.o) && !mahallasOf(187).some((m) => m.o));
+}
 // BEKATLAR
 const op = (key: string, m: number, road = false): Option => ({ key, road, at: { lat: 41.5, lng: 60.7, label: key }, w: { at: { lat: 41.5, lng: 60.7 }, m, sec: m / 1.25, points: [] } });
 const none = () => undefined;

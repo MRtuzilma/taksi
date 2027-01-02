@@ -562,7 +562,7 @@ export function LiveMap({ cams = false, heat = null, marks, route, base = null, 
     const plain = (n: string) => norm(n).replace(/ (mfy|qfy|shfy|fy)$/, '');
     const f = MAHALLAS.flatMap((x) => {
       const c = coordOf(x, mfyCoords), n = plain(x.n);
-      return !c || PLACES.some((p) => plain(p.name) === n && meters(p, c) < 2500) ? [] : [{ type: 'Feature' as const, properties: { n: x.n }, geometry: { type: 'Point' as const, coordinates: [c.lng, c.lat] } }];
+      return !c || x.o || PLACES.some((p) => plain(p.name) === n && meters(p, c) < 2500) ? [] : [{ type: 'Feature' as const, properties: { n: x.n }, geometry: { type: 'Point' as const, coordinates: [c.lng, c.lat] } }];
     });
     (map.current?.getSource('mfy') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: f });
   }, [loaded, mfyCoords]);
