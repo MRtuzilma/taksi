@@ -288,7 +288,7 @@ export default function Yolovchi() {
     let off = false;
     setPreview(null);
     if (!effPickup || !effDrop || active) return;
-    (line && !whole ? routeAlong(line, dir, effPickup, effDrop) : Promise.all([carStop(effPickup), carStop(effDrop)]).then(([a, b]) => drive(a ?? effPickup, b ?? effDrop))).then((r) => !off && setPreview(r));
+    (line && !whole ? routeAlong(line, dir, effPickup, effDrop, ends?.sd) : Promise.all([carStop(effPickup), carStop(effDrop)]).then(([a, b]) => drive(a ?? effPickup, b ?? effDrop))).then((r) => !off && setPreview(r));
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [near4(effPickup), near4(effDrop), !!active, line, whole, dir]);
@@ -314,7 +314,7 @@ export default function Yolovchi() {
   const opposite = line && !whole ? carsFor({ vehicle, lineId: line.id, dir: other }, drivers, now, 1).filter((d) => d.dir === other).length : 0;
   const eta = (d: DriverPresence) => (point ? etaSeconds(d, effPickup ?? point, startOf(line, dir)) : 0);
   /** Yaqindan uzoqqa. Damas bo'lmasa, uning o'rniga shu yo'nalishdagi yengil avtolar. */
-  const fits = (v: VehicleType, n: number, fine = lux) => carsFor({ vehicle: v, comfort: fine && v === 'yengil' && n >= CAPACITY.yengil, lineId: svc.free && v === 'yengil' && n >= CAPACITY.yengil ? undefined : line?.id ?? '-', dir, pickup: point ?? undefined }, drivers, now, n).filter((d) => whole || !gone(d, line?.id, effPickup ?? point)).sort((a, b) => eta(a) - eta(b));
+  const fits = (v: VehicleType, n: number, fine = lux) => carsFor({ vehicle: v, comfort: fine && v === 'yengil' && n >= CAPACITY.yengil, lineId: svc.free && v === 'yengil' && n >= CAPACITY.yengil ? undefined : line?.id ?? '-', dir, sd: ends?.sd, pickup: point ?? undefined }, drivers, now, n).filter((d) => whole || !gone(d, line?.id, effPickup ?? point)).sort((a, b) => eta(a) - eta(b));
   const nearest = (v: VehicleType, n = 1, fine = lux) => { const d = fits(v, n, fine)[0]; return d && point ? eta(d) : null; };
   // Eng yaqin bo'sh mashina yo'lovchi oldiga necha km yurib keladi: narxga qo'shiladi
   const comer = whole ? fits('yengil', CAPACITY.yengil)[0] : undefined;
@@ -356,7 +356,7 @@ export default function Yolovchi() {
     const id = newId('o');
     live.publishOrder({
       id, ref: live.refTag, pid: profile.id, pname: profile.name, prate: live.ratingOf(profile.id)?.weight, comfort: lux || undefined, vehicle, seats, seatIds: mySeats,
-      dir: whole ? undefined : dir, lineId: whole ? undefined : line?.id,
+      dir: whole ? undefined : dir, lineId: whole ? undefined : line?.id, sd: !whole && ends?.sd && Object.keys(ends.sd).length ? ends.sd : undefined,
       pickup: clean(stopA && meters(stopA, effPickup) > ON_FOOT ? { ...effPickup, ...stopA } : effPickup), drop: clean(!guide && stopB && meters(stopB, goal) > ON_FOOT ? { ...goal, ...stopB } : goal),
       meter: guide ? { km: rate.yengilPerKm, min: rate.yengilMin, come, ...(mul > 1 ? { mul } : {}), ...(cfg.sur?.length ? { sur: cfg.sur } : {}) } : undefined, wr: (whole ? cfg.waitFree : cfg.waitLine) || undefined,
       onFoot: footOf(effPickup, stopA, guide ? effPickup : goal, guide ? null : stopB),
@@ -409,8 +409,8 @@ export default function Yolovchi() {
       const goal = drop ?? (l.id === line?.id && d.dir === dir ? dest : d.dir === 'toCity' ? l.city : village ?? l.stops[0]) ?? l.city;
       const e = await rideEnds(l, d.dir, d.vehicle, point, goal, habits), [w] = await walkToStops(point, [d]);
       if (meters(d, e.drop) < 150) { flash('Boradigan joyingiz shu bekatning o‘zi. Avval manzilni tanlang.'); setCarSel(null); return; }
-      const r = await routeAlong(l, d.dir, d, e.drop), id = newId('o');
-      live.publishOrder({ id, ref: live.refTag, pid: profile.id, pname: profile.name, prate: live.ratingOf(profile.id)?.weight, vehicle: d.vehicle, seats: k, seatIds: giveSeats(picked, k, d.taken ?? [], d.capacity), dir: d.dir, lineId: l.id, want: d.id,
+      const r = await routeAlong(l, d.dir, d, e.drop, e.to), id = newId('o');
+      live.publishOrder({ id, ref: live.refTag, pid: profile.id, pname: profile.name, prate: live.ratingOf(profile.id)?.weight, vehicle: d.vehicle, seats: k, seatIds: giveSeats(picked, k, d.taken ?? [], d.capacity), dir: d.dir, lineId: l.id, sd: e.to && Object.keys(e.to).length ? e.to : undefined, want: d.id,
         pickup: { lat: d.lat, lng: d.lng, label: d.park! }, drop: clean(e.drop), walk: { m: w.m, sec: w.sec }, forName: who.trim() || undefined, pk: live.pub, km: Math.round(r.meters / 100) / 10, price: k * seatPrice(cfg, d.vehicle, l), status: 'open', ts: Date.now() });
       live.noteDemand([slotOf(Date.now()), l.id, endOf(d.dir), k, 0, ...round(d)]);
       if (who.trim() && cleanPhone(whoPhone)) kv.set('ug-for-phone', JSON.stringify({ [id]: cleanPhone(whoPhone) }));
@@ -588,7 +588,7 @@ export default function Yolovchi() {
     if (active.meter && active.state === 'riding') { setDriverRoute(null); return; } // yo'lni yo'lovchi ko'rsatadi
     const to = active.state === 'taken' ? active.pickup : active.drop;
     astray.current = 0;
-    (showLine && (active.state === 'riding' || !active.door) ? routeAlong(showLine, active.dir ?? 'toCity', driver, to) : drive(driver, to, undefined, true)).then((r) => !off && setDriverRoute(r));
+    (showLine && (active.state === 'riding' || !active.door) ? routeAlong(showLine, active.dir ?? 'toCity', driver, to, { ...live.drivers.find((x) => x.id === active.assign?.driverId)?.sd, ...active.sd }) : drive(driver, to, undefined, true)).then((r) => !off && setDriverRoute(r));
     return () => { off = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id, active?.state, active?.pickup.lat, active?.pickup.lng, !!driver?.lead, !!driver, again]);
@@ -642,7 +642,7 @@ export default function Yolovchi() {
     let off = false;
     const d = walking?.dir ?? dir;
     const atCity = d === 'toMahalla' && key === stopKey(l.city); // shahar bekatiga ketyapti: boshqasiga almashtirilmaydi
-    boardOptions(l, d, p, walking?.pickup).then(async (list) => {
+    boardOptions(l, d, p, walking?.pickup, walking?.sd).then(async (list) => {
       if (off) return;
       const cur = list.find((o) => o.key === key);
       if (walking && cur) setWalkNow({ id: walking.id, w: cur.w });
@@ -651,7 +651,7 @@ export default function Yolovchi() {
       if (atCity && cur && cur.w.m <= CITY_NEAR) return;
       let ok = list;
       if (walking && driver && !driver.lead) { // mashina o'tib ketgan bekatga almashtirilmaydi
-        const path = await lineWay(l, d, driver), s = d === 'toCity' ? 1 : -1, car = onPath(path, driver).done;
+        const path = await lineWay(l, d, driver, undefined, walking.sd), s = d === 'toCity' ? 1 : -1, car = onPath(path, driver).done;
         ok = list.filter((o) => (onPath(path, o.at).done - car) * s > -100);
       }
       const to = turnTo(steps.current, key, ok, (k) => habits[habitKey(l.id, d, k)]);
@@ -731,7 +731,7 @@ export default function Yolovchi() {
     if (showLine) {
       m.push({ id: 'city', lat: showLine.city.lat, lng: showLine.city.lng, kind: 'city', label: showLine.city.label });
       const tap = !active && !(door && dir === 'toCity');
-      boardStops(showLine, active?.dir ?? dir).forEach((s, i) => m.push({ id: 's' + i, lat: s.lat, lng: s.lng, kind: s.main ? 'main' : 'stop', label: s.label, onClick: tap ? () => setStopSel({ key: stopKey(s), hand: true }) : undefined }));
+      boardStops(showLine, active?.dir ?? dir, active ? active.sd : ends?.sd).forEach((s, i) => m.push({ id: 's' + i, lat: s.lat, lng: s.lng, kind: s.main ? 'main' : 'stop', label: s.label, onClick: tap ? () => setStopSel({ key: stopKey(s), hand: true }) : undefined }));
     }
     for (const d of drivers) {
       // Yo'nalishsiz (butun mashina): 1 km atrofdagi hamma yengil avto ko'rinadi, bo'shi ham, odamlisi ham
@@ -771,9 +771,9 @@ export default function Yolovchi() {
   const fitKey = active?.state === 'waiting' ? (seek!.length > 1 ? `${active.id}:waiting:${asked?.id ?? ''}|${seek!.length}` : null) : active ? `${active.id}:${active.state}|${walkNow?.id === active.id ? 1 : 0}:${driverRoute ? 1 : 0}:${Math.round(sheetH / 90)}` : locked && drop && preview ? `q${drop.lat},${drop.lng}|${pickup!.lat}:${Math.round(sheetH / 90)}` : null;
   /** Xaritadagi yo'nalishlar: tanlangani to'liq, qolgan ikkitasi xiraroq */
   const net = useMemo<NetLine[]>(() => {
-    if (active) return showLine && pts && path?.id === showLine.id ? lineNet(showLine, pts, active.dir, { color: lineColor(showLine), no: showLine.no } as Partial<NetLine>) : [];
+    if (active) return showLine && pts && path?.id === showLine.id ? lineNet(showLine, pts, active.dir, { color: lineColor(showLine), no: showLine.no } as Partial<NetLine>, undefined, active.sd) : [];
     if (whole) return [];
-    return (mapPick && line ? [line] : variants).filter((l) => shapes[l.id]).flatMap((l) => lineNet(l, shapes[l.id], dir, { color: lineColor(l), no: l.no, dim: l.id !== line?.id } as Partial<NetLine>));
+    return (mapPick && line ? [line] : variants).filter((l) => shapes[l.id]).flatMap((l) => lineNet(l, shapes[l.id], dir, { color: lineColor(l), no: l.no, dim: l.id !== line?.id } as Partial<NetLine>, undefined, l.id === line?.id ? ends?.sd : undefined));
   }, [!!active, dir, active?.dir, showLine, pts, path, whole, varIds, shapes, line, !!mapPick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Yo'lovchi tanlagan yo'nalish joyi o'zgarsa ham turadi. Faqat yangi joydan umuman o'tmasa, yaqini tanlanadi */

@@ -1,6 +1,10 @@
-# SHAHARGA — sinov versiyasi (v0.57)
+# SHAHARGA — sinov versiyasi (v0.58)
 
 «Har bir yo‘lda siz bilan!» — Damas va yengil avtomobillarni yo‘lovchilar bilan bog‘laydigan ilova.
+
+## v0.58 da nima yangi
+- **Yo‘l ikkiga ajralgan joy** (aylanma): yo‘lovchi piyoda yaqinroq shoxiga chiqadi yoki o‘sha yerda tushadi (`sidesTo`). Farq 30 m gacha bo‘lsa yoki u tomonga yurib bo‘lmasa (`canGo`), admin tanlagan shox qoladi.
+- **Haydovchi** ko‘proq odam chaqirayotgan shoxdan yuradi (`planSides`). Yo‘lovchi olgach, shox o‘zgarmaydi va boshqa shoxdagi yo‘lovchi unga berilmaydi (`sideClash`).
 
 ## v0.57 da nima yangi
 - **Xaritadagi piyodalar yo‘laklari** (`scripts/lights.mjs` → `piyoda.json`, 169 ta): haydovchi ogohlantiriladi. Admin ularni birma-bir ko‘rib chiqib, kamerasi bor-yo‘qligini belgilaydi.

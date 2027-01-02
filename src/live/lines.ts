@@ -4,7 +4,7 @@ import { roadVersion } from './offlineRouter';
 import { MAHALLAS } from './mahallas';
 import { onPath, pathLength } from './walk';
 import { pointAt } from './geo';
-import type { Direction, LatLng, Line, Loop, Place, Zone } from './types';
+import type { Direction, LatLng, Line, Loop, Place, Sides, Zone } from './types';
 import { edgeM, inside, zoneOf } from './zone';
 
 export const lineTitle = (l: Line) => `${l.no}-yo‘nalish, ${l.name}`;
@@ -29,12 +29,12 @@ const keyOf = (l: Line) => roadVersion + ':' + [...wayOf(l), l.city].map((s) => 
 /** Yo'nalishning to'liq yo'li, mahalladan shaharga qarab. Bir marta hisoblanadi. */
 export const linePath = (l: Line): Promise<RouteResult> => pathOf(l, false);
 /** Shahardan qaytish yo'li (yo'l boshi — shahar): o'rtasi ajratilgan va bir tomonlama yo'llarda boshqa tomondan yuriladi */
-async function wayBack(l: Line, at?: LatLng): Promise<{ points: LatLng[]; meters: number; seconds: number; byRoad: boolean }> {
+async function wayBack(l: Line, at?: LatLng | null, sd?: Sides): Promise<{ points: LatLng[]; meters: number; seconds: number; byRoad: boolean }> {
   const go = await pathOf(l, false), b = await pathOf(l, true);
   // Juda aylanma chiqsa (xaritada xato bo'lishi mumkin), borgan yo'lidan qaytadi
   const r = b.meters > 0 && b.meters < go.meters * 1.2 + 500 ? b : { ...go, points: [...go.points].reverse() };
   if (!l.loops?.length) return r;
-  const points = [...bend(l, [...r.points].reverse(), 'toMahalla', at)].reverse(), m = pathLength(points);
+  const points = [...bend(l, [...r.points].reverse(), 'toMahalla', at, undefined, sd)].reverse(), m = pathLength(points);
   return { ...r, points, meters: m, seconds: r.meters ? (r.seconds * m) / r.meters : 0 };
 }
 
@@ -53,15 +53,70 @@ export function sidesAt(l: Line, path: LatLng[], dir: Direction | undefined, at:
   }).map((x) => x.id);
 }
 /** Shu tomonga yuriladigan yo'l (shaharga qarab chizilgan). at berilsa: mashina boshqa tomondan ketayotgan bo'lsa, yo'l ham o'sha tomondan o'tadi */
-export function bend(l: Line, path: LatLng[], dir: Direction | undefined, at?: LatLng | null, max?: number): LatLng[] {
+export function bend(l: Line, path: LatLng[], dir: Direction | undefined, at?: LatLng | null, max?: number, sd?: Sides): LatLng[] {
   if (!l.loops?.length) return path;
   const flip = sidesAt(l, path, dir, at, max);
-  return l.loops.filter((x) => (x.dir === dir) !== flip.includes(x.id)).reduce((p, x) => splice(p, x.pts), path);
+  return l.loops.filter((x) => (sd?.[x.id] != null ? sd[x.id] === 1 : (x.dir === dir) !== flip.includes(x.id))).reduce((p, x) => splice(p, x.pts), path);
 }
-export const lineWay = async (l: Line, dir?: Direction, at?: LatLng | null, max?: number): Promise<LatLng[]> => bend(l, (await linePath(l)).points, dir, at, max);
+export const lineWay = async (l: Line, dir?: Direction, at?: LatLng | null, max?: number, sd?: Sides): Promise<LatLng[]> => bend(l, (await linePath(l)).points, dir, at, max, sd);
+
+// YO'L IKKIGA AJRALGAN JOY: yo'lovchi o'ziga yaqin shoxiga chiqadi, mashina yo'lovchisi bor (bo'lmasa, ko'proq odam chaqirayotgan) shoxidan yuradi.
+// Admin tanlagan tomon («borishda», «qaytishda») hech kim bo'lmagandagina ishlaydi.
+/** Ikki yo'lovchi yoki haydovchi va yo'lovchi boshqa-boshqa shoxda: bitta mashina ikkalasini ololmaydi */
+export const sideClash = (a?: Sides, b?: Sides) => !!a && !!b && Object.keys(a).some((k) => b[k] != null && b[k] !== a[k]);
+/** Aylanmaning ikki shoxi (shaharga qarab chizilgan): [asosiy, qo'shimcha] */
+export const branches = (path: LatLng[], x: Loop): [LatLng[], LatLng[]] => [cut(path, x.pts), x.pts];
+const legal = new Map<string, Promise<boolean>>();
+/** Shu shoxdan shu tomonga yursa bo'ladimi: bir tomonlama ko'chaga qarshi yurilmaydi */
+export function canGo(path: LatLng[], x: Loop, side: 0 | 1, dir: Direction): Promise<boolean> {
+  const b = branches(path, x)[side], k = `${roadVersion}|${x.id}|${side}|${dir}|${b.length}|${b[0]?.lat},${b[b.length - 1]?.lng}`;
+  let r = legal.get(k);
+  if (!r) legal.set(k, r = (async () => {
+    const L = pathLength(b), pts = dir === 'toCity' ? b : [...b].reverse(); if (L < 60) return false;
+    // Shox bo'laklab tekshiriladi: uzunroq shoxda eng qisqa yo'l boshqa shoxdan o'tib ketadi, bu esa yurib bo'lmaydi degani emas
+    const e = Math.min(40, L * 0.15), n = Math.max(1, Math.round((L - 2 * e) / 250)), at = Array.from({ length: n + 1 }, (_, i) => pointAt(pts, e + ((L - 2 * e) * i) / n));
+    const qs = await Promise.all(at.slice(1).map((t, i) => route(at[i], t, undefined, { plain: true }))), step = (L - 2 * e) / n;
+    return qs.every((q, i) => q.byRoad && q.meters < step * 1.3 + 60 && onPath(q.points, pointAt(pts, e + step * (i + 0.5))).m < 60);
+  })());
+  return r;
+}
+/** Shu joy ajralgan yo'lning qaysi shoxlari yonida: masofalari bilan. Umumiy yo'lga yaqin bo'lsa, ro'yxatga kirmaydi */
+export function forksNear(l: Line, path: LatLng[], p: LatLng): { x: Loop; main: LatLng[]; m: [number, number] }[] {
+  return (l.loops ?? []).flatMap((x) => {
+    const [main, alt] = branches(path, x); if (main.length < 2 || alt.length < 2) return [];
+    const m: [number, number] = [onPath(main, p).m, onPath(alt, p).m], a = onPath(path, x.pts[0]), b = onPath(path, x.pts[x.pts.length - 1]), out = [[...path.slice(0, a.i + 1), a.at], [b.at, ...path.slice(b.i + 1)]].map((s) => (s.length > 1 ? onPath(s, p).m : Infinity));
+    return Math.min(...m) < 4000 && Math.min(...m) < Math.min(...out) - 5 ? [{ x, main, m }] : [];
+  });
+}
+type Rider = { sd?: Sides; pickup?: LatLng; drop?: LatLng };
+/** Yo'lovchining shoxi: buyurtmada yozilgani, bo'lmasa (oldindan band qilingan) minish yoki tushish joyi qaysi shox yonida ekani */
+const sideOf = (o: Rider, x: Loop, main: LatLng[]): 0 | 1 | undefined => {
+  if (o.sd?.[x.id] != null) return o.sd[x.id];
+  for (const p of [o.pickup, o.drop]) if (p) { const m = [onPath(main, p).m, onPath(x.pts, p).m]; if (Math.min(...m) < 120 && Math.abs(m[0] - m[1]) > 25) return m[1] < m[0] ? 1 : 0; }
+};
+/** HAYDOVCHI REJASI. all — hamma ajralgan joyda qaysi shoxdan yuradi, fixed — aniq bo'lganlari (boshqa shoxdagi yo'lovchi endi berilmaydi), n — ko'pchilik tufayli tanlangan shoxda necha kishi kutyapti */
+export function planSides(l: Line, path: LatLng[], dir: Direction, pos: LatLng | null, jobs: Rider[], waiting: (Rider & { seats: number })[]): { all: Sides; fixed: Sides; n: Record<string, number> } {
+  const all: Sides = {}, fixed: Sides = {}, n: Record<string, number> = {}, at = pos ? onPath(path, pos) : null;
+  for (const x of l.loops ?? []) {
+    const own: 0 | 1 = x.dir === dir ? 1 : 0; all[x.id] = own;
+    const [main, alt] = branches(path, x); if (main.length < 2) continue;
+    const a = onPath(path, x.pts[0]).done, b = onPath(path, x.pts[x.pts.length - 1]).done;
+    if (pos) {
+      const m = [onPath(main, pos).m, onPath(alt, pos).m];
+      if (Math.min(...m) < 40 && Math.abs(m[0] - m[1]) > 25) { all[x.id] = fixed[x.id] = m[1] < m[0] ? 1 : 0; continue; }
+      if (at!.m < 400 && (dir === 'toCity' ? at!.done > b - 10 : at!.done < a + 10)) continue; // o'tib bo'lgan
+    }
+    const j = jobs.map((o) => sideOf(o, x, main)).find((s) => s != null);
+    if (j != null) { all[x.id] = fixed[x.id] = j; continue; }
+    const w = [0, 1].map((s) => waiting.reduce((q, o) => q + (sideOf(o, x, main) === s ? o.seats : 0), 0));
+    // Ko'pchilik kutayotgan shox e'lon qilinadi: bitta odam taklifi oldinroq kelib, mashinani kamchilik tomonga burib yubormasin
+    if (w[0] !== w[1]) { all[x.id] = fixed[x.id] = w[1] > w[0] ? 1 : 0; n[x.id] = Math.max(...w); }
+  }
+  return { all, fixed, n };
+}
 /** Xaritaga: shu tomonning yo'li to'liq, aylanmaning ikkinchi tomoni xiraroq */
-export function lineNet<T extends object>(l: Line, path: LatLng[], dir: Direction | undefined, look: T, at?: LatLng | null): ({ id: string; pts: LatLng[] } & T)[] {
-  const main = bend(l, path, dir, at), same = (x: Loop) => onPath(main, x.pts[Math.floor(x.pts.length / 2)]).m < 3;
+export function lineNet<T extends object>(l: Line, path: LatLng[], dir: Direction | undefined, look: T, at?: LatLng | null, sd?: Sides): ({ id: string; pts: LatLng[] } & T)[] {
+  const main = bend(l, path, dir, at, undefined, sd), same = (x: Loop) => onPath(main, x.pts[Math.floor(x.pts.length / 2)]).m < 3;
   return [{ ...look, id: l.id, pts: main }, ...(l.loops ?? []).flatMap((x) => {
     const pts = same(x) ? cut(path, x.pts) : x.pts;
     return pts.length > 1 ? [{ ...look, id: `${l.id}~${x.id}`, pts, no: undefined, dim: true }] : [];
@@ -125,10 +180,10 @@ const shape = (l: Line): LatLng[] => ready.get(keyOf(l)) ?? ready.get(keyOf(l).r
 /** Bekatning yo'nalish chizig'idan uzoqligi shundan oshmasin */
 export const STOP_MAX = 150;
 /** Yo'lovchi chiqishi mumkin bo'lgan hamma bekatlar (admin va haydovchilar belgilagani, mahallalarning asosiy bekatlari), mahalladan shaharga qarab. */
-export function boardStops(l: Line, dir?: Direction): (Place & { main?: boolean })[] {
+export function boardStops(l: Line, dir?: Direction, sd?: Sides): (Place & { main?: boolean })[] {
   const path = shape(l);
   // Aylanma yo'lda: shu tomonga ketayotgan mashina o'tmaydigan bekat ko'rsatilmaydi
-  const mine = dir && l.loops?.length ? bend(l, path, dir) : null, passes = (p: LatLng) => !mine || onPath(mine, p).m <= STOP_MAX || lineDistance(l, p) > STOP_MAX;
+  const mine = dir && l.loops?.length ? bend(l, path, dir, undefined, undefined, sd) : null, passes = (p: LatLng) => !mine || onPath(mine, p).m <= STOP_MAX || lineDistance(l, p) > STOP_MAX;
   const all = [...l.stops, ...(l.extra ?? []).filter((p) => !p.main || onPath(path, p).m <= STOP_MAX).map((p) => ({ lat: p.lat, lng: p.lng, label: p.label, main: p.main }))].filter(passes);
   return all.filter((p, i) => !all.some((q, k) => k !== i && (q as { main?: boolean }).main && !(p as { main?: boolean }).main && meters(p, q) < 40)) // asosiy bekat ustidagi oddiysi takrorlanmasin
     .map((p, i) => ({ p, d: onPath(path, p).done + i * 1e-6 })).sort((a, b) => a.d - b.d).map((x) => x.p);
@@ -204,8 +259,8 @@ function slice(path: LatLng[], a: ReturnType<typeof onPath>, b: ReturnType<typeo
   return [a.at, ...path.slice(a.i + 1, b.i + 1), b.at];
 }
 /** Yo'nalish bo'ylab marshrut: yo'ldan chiqmaydi, bekatlarga burilib kirmaydi. */
-export async function routeAlong(l: Line, dir: Direction, from: LatLng, to: LatLng): Promise<RouteResult> {
-  const full = dir === 'toCity' ? await linePath(l) : await wayBack(l, from), path = dir === 'toCity' ? bend(l, full.points, dir, from) : full.points;
+export async function routeAlong(l: Line, dir: Direction, from: LatLng, to: LatLng, sd?: Sides): Promise<RouteResult> {
+  const full = dir === 'toCity' ? await linePath(l) : await wayBack(l, from, sd), path = dir === 'toCity' ? bend(l, full.points, dir, from, undefined, sd) : full.points;
   if (path.length < 2) return route(from, to);
   const a = onPath(path, from), b = onPath(path, to);
   if (a.done >= b.done) return route(from, to);

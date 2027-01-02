@@ -1,15 +1,17 @@
 // Safarning ikki uchi: yo'lovchi qayerda minadi, qayerda tushadi va qancha piyoda yuradi.
 import { meters, route } from './geo';
-import { boardStops, lineWay } from './lines';
+import { boardStops, canGo, forksNear, linePath, lineWay } from './lines';
 import { describe } from './mahallas';
-import type { Direction, LatLng, Line, Place, VehicleType } from './types';
+import type { Direction, LatLng, Line, Place, Sides, VehicleType } from './types';
 import { AT_ROAD, onPath, walkToPath, walkToStops, type WalkResult } from './walk';
 
 /** Yo'lovchi chiqishi mumkin bo'lgan joy: bekat yoki yo'l bo'yidagi eng yaqin nuqta */
 export interface Option { key: string; at: Place; w: WalkResult; road?: boolean; main?: boolean }
 export interface Ends { pickup: Place; drop: Place; walk?: WalkResult; options?: Option[]; chosen?: string; liked?: boolean;
   /** Uydan olib ketish (yoki uygacha olib borish): yo'nalishdan ichkariga necha metr */
-  doorM?: number }
+  doorM?: number;
+  /** Ajralgan yo'lda qaysi shox: minishga ham, tushishga ham kerak bo'lgani; to — faqat tushish joyiniki */
+  sd?: Sides; to?: Sides }
 
 /** Yo'lovchi ilgari o'zi tanlagan bekatlar: necha marta va oxirgi marta qachon */
 export type Habits = Record<string, { n: number; ts: number }>;
@@ -51,10 +53,25 @@ export function alightStop(l: Line, p: LatLng): Place {
   return s && s.m < 300 ? clean(s.x) : { lat: p.lat, lng: p.lng, label: `${describe(p)}, yo‘l bo‘yi` };
 }
 
+/**
+ * YO'L IKKIGA AJRALGAN JOY: yo'lovchi piyoda yo'li qisqaroq shoxiga chiqadi (yoki o'sha yerda tushadi).
+ * Farqi 30 metrgacha bo'lsa yoki u yerdan shu tomonga yurib bo'lmasa (bir tomonlama) — odatdagi shoxi. have — avval aniq bo'lganlari
+ */
+export async function sidesTo(l: Line, dir: Direction, p: LatLng, have: Sides = {}): Promise<Sides> {
+  if (!l.loops?.length) return have;
+  const path = (await linePath(l)).points, out: Sides = { ...have };
+  for (const { x, main, m } of forksNear(l, path, p)) {
+    if (out[x.id] != null) continue;
+    const own: 0 | 1 = x.dir === dir ? 1 : 0, other: 0 | 1 = own ? 0 : 1;
+    const w = await Promise.all([main, x.pts].map(async (b, i) => (await walkToPath(p, b))?.m ?? m[i] * 1.6));
+    out[x.id] = w[other] < w[own] - 30 && (await canGo(path, x, other, dir)) ? other : own;
+  }
+  return out;
+}
 /** Yo'nalishdagi chiqish joylari, yaqindan uzoqqa. Damas yo'nalishdan chiqmaydi: yo'lovchi piyoda chiqadi. */
-export async function boardOptions(l: Line, dir: Direction, p: LatLng, fixed?: Place): Promise<Option[]> {
-  const path = await lineWay(l, dir);
-  const stops: (Place & { main?: boolean })[] = [...boardStops(l, dir), ...(dir === 'toMahalla' ? [l.city] : [])];
+export async function boardOptions(l: Line, dir: Direction, p: LatLng, fixed?: Place, sides?: Sides): Promise<Option[]> {
+  const sd = sides ?? (await sidesTo(l, dir, p)), path = await lineWay(l, dir, undefined, undefined, sd);
+  const stops: (Place & { main?: boolean })[] = [...boardStops(l, dir, sd), ...(dir === 'toMahalla' ? [l.city] : [])];
   if (fixed && !stops.some((s) => stopKey(s) === stopKey(fixed))) stops.push(fixed); // buyurtmadagi joy (yo'l bo'yi)
   const [ws, road] = await Promise.all([walkToStops(p, stops), walkToPath(p, path)]);
   const out: Option[] = stops.map((s, i) => ({ key: stopKey(s), at: clean(s), w: ws[i], main: s.main }));
@@ -64,19 +81,22 @@ export async function boardOptions(l: Line, dir: Direction, p: LatLng, fixed?: P
 const clean = (p: Place): Place => ({ lat: p.lat, lng: p.lng, label: p.label });
 
 export async function rideEnds(l: Line, dir: Direction, v: VehicleType, me: Place, dest: Place, habits: Habits = {}, want?: string | null, door = false): Promise<Ends> {
+  const mine = await sidesTo(l, dir, me), sd = await sidesTo(l, dir, dest, mine), to = Object.fromEntries(Object.entries(sd).filter(([k]) => mine[k] == null)) as Sides;
+  /** Tushish joyi ro'yxati teskari tomonniki bilan bir xil hisoblanadi: shoxlari aniq aytiladi */
+  const all = Object.fromEntries((l.loops ?? []).map((x) => [x.id, sd[x.id] ?? (x.dir === dir ? 1 : 0)])) as Sides, got = l.loops?.length ? { sd, to } : {};
   // Shaharga ketayotganda ham yo'l bo'yidagi istalgan joyda tushsa bo'ladi
   const atCity = dir === 'toCity' && meters(dest, l.city) < 80;
-  const dropAt = async () => (atCity ? l.city : pickOption(await boardOptions(l, 'toMahalla', dest), () => undefined)!.o.at);
+  const dropAt = async () => (atCity ? l.city : pickOption(await boardOptions(l, 'toMahalla', dest, undefined, all), () => undefined)!.o.at);
   // Yengil avto («Birga») ham yo'nalish bo'ylab yuradi: yo'lovchi yo'lga chiqadi. door — haydovchi yo'ldan chiqib, uyidan oladi yoki uyigacha olib boradi.
-  const inside = async (p: LatLng) => { const n = onPath(await lineWay(l, dir), p); return n.m < 30 ? 0 : (await route(n.at, p)).meters; };
-  if (v === 'yengil' && door && dir === 'toCity') return { pickup: me, drop: await dropAt(), doorM: await inside(me) };
-  const list = await boardOptions(l, dir, me);
+  const inside = async (p: LatLng) => { const n = onPath(await lineWay(l, dir, undefined, undefined, all), p); return n.m < 30 ? 0 : (await route(n.at, p)).meters; };
+  if (v === 'yengil' && door && dir === 'toCity') return { pickup: me, drop: await dropAt(), doorM: await inside(me), ...got };
+  const list = await boardOptions(l, dir, me, undefined, all);
   const auto = autoPick(l, dir, list, (k) => habits[habitKey(l.id, dir, k)])!;
   const own = want ? list.find((o) => o.key === want) : undefined;
   const o = own ?? auto.o;
   const home = v === 'yengil' && door;
   const drop = home ? dest : await dropAt();
-  return { ...(home ? { doorM: await inside(dest) } : {}), pickup: o.at, drop, walk: o.w, options: list, chosen: o.key, liked: !own && auto.liked };
+  return { ...(home ? { doorM: await inside(dest) } : {}), pickup: o.at, drop, walk: o.w, options: list, chosen: o.key, liked: !own && auto.liked, ...got };
 }
 
 /** Yo'lovchi yurayotgandagi o'lchov: har bir bekatgacha qolgan piyoda masofa */

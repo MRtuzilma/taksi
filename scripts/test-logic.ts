@@ -13,7 +13,7 @@ import { writeFileSync } from 'node:fs';
 import { goodPass, leftText as passLeft, lockCfg, lockState, passHash, shareWith } from '../src/live/lock';
 import { addRow, balance as scaleOf, basis, compact, dayWeight, isHoliday, heatOf, histOf, hours, sideOf, usual as usualDem, verdict, type History, type Row } from '../src/live/forecast';
 import { activeBlacks, BLACK0, blackCfg, byQueue, carried, endAt, canReturn, plateMid, queueOf, shareBy, stepQueue, takeBack, type QState, votersOf, whyNot } from '../src/live/queue';
-import { bend, makeLoop, sidesAt, canWork, moveOn, type Move, passedBy } from '../src/live/lines';
+import { bend, forksNear, makeLoop, planSides, sideClash, sidesAt, canWork, moveOn, type Move, passedBy } from '../src/live/lines';
 import type { Black, BlackVote, Money, OrderView, Want, DriverPresence } from '../src/live/types';
 import { usual } from '../src/live/plans';
 import { autoPick, stopKey } from '../src/live/ride';
@@ -491,6 +491,16 @@ check('Uchta yonma-yon yo‘nalish rangi har xil', new Set([1, 2, 3, 4, 5, 6, 7,
   check('Aylanma o‘zi topiladi: 2 km da ajralib, 3 km da qo‘shiladi', !!lp && lp.dir === 'toMahalla' && meters(lp.pts[0], P(2, 0)) < 5 && meters(lp.pts[lp.pts.length - 1], P(3, 0)) < 5);
   check('Borishda asosiy yo‘l, qaytishda aylanma', onPath(bend(L, main, 'toCity'), V).m > 250 && onPath(bend(L, main, 'toMahalla'), V).m < 5 && Math.abs(pathLength(bend(L, main, 'toMahalla')) - 5600) < 30);
   check('Mashina boshqa tomondan ketsa, yo‘nalish o‘sha tomonga o‘tadi', sidesAt(L, main, 'toCity', V).join() === 'y' && onPath(bend(L, main, 'toCity', V), V).m < 5 && onPath(bend(L, main, 'toMahalla', P(2.5, 0)), V).m > 250 && !sidesAt(L, main, 'toCity', P(1, 0)).length);
+  // Yo'l ikkiga ajralgan joy: y = 0,3 km da qo'shimcha (qaytish) yo'li
+  const S0 = { y: 0 as const }, S1 = { y: 1 as const }, nomi = (d: Direction, pos: LatLng | null, jobs: object[], w: object[]) => planSides(L, main, d, pos, jobs as never[], w as never[]);
+  check('Ajralgan yo‘l: yaqinida turgan odamga ikkala shox ham ko‘rinadi, umumiy yo‘ldagiga yo‘q', forksNear(L, main, P(2.5, 0.25)).length === 1 && forksNear(L, main, P(2.5, 0.25))[0].m[1] < 60 && !forksNear(L, main, P(0.5, 0.1)).length);
+  check('Ajralgan yo‘l: tanlangan shoxdan o‘tadi, ikkala tomonga ham', onPath(bend(L, main, 'toCity', null, undefined, S1), V).m < 5 && onPath(bend(L, main, 'toMahalla', null, undefined, S0), V).m > 250);
+  check('Haydovchi: hech kim bo‘lmasa, admin tanlagan tomondan', nomi('toCity', P(0, 0), [], []).all.y === 0 && nomi('toMahalla', P(5, 0), [], []).all.y === 1 && !Object.keys(nomi('toCity', P(0, 0), [], []).fixed).length);
+  check('Haydovchi: ko‘proq odam chaqirayotgan shoxdan yuradi', (() => { const r = nomi('toCity', P(0, 0), [], [{ sd: S1, seats: 2 }, { sd: S0, seats: 1 }]), q = nomi('toMahalla', P(5, 0), [], [{ sd: S1, seats: 1 }, { sd: S0, seats: 3 }]); return r.all.y === 1 && r.n.y === 2 && r.fixed.y === 1 && q.all.y === 0 && !('y' in nomi('toCity', P(0, 0), [], [{ sd: S1, seats: 1 }, { sd: S0, seats: 1 }]).fixed); })());
+  check('Haydovchi: olgan yo‘lovchisi bor shox ustun va boshqa shoxdagisi unga berilmaydi', (() => { const r = nomi('toCity', P(0, 0), [{ sd: S0 }], [{ sd: S1, seats: 4 }]); return r.all.y === 0 && r.fixed.y === 0 && sideClash(r.fixed, S1) && !sideClash(r.fixed, S0) && !sideClash(undefined, S1); })());
+  check('Haydovchi: shoxga kirib bo‘lgan bo‘lsa, o‘sha; o‘tib ketgan bo‘lsa, hisobga olinmaydi', nomi('toCity', V, [], [{ sd: S0, seats: 4 }]).fixed.y === 1 && nomi('toCity', P(2.5, 0), [], [{ sd: S1, seats: 4 }]).fixed.y === 0 && nomi('toCity', P(4, 0), [], [{ sd: S1, seats: 4 }]).all.y === 0);
+  check('Haydovchi: oldindan band qilganning shoxi joyidan topiladi', nomi('toCity', P(0, 0), [{ pickup: P(2.5, 0.31), drop: P(5, 0) }], []).fixed.y === 1);
+  check('Taklif: boshqa shoxdan ketayotgan mashinaga bormaydi', (() => { const d = { ...drv('a', 41.5), lineId: 'l', dir: 'toCity' as const, online: true, free: 4, ts: t, seen: t }, o = { id: 'x', vehicle: d.vehicle, seats: 1, lineId: 'l', dir: 'toCity' as const, pickup: { ...V, label: '' } } as unknown as Order; return canServe({ ...d, sd: S1 }, { ...o, sd: S1 }) && !canServe({ ...d, sd: S0 }, { ...o, sd: S1 }) && canServe(d, { ...o, sd: S1 }); })());
   check('Navbat zonasi: mahalla va shahar bekati', endAt(L, P(0.1, 0), 150) === 'a' && endAt(L, P(4.9, 0), 150) === 'c' && endAt(L, P(2, 0), 150) === undefined);
   // Birinchi mashina: 1 km gacha birinchi, mahallada qaytsa — so'raladi. x — bekatdan km
   const run = (l: [number, number, { first?: boolean; full?: boolean }?][], st0: QState = { cur: null, was: null }) => l.reduce((st, [x, min, o]) => stepQueue(st, { line: L, pos: P(x, 0), still: t + min * 60_000 - 20_000, now: t + min * 60_000, first: o?.first ?? true, full: !!o?.full, edge: 3000 }), st0);

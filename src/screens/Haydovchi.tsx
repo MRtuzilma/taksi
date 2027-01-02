@@ -38,7 +38,7 @@ import { endOf, FUTURE_STAR, HEAT_STAR, heatOf, round, slotOf } from '../live/fo
 import { svcOf } from '../live/svc';
 import { LockCard } from '../components/Lock';
 import { AiButton, LineForecast, RoamForecast, useForecast } from '../components/Forecast';
-import { boardStops, canWork, dirAtEnd, moveOn, type Move, linePath, lineNet, lineWay, sidesAt, lineColor, lineTitle, routeAlong, wayOf } from '../live/lines';
+import { boardStops, canWork, dirAtEnd, moveOn, type Move, linePath, lineNet, lineWay, planSides, lineColor, lineTitle, routeAlong, wayOf } from '../live/lines';
 import { planSeats, whenText } from '../live/plans';
 import { onRoadText } from '../live/ride';
 import { guideStep, makeGuide, turnM, turnText, type Guide } from '../live/guide';
@@ -127,8 +127,14 @@ export default function Haydovchi() {
   const taken = seatsTaken(me?.id ?? '', here, street);
   const free = Math.max(0, capacity - Math.max(taken.length, seatsInUse(me?.id ?? '', here) + street.length));
   const pts = line && path?.id === line.id ? path.pts : null;
-  // Aylanma yo'lda odatdagidan boshqa tomondan ketyapti: yo'nalish chizig'i ham o'sha tomonga o'tadi
-  const side = line?.loops?.length && path?.id === line.id ? sidesAt(line, path.base, dir, pos).join() : '';
+  // YO'L IKKIGA AJRALGAN JOY: o'tirgan yoki kutayotgan yo'lovchisi qaysi shoxda bo'lsa, o'shandan; bo'lmasa, ko'proq odam chaqirayotganidan yuradi
+  const plan = line?.loops?.length && path?.id === line.id ? planSides(line, path.base, dir, pos, jobs.filter((j) => j.lineId === line.id && j.dir === dir), orders.filter((o) => o.state === 'waiting' && o.lineId === line.id && o.dir === dir && !o.declined.includes(me?.id ?? '') && o.seats <= free && (!o.comfort || comfort) && (o.vehicle === me?.vehicle || o.vehicle === 'damas'))) : null;
+  const side = plan ? JSON.stringify(plan.all) : '', sdKey = plan && Object.keys(plan.fixed).length ? JSON.stringify(plan.fixed) : '';
+  const many = plan ? Object.entries(plan.n).map(([k, n]) => `${k}${plan.all[k]}:${n}`).join() : '', manyWas = useRef('');
+  useEffect(() => { // ko'proq odam kutayotgan shoxga o'tdi
+    const s = many.replace(/:\d+/g, ''); if (online && s && s !== manyWas.current) { const n = Math.max(...Object.values(plan!.n)); flash(`Yo‘l ajralgan joyda ${n} kishi kutayotgan tomondan yuring`, 6000); }
+    manyWas.current = online ? s : '';
+  }, [many, online]); // eslint-disable-line react-hooks/exhaustive-deps
   // YO'L OXIRI: shaharga yetay deb qolganda (1,5 km), tomon almashadi va qaytishga odam qidiradi.
   // Mashinadagi (eski tomondagi) yo'lovchilar avval manziliga yetkaziladi.
   const now2 = line ? jobs.filter((o) => !o.lineId || o.dir !== dir) : wholeIn;
@@ -155,7 +161,7 @@ export default function Haydovchi() {
 
   useEffect(() => {
     let off = false;
-    if (line) Promise.all([linePath(line), lineWay(line, dir, pos)]).then(([r, p]) => !off && setPath({ id: line.id, pts: p, base: r.points }));
+    if (line) Promise.all([linePath(line), lineWay(line, dir, undefined, undefined, plan?.all)]).then(([r, p]) => !off && setPath({ id: line.id, pts: p, base: r.points }));
     return () => { off = true; };
   }, [line, dir, side]); // eslint-disable-line react-hooks/exhaustive-deps
   // Tomon faqat yo'l oxirida o'zi almashadi: yo'l bo'yi shaharga (yoki mahallaga) ketayotganlarni olib ketaveradi
@@ -224,11 +230,11 @@ export default function Haydovchi() {
   // Joylashuvni serverga yuborish (har 3 soniyada)
   useEffect(() => {
     if (!me || !pos || !only) return;
-    const send = () => live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, color: me.color, model: me.model, comfort, plate: me.plate ?? '', capacity, free, freeNow, inside, park, q, taken, dir: line ? dir : undefined, lineId: line?.id, lead, end: soon ? { lat: +last!.drop.lat.toFixed(3), lng: +last!.drop.lng.toFixed(3) } : undefined, pk: live.pub, lat: pos.lat, lng: pos.lng, online, boot, rating, ts: Date.now() });
+    const send = () => live.publishDriver({ id: me.id, name: me.name, vehicle: me.vehicle!, color: me.color, model: me.model, comfort, plate: me.plate ?? '', capacity, free, freeNow, inside, park, q, taken, dir: line ? dir : undefined, lineId: line?.id, sd: sdKey ? plan!.fixed : undefined, lead, end: soon ? { lat: +last!.drop.lat.toFixed(3), lng: +last!.drop.lng.toFixed(3) } : undefined, pk: live.pub, lat: pos.lat, lng: pos.lng, online, boot, rating, ts: Date.now() });
     send();
     return ticker(send, 3000); // oyna orqada qolsa ham to'xtamaydi
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me?.id, line?.id, taken.join(), freeNow, inside, park, q, pos?.lat, pos?.lng, online, free, dir, rating, !!lead, live.pub, only, boot, comfort]);
+  }, [me?.id, line?.id, taken.join(), freeNow, inside, park, q, pos?.lat, pos?.lng, online, free, dir, rating, !!lead, live.pub, only, boot, comfort, sdKey]);
 
   // Menga kelgan taklif
   const offered = online ? orders.find((o) => o.state === 'waiting' && o.offer?.to === me?.id && now < (o.offer?.until ?? 0) && !o.declined.includes(me.id)) : undefined;
@@ -263,7 +269,7 @@ export default function Haydovchi() {
     if (!pos || !tgt) { guide.current = null; setTurn(null); setRt(null); setAlt(null); return; }
     // Damas doim yo'nalish bo'ylab yuradi. Yengil avto yo'lovchiga to'g'ri boradi, keyin yo'nalish bo'ylab ketadi.
     const along = line && target?.order.lineId === line.id && (isDamas || !target.order.door || target.kind === 'drop');
-    (along ? routeAlong(line, target.order.dir ?? dir, pos, tgt) : drive(pos, tgt, heading(), true, muddy === tgtKey ? { mud: true } : undefined)).then((r) => {
+    (along ? routeAlong(line, target.order.dir ?? dir, pos, tgt, target.order.dir === dir ? { ...plan?.all, ...target.order.sd } : target.order.sd) : drive(pos, tgt, heading(), true, muddy === tgtKey ? { mud: true } : undefined)).then((r) => {
       if (off) return;
       setAlt(null);
       if (!along && live.mudAt && muddy !== tgtKey) drive(pos, tgt, heading(), true, { mud: true }).then((q) => { const save = r.meters - q.meters; if (!off && q.mud?.length && save > Math.max(250, r.meters * 0.08)) setAlt({ points: q.points, mud: q.mud, save }); });
@@ -614,7 +620,7 @@ export default function Haydovchi() {
     if (placing) return m;
     if (line) {
       m.push({ id: 'city', lat: line.city.lat, lng: line.city.lng, kind: 'city', label: line.city.label });
-      boardStops(line, view).forEach((s, i) => m.push({ id: 's' + i, lat: s.lat, lng: s.lng, kind: s.main ? 'main' : 'stop', label: s.label }));
+      boardStops(line, view, view === dir ? plan?.all : undefined).forEach((s, i) => m.push({ id: 's' + i, lat: s.lat, lng: s.lng, kind: s.main ? 'main' : 'stop', label: s.label }));
     }
     for (const o of jobs) {
       if (o.state !== 'riding') m.push({ id: 'o' + o.id, lat: o.pickup.lat, lng: o.pickup.lng, kind: 'pass-blue', label: String(o.seats) });
@@ -630,7 +636,7 @@ export default function Haydovchi() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pos, jobSig, spotSig, people, offered?.id, wholeO?.id, waiting.map((o) => o.id + o.state).join(), drivers, now, view, placing, line, mudMap]);
 
-  const net = useMemo<NetLine[]>(() => (line && pts ? lineNet(line, path!.base, dir, { color: lineColor(line), no: line.no } as Partial<NetLine>, pos) : []), [line, pts]); // eslint-disable-line react-hooks/exhaustive-deps
+  const net = useMemo<NetLine[]>(() => (line && pts ? lineNet(line, path!.base, dir, { color: lineColor(line), no: line.no } as Partial<NetLine>, undefined, plan?.all) : []), [line, pts]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Taklif kelganda: mashina, yo'lovchi va u chiqadigan bekat bitta ekranga sig'adi */
   const seeNew = offered && see(offered).from && !target && pos ? [pos, offered.pickup, ...(offered.lineId || offered.meter || !see(offered).to ? [] : [offered.drop]), ...(people[offered.id] ? [people[offered.id].at] : [])] : null;
   // Bron so'rovlari

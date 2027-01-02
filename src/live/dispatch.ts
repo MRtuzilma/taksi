@@ -1,5 +1,6 @@
 // BUYURTMANI HAYDOVCHILARGA TARQATISH QOIDALARI
 // Bu funksiyalar "toza": internet yoki xaritaga bog'liq emas, shuning uchun test bilan tekshiriladi.
+import { sideClash } from './lines';
 import { meters } from './geo';
 import { withSur } from './market';
 import { billOf } from './bill';
@@ -44,13 +45,14 @@ const vehicleFits = (d: DriverPresence, o: Pick<Order, 'vehicle' | 'lineId'>) =>
 export function canServe(d: DriverPresence, o: Order): boolean {
   if (!vehicleFits(d, o) || (o.comfort && !d.comfort)) return false;
   if (o.lineId && !onLine(d, o) && !roams(d, o)) return false;
+  if (o.lineId && d.lineId === o.lineId && sideClash(d.sd, o.sd)) return false; // ajralgan yo'lning boshqa shoxidan ketyapti
   return d.free >= o.seats;
 }
 
-type Want = Pick<Order, 'vehicle' | 'lineId' | 'dir' | 'comfort'> & { pickup?: LatLng };
+type Want = Pick<Order, 'vehicle' | 'lineId' | 'dir' | 'comfort' | 'sd'> & { pickup?: LatLng };
 /** Shu yo'nalishda ishlayotgan mashinalar. Bo'sh joyli Damas bo'lmasa, uning o'rniga yengil avtolar. */
 export function carsFor(o: Want, drivers: DriverPresence[], now: number, seats = 1, skip: string[] = []): DriverPresence[] {
-  const l = drivers.filter((d) => isLive(d, now) && d.free >= seats && !skip.includes(d.id) && vehicleFits(d, o) && (!o.comfort || d.comfort) && (!o.lineId || onLine(d, o) || roams(d, o)));
+  const l = drivers.filter((d) => isLive(d, now) && d.free >= seats && !skip.includes(d.id) && vehicleFits(d, o) && (!o.comfort || d.comfort) && (!o.lineId || (onLine(d, o) && !sideClash(d.sd, o.sd)) || roams(d, o)));
   const own = l.filter((d) => d.vehicle === o.vehicle);
   return own.length ? own : l;
 }
@@ -163,7 +165,7 @@ export function giveSeats(want: number[] | undefined, n: number, taken: number[]
  * Hamma birga sig'adigan mashina bo'lmasa: eng ko'p odam sig'adigani qaysi va necha kishi ketadi.
  * Sig'adigan mashina bor bo'lsa — null (uni kutamiz).
  */
-export function splitPlan(o: Pick<OrderView, 'seats' | 'vehicle' | 'lineId' | 'dir' | 'pickup' | 'declined'>, drivers: DriverPresence[], now: number): { driver: DriverPresence; n: number } | null {
+export function splitPlan(o: Pick<OrderView, 'seats' | 'vehicle' | 'lineId' | 'dir' | 'sd' | 'pickup' | 'declined'>, drivers: DriverPresence[], now: number): { driver: DriverPresence; n: number } | null {
   if (o.seats < 2 || !o.lineId) return null;
   if (carsFor(o, drivers, now, o.seats, o.declined).length) return null;
   const l = carsFor(o, drivers, now, 1, o.declined);

@@ -50,6 +50,8 @@ export interface Line {
   loops?: Loop[];
 }
 /** pts — shaharga qarab chizilgan ikkinchi yo'l (ikki uchi asosiy yo'lda), via — admin bosgan joylar, dir — qaysi tomon shu yo'ldan yuradi */
+/** Ajralgan yo'l: aylanma raqami -> 1 — qo'shimcha yo'l, 0 — asosiy yo'l */
+export type Sides = Record<string, 0 | 1>;
 export interface Loop { id: string; via: LatLng[]; pts: LatLng[]; dir: Direction }
 
 /** Telefonda saqlanadigan shaxsiy profil. */
@@ -98,6 +100,8 @@ export interface DriverPresence extends LatLng {
   taken?: number[];
   dir?: Direction;
   lineId?: string;
+  /** Yo'l ajralgan joyda qaysi shoxdan yurishi aniq bo'lgani (yo'lovchisi bor yoki o'sha yerda ketyapti) */
+  sd?: Sides;
   /** Ochiq kalit: taklif kelgan haydovchi yo'lovchining turgan joyini ocha oladi */
   pk?: string;
   /** Hozirgi safarini tugatishiga qolgan vaqt (soniya): yarim yo'ldan keyin qaytishga odam qidiradi */
@@ -125,6 +129,8 @@ export interface Order {
   dir?: Direction;
   /** Yo'nalishli safar (Damas yoki «Birga»). Bo'lmasa — butun yengil mashina, istalgan manzilga. */
   lineId?: string;
+  /** Yo'li ikkiga ajralgan yo'nalish: yo'lovchi qaysi shoxidan minadi yoki tushadi */
+  sd?: Sides;
   pickup: Place;
   drop: Place;
   /** Minish joyigacha piyoda yo'l */
